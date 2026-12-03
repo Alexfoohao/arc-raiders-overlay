@@ -830,6 +830,7 @@ ipcMain.handle('open-download', async (_e, url) => {
 // 静默启动安装包（NSIS /S）→ 安装器替换 exe → 用 --relaunched 参数拉起新版 →
 // 当前进程退出。用户的感受是：点一下，窗口消失两秒，回来就是新版。
 const https = require('https');
+const http = require('http');
 const crypto = require('crypto');
 const { spawn } = require('child_process');
 
@@ -875,7 +876,11 @@ function download(url, dest, onProgress, depth) {
   depth = depth || 0;
   return new Promise((resolve, reject) => {
     if (depth > 6) return reject(new Error('too many redirects'));
-    const req = https.get(url, {
+    // 按 URL 的协议选 http/https；写死 https 会让 http 源直接抛
+    // ERR_INVALID_PROTOCOL（"Protocol http: not supported"）。
+    const isHttps = /^https:/i.test(url);
+    const agent = isHttps ? https : http;
+    const req = agent.get(url, {
       headers: { 'user-agent': 'ARC-Overlay/' + app.getVersion() }
     }, (res) => {
       if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
@@ -960,10 +965,21 @@ ipcMain.handle('relaunch-app', async () => {
   return { ok: true };
 });
 
+// 便携版真正需要被替换的那个 exe。
+// electron-builder 的 portable 是 NSIS 自解压：外层单文件先把自己解到
+// %TEMP%\ARCOverlay 再跑里面的 electron。所以本进程的 process.execPath 是
+// 那个临时副本——替换它毫无意义，下次启动照样重新解压出旧文件。
+// 自解压 stub 会把原始路径写进 PORTABLE_EXECUTABLE_FILE，那才是要覆盖的目标。
+function portableTarget() {
+  const env = String(process.env.PORTABLE_EXECUTABLE_FILE || '').trim();
+  if (env && /\.exe$/i.test(env) && fs.existsSync(env)) return env;
+  return process.execPath;
+}
+
 // 替换式自更新：本应用是 portable 单文件自解压，没有安装器可调。
 // 流程：下载到 userData/updates → 写一个批处理，等当前进程退出后
-// 把新 exe 覆盖到 process.execPath → 重新拉起 → 删掉临时文件。
-// 失败时旧 exe 原样保留（批处理先备份再替换）。
+// 把新 exe 覆盖到外层单文件 exe → 重新拉起 → 删掉临时文件。
+// 失败时旧 exe 原样保留（先备份再替换，任何一步失败就回滚）。
 ipcMain.handle('install-update', async () => {
   try {
     // 开发态（未打包）绝不做替换，否则会把 electron.exe 覆盖坏。这个检查放最前面。
@@ -975,36 +991,77 @@ ipcMain.handle('install-update', async () => {
     const src = dlState.path;
     if (!src || !fs.existsSync(src)) return { ok: false, error: 'no installer' };
 
-    const target = process.execPath;                      // 当前 exe 的绝对路径
+    const target = portableTarget();                       // 外层单文件 exe
     const dir = path.dirname(target);
     const bak = target + '.old';
-    const bat = path.join(app.getPath('temp'), 'arc-update-' + Date.now() + '.bat');
-    const newExe = path.join(dir, path.basename(target));
+    const stamp = Date.now();
+    const bat = path.join(app.getPath('temp'), 'arc-update-' + stamp + '.bat');
+    const log = path.join(app.getPath('temp'), 'arc-update-' + stamp + '.log');
+
+    // 要替换的就是它自身，不再另起文件名
+    if (path.resolve(target) === path.resolve(process.execPath)) {
+      (global.__boot || function(){} )('WARN portable env 缺失，退化为 execPath');
+    }
+    (global.__boot || function(){} )('update target = ' + target + ' | src = ' + src + ' | pid = ' + process.pid);
 
     setDl({ status: 'installing', percent: 100 });
 
-    // 批处理：等 1.5 秒让本进程退出 → 备份旧 exe → 覆盖 → 拉起 → 清理
+    // 批处理策略：
+    // 1) 轮询等外层单文件 exe 的进程（自解压 stub）真的退出，最多 60 秒
+    //    —— stub 会 WaitForSingleObject 等子进程，子进程退出它随即退出，
+    //    但它一秒钟前还可能活着，并且此时它把目标 exe 锁着，move 必失败
+    // 2) 再把旧 exe 移开做备份
+    // 3) 拷新 exe 到原名
+    // 4) 拉起 → 清备份 → 清下载文件 → 自删
+    // 任何一步失败都停在原地并写日志，旧 exe 保持可用
+    //
+    // 路径一律走环境变量（spawn 的 env 是 UTF-16，中文路径不会坏），
+    // 批处理文件本身保持纯 ASCII —— cmd.exe 按系统代码页读文件，
+    // 把中文写进 .bat 必然乱码，copy 会全部失败。
     const lines = [
       '@echo off',
-      'chcp 65001 >nul',
-      'timeout /t 2 /nobreak >nul',
-      'if exist "' + bak + '" del /f /q "' + bak + '"',
-      'move /y "' + target + '" "' + bak + '" >nul',
-      'copy /y "' + src + '" "' + newExe + '" >nul',
-      'if not exist "' + newExe + '" move /y "' + bak + '" "' + target + '" >nul',
-      'start "" "' + newExe + '" --relaunched',
-      'timeout /t 2 /nobreak >nul',
-      'if exist "' + bak + '" del /f /q "' + bak + '" >nul',
-      'del /f /q "' + src + '" >nul',
-      'del /f /q "%~f0" >nul'
+      'setlocal enableextensions',
+      'for %%F in ("%ARC_TGT%") do set "IMG=%%~nxF"',
+      'set "N=0"',
+      ':waitproc',
+      'timeout /t 1 /nobreak >nul',
+      'set /a N+=1',
+      'if %N% gtr 60 goto swap',
+      'tasklist /fi "IMAGENAME eq %IMG%" 2>nul | find /i "%IMG%" >nul',
+      'if not errorlevel 1 goto waitproc',
+      ':swap',
+      'timeout /t 3 /nobreak >nul',
+      'if exist "%ARC_BAK%" del /f /q "%ARC_BAK%" >nul 2>&1',
+      'if exist "%ARC_TGT%" move /y "%ARC_TGT%" "%ARC_BAK%" >nul 2>&1',
+      'if exist "%ARC_TGT%" goto locked',
+      'copy /y "%ARC_SRC%" "%ARC_TGT%" >nul 2>&1',
+      'if not exist "%ARC_TGT%" goto rollback',
+      'start "" "%ARC_TGT%" --relaunched',
+      'timeout /t 3 /nobreak >nul',
+      'if exist "%ARC_BAK%" del /f /q "%ARC_BAK%" >nul 2>&1',
+      'if exist "%ARC_SRC%" del /f /q "%ARC_SRC%" >nul 2>&1',
+      'exit',
+      ':locked',
+      'echo target still locked, old exe kept>>"%ARC_LOG%"',
+      'exit',
+      ':rollback',
+      'if exist "%ARC_BAK%" move /y "%ARC_BAK%" "%ARC_TGT%" >nul 2>&1',
+      'echo copy failed, rolled back>>"%ARC_LOG%"',
+      'exit'
     ];
-    fs.writeFileSync(bat, lines.join('\r\n'), 'utf8');
+    fs.writeFileSync(bat, lines.join('\r\n'), 'ascii');
 
     app.isQuiting = true;
     try { if (tray) tray.destroy(); } catch {}
 
     const child = spawn('cmd.exe', ['/c', 'start', '/min', '""', bat], {
-      detached: true, stdio: 'ignore', windowsHide: true
+      detached: true, stdio: 'ignore', windowsHide: true,
+      env: Object.assign({}, process.env, {
+        ARC_TGT: target,
+        ARC_BAK: bak,
+        ARC_SRC: src,
+        ARC_LOG: log
+      })
     });
     child.unref();
 

@@ -1,8 +1,8 @@
 {
   "name": "arc-raiders-overlay",
   "productName": "ARC Raiders Overlay",
-  "version": "1.4.0",
-  "description": "ARC Raiders 鍦板浘浜嬩欢娴獥",
+  "version": "1.4.2",
+  "description": "ARC Raiders 地图与事件浮窗",
   "main": "src/main.js",
   "author": "Alexfoohao",
   "license": "MIT",
