@@ -2,8 +2,6 @@
 
 ARC Raiders（弧光突袭者）地图事件悬浮窗。Windows 桌面小程序，置顶显示当前与下一轮事件倒计时。
 
-![界面](https://mymota.pro/dsh/img/arc-overlay.png)
-
 ## 功能
 
 - **6 个服区**：东亚 ASIA、北美 NA、欧洲 EU、巴西 BR、大洋洲 OC、国服二测 CN
