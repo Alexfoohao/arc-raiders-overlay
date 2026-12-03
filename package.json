@@ -1,8 +1,8 @@
 {
   "name": "arc-raiders-overlay",
   "productName": "ARC Raiders Overlay",
-  "version": "1.3.0",
-  "description": "ARC Raiders 地图事件浮窗",
+  "version": "1.3.1",
+  "description": "ARC Raiders 鍦板浘浜嬩欢娴獥",
   "main": "src/main.js",
   "author": "Alexfoohao",
   "license": "MIT",
@@ -23,7 +23,14 @@
     },
     "files": [
       "src/**/*",
-      "build/icon.ico"
+      "build/icon.ico",
+      "node_modules/uiohook-napi/package.json",
+      "node_modules/uiohook-napi/dist/**/*",
+      "node_modules/uiohook-napi/prebuilds/win32-x64/**/*",
+      "node_modules/node-gyp-build/**/*"
+    ],
+    "asarUnpack": [
+      "node_modules/uiohook-napi/prebuilds/**/*"
     ],
     "win": {
       "target": [
@@ -43,5 +50,8 @@
       "unpackDirName": "ARCOverlay"
     },
     "compression": "maximum"
+  },
+  "dependencies": {
+    "uiohook-napi": "^1.5.5"
   }
 }

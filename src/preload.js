@@ -18,11 +18,21 @@ contextBridge.exposeInMainWorld('ARC', {
   openSite: (u) => ipcRenderer.invoke('open-site', u),
   checkUpdate: () => ipcRenderer.invoke('check-update'),
   openDownload: (u) => ipcRenderer.invoke('open-download', u),
+  setSettingsOpen: (v) => ipcRenderer.invoke('set-settings-open', v),
+  setAutoLaunch: (v) => ipcRenderer.invoke('set-auto-launch', v),
+  setAutoCheckUpdate: (v) => ipcRenderer.invoke('set-auto-check-update', v),
+  setHideOnBlur: (v) => ipcRenderer.invoke('set-hide-on-blur', v),
+  setMiddleSpace: (v) => ipcRenderer.invoke('set-middle-space', v),
+  setOnboarded: (v) => ipcRenderer.invoke('set-onboarded', v),
+  getCursor: () => ipcRenderer.invoke('get-cursor'),
   __debugSetSize: (w, h) => ipcRenderer.invoke('__debug-set-size', w, h),
+  __debugHook: () => ipcRenderer.invoke('__debug-hook'),
+  __debugToggle: () => ipcRenderer.invoke('__debug-toggle'),
 
   onEvents: (cb) => ipcRenderer.on('events', (_e, d) => cb(d)),
   onData: (cb) => ipcRenderer.on('data', (_e, d) => cb(d)),
   onState: (cb) => ipcRenderer.on('state', (_e, d) => cb(d)),
   onTick: (cb) => ipcRenderer.on('tick', (_e, d) => cb(d)),
-  onRefreshNow: (cb) => ipcRenderer.on('refresh-now', () => cb())
+  onRefreshNow: (cb) => ipcRenderer.on('refresh-now', () => cb()),
+  onUpdateAvailable: (cb) => ipcRenderer.on('update-available', (_e, d) => cb(d))
 });

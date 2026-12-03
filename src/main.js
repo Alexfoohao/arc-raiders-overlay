@@ -17,7 +17,7 @@ try {
 
 // ---------- 配置 ----------
 const DEFAULTS = {
-  hotkey: 'Alt+A',
+  hotkey: 'Alt+Q',
   region: 'asia',
   lang: 'auto',          // auto | zh | en
   calibMin: 0,
@@ -28,7 +28,12 @@ const DEFAULTS = {
   height: 510,
   opacity: 1,
   pinned: true,
-  clickThrough: false
+  clickThrough: false,
+  autoLaunch: false,     // 开机自启
+  autoCheckUpdate: true, // 启动时静默检查更新
+  hideOnBlur: true,      // 点窗口外收起
+  middleSpace: true,     // 空格 + 鼠标中键 唤起
+  onboarded: false       // 是否看过首次引导
 };
 
 // 国际服：1.42.0 起排期分区域，接口返回欧洲基准（UTC）
@@ -146,6 +151,16 @@ function loadConfig() {
   }
   if (!ALL_REGIONS[config.region]) config.region = DEFAULTS.region;
   if (config.source !== 'global' && config.source !== 'cn') config.source = DEFAULTS.source;
+
+  // 旧默认键迁移：Alt+Shift+X 与 Windows 输入法切换组合冲突，一次性换掉
+  const HOTKEY_MIGRATE = {
+    'Alt+Shift+A': 'Alt+Q',
+    'Control+Alt+A': 'Control+Alt+Q'
+  };
+  if (HOTKEY_MIGRATE[config.hotkey]) {
+    config.hotkey = HOTKEY_MIGRATE[config.hotkey];
+    saveConfig();
+  }
 }
 
 function saveConfig() {
@@ -353,6 +368,19 @@ function createWindow() {
   win.on('resize', persist);
   win.on('closed', () => { win = null; });
 
+  // 点窗口外的地方收起（设置页开着时不收）
+  win.on('blur', () => {
+    if (!config.hideOnBlur) return;
+    if (!win || win.isDestroyed()) return;
+    if (win.__settingsOpen) return;
+    setTimeout(() => {
+      if (!win || win.isDestroyed()) return;
+      if (!win.isVisible()) return;
+      if (win.__settingsOpen) return;
+      win.hide();
+    }, 120);
+  });
+
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https?:\/\//i.test(url)) shell.openExternal(url);
     return { action: 'deny' };
@@ -372,6 +400,56 @@ function toggleWindow() {
 function registerHotkey(accel) {
   globalShortcut.unregisterAll();
   return globalShortcut.register(accel, toggleWindow);
+}
+
+// ---------- 空格 + 鼠标中键 组合唤起 ----------
+// Electron 的 globalShortcut 拿不到鼠标键，这里用原生低层钩子判定
+let spaceDown = false;
+let hookStarted = false;
+const hookSeen = { keydown: 0, keyup: 0, mousedown: 0, lastButton: null };
+function startMouseHook() {
+  if (hookStarted || !config.middleSpace) return;
+  try {
+    const { uIOhook, UiohookKey } = require('uiohook-napi');
+    const SPACE = UiohookKey.Space;
+    uIOhook.on('keydown', (e) => { hookSeen.keydown++; if (e.keycode === SPACE) spaceDown = true; });
+    uIOhook.on('keyup', (e) => { hookSeen.keyup++; if (e.keycode === SPACE) spaceDown = false; });
+    uIOhook.on('mousedown', (e) => {
+      hookSeen.mousedown++; hookSeen.lastButton = e.button;
+      if (e.button === 3 && spaceDown) toggleWindow();   // 3 = 中键
+    });
+    uIOhook.start();
+    hookStarted = true;
+    (global.__boot || function(){})('uiohook started, Space=' + SPACE);
+  } catch (e) {
+    (global.__boot || function(){})('uiohook unavailable: ' + (e && e.message || e));
+  }
+}
+function stopMouseHook() {
+  if (!hookStarted) return;
+  try { require('uiohook-napi').uIOhook.stop(); } catch {}
+  hookStarted = false; spaceDown = false;
+}
+function restartMouseHook() {
+  stopMouseHook();
+  if (config.middleSpace) startMouseHook();
+}
+
+// ---------- 开机自启 ----------
+function setAutoLaunch(v) {
+  config.autoLaunch = !!v;
+  saveConfig();
+  if (!app.isPackaged) { broadcastState(); return; }   // 开发态不写登录项
+  try {
+    app.setLoginItemSettings({
+      openAtLogin: config.autoLaunch,
+      path: process.execPath,
+      args: ['--hidden']
+    });
+  } catch (e) {
+    (global.__boot || function(){})('autoLaunch failed: ' + (e && e.message || e));
+  }
+  broadcastState();
 }
 
 // ---------- 托盘 ----------
@@ -436,6 +514,11 @@ function publicState() {
     pinned: config.pinned,
     opacity: config.opacity,
     clickThrough: config.clickThrough,
+    autoLaunch: config.autoLaunch,
+    autoCheckUpdate: config.autoCheckUpdate,
+    hideOnBlur: config.hideOnBlur,
+    middleSpace: config.middleSpace,
+    onboarded: config.onboarded,
     version: app.getVersion()
   };
 }
@@ -528,12 +611,62 @@ ipcMain.handle('hide-window', () => { if (win && !win.isDestroyed()) win.hide();
 ipcMain.handle('quit-app', () => { app.isQuitting = true; app.quit(); });
 ipcMain.handle('open-site', (_e, url) => { if (/^https?:\/\//i.test(url)) shell.openExternal(url); });
 
+// 设置页开合：页面告诉主进程，用于「点外面收起」的豁免
+ipcMain.handle('set-settings-open', (_e, v) => {
+  if (win && !win.isDestroyed()) win.__settingsOpen = !!v;
+  return true;
+});
+
+// 开机自启
+ipcMain.handle('set-auto-launch', (_e, v) => { setAutoLaunch(v); return publicState(); });
+
+// 启动时静默检查更新
+ipcMain.handle('set-auto-check-update', (_e, v) => {
+  config.autoCheckUpdate = !!v; saveConfig(); broadcastState();
+  return publicState();
+});
+
+// 点外面收起
+ipcMain.handle('set-hide-on-blur', (_e, v) => {
+  config.hideOnBlur = !!v; saveConfig(); broadcastState();
+  return publicState();
+});
+
+// 空格 + 鼠标中键
+ipcMain.handle('set-middle-space', (_e, v) => {
+  config.middleSpace = !!v; saveConfig();
+  restartMouseHook();
+  broadcastState();
+  return publicState();
+});
+
+// 首次引导完成标记
+ipcMain.handle('set-onboarded', (_e, v) => {
+  config.onboarded = !!v; saveConfig(); broadcastState();
+  return publicState();
+});
+
+// 取当前鼠标位置（引导里定位提示用）
+ipcMain.handle('get-cursor', () => screen.getCursorScreenPoint());
+
 // 调试用：设窗口内容尺寸（打包后无控制台，靠它验拖动/最小尺寸）
 ipcMain.handle('__debug-set-size', (_e, w, h) => {
   if (!win || win.isDestroyed()) return null;
   win.setContentSize(Math.max(1, Math.round(w)), Math.max(1, Math.round(h)));
   return win.getContentSize();
 });
+
+// 调试用：读鼠标钩子计数与窗口可见态
+ipcMain.handle('__debug-hook', () => ({
+  spaceDown, hookStarted, seen: { ...hookSeen },
+  visible: !!(win && !win.isDestroyed() && win.isVisible()),
+  focused: !!(win && !win.isDestroyed() && win.isFocused()),
+  settingsOpen: !!(win && !win.isDestroyed() && win.__settingsOpen),
+  hideOnBlur: config.hideOnBlur
+}));
+
+// 调试用：模拟一次「空格+中键」唤起
+ipcMain.handle('__debug-toggle', () => { toggleWindow(); return true; });
 
 // ---------- 更新源 ----------
 // 主源：自有服务器（mymota.pro）。备份：GitHub Releases。
@@ -663,9 +796,33 @@ if (!app.requestSingleInstanceLock()) {
     (global.__boot || function(){})('tray created');
 
     if (!registerHotkey(config.hotkey)) {
-      for (const f of ['Alt+Shift+A', 'Control+Alt+A', 'Alt+Z', 'F8']) {
+      // 回退顺序：都避开 Alt+Shift（Windows 输入法切换组合）
+      for (const f of ['Alt+Q', 'Control+Alt+Q', 'Alt+Z', 'F8']) {
         if (registerHotkey(f)) { config.hotkey = f; saveConfig(); break; }
       }
+    }
+
+    // 空格 + 鼠标中键
+    startMouseHook();
+
+    // 把「开机自启」的真实状态同步回来（用户可能在系统里手动关过）
+    if (app.isPackaged) {
+      try {
+        const real = app.getLoginItemSettings().openAtLogin;
+        if (real !== config.autoLaunch) { config.autoLaunch = real; saveConfig(); }
+      } catch {}
+    }
+
+    // 启动时静默检查更新：有新版本就推给前端弹一条小提示
+    if (config.autoCheckUpdate) {
+      setTimeout(async () => {
+        try {
+          const u = await checkUpdate();
+          if (u && u.ok && u.newer && win && !win.isDestroyed()) {
+            win.webContents.send('update-available', u);
+          }
+        } catch {}
+      }, 2500);
     }
 
     // 两个源都先拉一次：国际服 + 国服一起显示，不再切换
@@ -682,6 +839,6 @@ if (!app.requestSingleInstanceLock()) {
     }, 1000);
   });
 
-  app.on('will-quit', () => { globalShortcut.unregisterAll(); });
+  app.on('will-quit', () => { globalShortcut.unregisterAll(); stopMouseHook(); });
   app.on('window-all-closed', () => { /* 托盘常驻 */ });
 }

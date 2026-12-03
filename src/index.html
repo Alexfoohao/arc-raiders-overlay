@@ -100,6 +100,102 @@
   }
   .rounds{
     display:flex;gap:7px;align-items:stretch;
+    min-width:0;
+  }
+  /* ---------- 全天事件：左侧过去竖条 + 右侧未来阶梯 ---------- */
+  .dayp{
+    flex:0 0 20px;width:20px;min-width:20px;
+    border:0;border-radius:10px;
+    background:var(--paper);color:var(--ink-4);
+    cursor:pointer;padding:0;
+    display:flex;align-items:center;justify-content:center;
+    transition:background .16s,color .16s,width .16s,flex-basis .16s;
+    -webkit-app-region:no-drag;
+    overflow:hidden;
+  }
+  .dayp:hover{background:#eeece8;color:var(--ink);}
+  .dayp .dp-lab{
+    font-size:8px;font-weight:700;letter-spacing:.14em;
+    writing-mode:vertical-rl;text-orientation:mixed;
+    white-space:nowrap;line-height:1;
+  }
+  .dayp.has-past{background:var(--yellow-soft);color:rgba(0,0,0,.62);}
+  .dayp.has-past:hover{background:var(--yellow);color:var(--ink);}
+  .dayp.on{background:var(--yellow);color:var(--ink);}
+
+  .dayf{
+    display:flex;gap:4px;align-items:stretch;
+    flex:0 0 auto;
+    padding:0;
+  }
+  /* 后续期：每期都是一条等宽细线，不做渐变、不撑满 */
+  .dayf .seg{
+    flex:0 0 8px;width:8px;min-width:8px;
+    border:0;border-radius:4px;
+    background:var(--paper);
+    cursor:pointer;padding:0;
+    transition:background .16s;
+    -webkit-app-region:no-drag;
+  }
+  .dayf .seg:hover{background:#dcdad5;}
+  .dayf .seg.on{background:var(--yellow);}
+  .dayf.empty{flex:0 0 0;width:0;max-width:0;min-width:0;overflow:hidden;}
+
+  /* 第三档之后的轮次胶囊压缩：只留时段，标签极小 */
+  /* 下下期：一条细线，内容隐藏，信息靠悬浮浮窗 */
+  .round.sm{
+    flex:0 0 8px;width:8px;min-width:8px;
+    padding:0;
+    border-radius:4px;
+    background:var(--paper);
+    align-items:stretch;
+    overflow:hidden;
+  }
+  .round.sm .r-tag,.round.sm .r-num{display:none;}
+  .round.sm:hover{background:#dcdad5;}
+  .round.sm.on{background:var(--yellow);}
+
+  /* 悬浮小浮窗：白底、大字时间标题、下方我的服区事件 */
+  .tip{
+    position:fixed;z-index:60;pointer-events:none;
+    width:max-content;max-width:260px;
+    padding:11px 13px 12px;
+    border-radius:14px;
+    background:#fff;
+    color:var(--ink);
+    border:1px solid var(--line);
+    box-shadow:0 10px 30px rgba(0,0,0,.16),0 2px 6px rgba(0,0,0,.06);
+    opacity:0;transform:translateY(4px);
+    transition:opacity .12s,transform .12s;
+  }
+  .tip.show{opacity:1;transform:translateY(0);}
+  .tip-h{
+    font-family:var(--mono);font-size:15px;font-weight:700;
+    letter-spacing:-.01em;color:var(--ink);line-height:1.2;
+    margin-bottom:8px;white-space:nowrap;
+  }
+  .tip-h .tip-day{
+    display:block;font-family:var(--font);font-size:8.5px;font-weight:700;
+    letter-spacing:.12em;text-transform:uppercase;color:var(--ink-4);
+    margin-bottom:3px;
+  }
+  .tip-row{
+    display:flex;align-items:flex-start;gap:7px;
+    font-size:11px;font-weight:600;line-height:1.45;color:var(--ink);
+    white-space:nowrap;
+  }
+  .tip-row + .tip-row{margin-top:5px;}
+  .tip-row .tdot{
+    flex:0 0 auto;width:3px;height:3px;border-radius:50%;
+    background:rgba(0,0,0,.28);margin-top:6px;
+  }
+  .tip-row .tbody{min-width:0;flex:1 1 auto;}
+  .tip-row .tmap{
+    display:block;font-size:9.5px;font-weight:500;color:var(--ink-4);
+    margin-top:1px;
+  }
+  .tip-empty{
+    font-size:10.5px;font-weight:500;color:var(--ink-4);white-space:nowrap;
   }
   .round{
     flex:1 1 0;min-width:0;
@@ -111,6 +207,10 @@
     cursor:pointer;text-align:left;
     transition:background .16s,box-shadow .16s,transform .1s;
     -webkit-app-region:no-drag;
+    overflow:hidden;
+  }
+  .round .r-tag,.round .r-num,.round .r-time{
+    max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
   }
   .round:hover{background:#eeece8;}
   .round:active{transform:scale(.994);}
@@ -136,6 +236,14 @@
   .r-num.time{
     font-size:21px;letter-spacing:-.02em;
     display:flex;align-items:center;min-height:30px;
+  }
+  /* 窄窗（≤760px）压缩胶囊字号，保证时段不被省略号吃掉 */
+  @media (max-width:760px){
+    .r-num.time{font-size:16px;letter-spacing:-.03em;min-height:26px;}
+    .round{padding:7px 9px 8px;}
+  }
+  @media (max-width:700px){
+    .r-num.time{font-size:14px;}
   }
   .round.on .r-num.time{color:var(--ink);}
   .r-time{
@@ -171,7 +279,8 @@
     flex:1 1 auto;overflow:hidden;min-height:0;
     padding:0 12px 9px;
     display:flex;
-    align-items:stretch;
+    /* 卡片按内容高度排、同排仍等高，底部不留大片空白 */
+    align-items:flex-start;
   }
   /* 单卡（国服）按内容高度排，不撑满，避免条目被拉高到溢出裁切 */
   .stage.one{align-items:flex-start;}
@@ -345,10 +454,30 @@
   }
   .set-card-h svg{width:11px;height:11px;flex:0 0 auto;opacity:.7;}
 
+  /* 四个开关两列排，省高度（620×380 也不滚动） */
+  .set-toggles{
+    display:grid;grid-template-columns:1fr 1fr;
+    gap:2px 12px;
+    padding:4px 0;
+    border-bottom:1px solid var(--line);
+  }
+  .set-tg{
+    display:flex;align-items:center;gap:6px;
+    min-width:0;min-height:24px;
+  }
+  .set-tg > label:first-child{
+    flex:1 1 auto;min-width:0;
+    font-size:9.5px;font-weight:600;color:var(--ink-2);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .switch.sm{width:32px;height:18px;margin-left:0;flex:0 0 auto;}
+  .switch.sm .knob{width:12px;height:12px;top:3px;left:3px;}
+  .switch.sm input:checked + .track + .knob{transform:translateX(14px);}
+
   .set-row{
     display:flex;align-items:center;gap:8px;
-    padding:6px 0;border-bottom:1px solid var(--line);
-    min-height:30px;
+    padding:5px 0;border-bottom:1px solid var(--line);
+    min-height:26px;
   }
   .set-row:last-child{border-bottom:0;}
   /* display:flex 会覆盖 hidden 的 display:none，必须显式压回去 */
@@ -484,6 +613,69 @@
     cursor:pointer;box-shadow:var(--shadow-sm);transition:all .14s;
   }
   .btn-ghost:hover{color:var(--red);background:#fff2f1;}
+
+  /* 自动检查更新提示条 */
+  .upd-toast{
+    position:fixed;left:12px;right:12px;bottom:52px;z-index:55;
+    display:none;align-items:center;gap:10px;
+    padding:9px 11px;
+    border-radius:14px;
+    background:rgba(13,13,13,.95);color:#fff;
+    box-shadow:0 10px 26px rgba(0,0,0,.24);
+  }
+  .upd-toast.show{display:flex;}
+  .upd-toast .ut-h{
+    flex:1 1 auto;min-width:0;
+    font-size:11px;font-weight:700;letter-spacing:-.005em;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .upd-toast .ut-btn{
+    flex:0 0 auto;height:24px;padding:0 12px;
+    border:0;border-radius:var(--r-pill);
+    background:var(--yellow);color:var(--ink);
+    font-family:var(--font);font-size:10px;font-weight:800;
+    cursor:pointer;
+  }
+
+  /* 首次启动引导 */
+  .onboard{
+    position:fixed;inset:0;z-index:70;
+    display:none;align-items:center;justify-content:center;
+    background:rgba(245,245,243,.86);
+    backdrop-filter:blur(6px);
+  }
+  .onboard.show{display:flex;}
+  .ob-card{
+    width:min(360px,calc(100% - 36px));
+    max-height:calc(100% - 36px);overflow:auto;
+    padding:20px 22px 18px;
+    border-radius:var(--r-xl);
+    background:var(--white);
+    box-shadow:0 18px 50px rgba(0,0,0,.18),0 2px 8px rgba(0,0,0,.06);
+  }
+  .ob-mark{
+    width:30px;height:30px;border-radius:10px;
+    background:var(--yellow);color:var(--ink);
+    display:flex;align-items:center;justify-content:center;
+    font-size:15px;font-weight:800;margin-bottom:12px;
+  }
+  .ob-card h3{font-size:15px;font-weight:800;letter-spacing:-.02em;margin-bottom:10px;}
+  .ob-body{font-size:11px;line-height:1.75;color:var(--ink-3);}
+  .ob-body b{color:var(--ink);font-weight:750;}
+  .ob-body kbd{
+    font-family:var(--mono);font-size:9.5px;font-weight:700;
+    padding:1px 5px;border-radius:5px;
+    background:var(--paper);border:1px solid var(--line);
+  }
+  .ob-body li{margin-bottom:7px;}
+  .ob-body ul{padding-left:15px;margin:0;}
+  .ob-btn{
+    width:100%;height:34px;margin-top:16px;
+    border:0;border-radius:var(--r-pill);
+    background:var(--yellow);color:var(--ink);
+    font-family:var(--font);font-size:11.5px;font-weight:800;
+    cursor:pointer;
+  }
 </style>
 </head>
 <body>
@@ -500,10 +692,13 @@
     <button class="pill-btn close" id="btnHide" title="关闭">✕</button>
   </div>
 
-  <!-- 轮次区：本轮 / 下一轮，点击切换下方卡片 -->
+  <!-- 轮次区：上一期 / 当前 / 下一期 / 下下期 / 下下下期 / 后续期 -->
   <div class="hero">
     <div class="rounds">
-      <button class="round on" id="rdLive" data-round="live">
+      <button class="dayp" id="dayPast" title="查看过去一期">
+        <span class="dp-lab" id="dayPastLab">过去</span>
+      </button>
+      <button class="round" id="rdLive" data-round="live">
         <span class="r-tag" id="rdLiveTag">本轮剩余</span>
         <span class="r-num" id="rdLiveNum">--:--</span>
         <span class="r-time" id="rdLiveTime">—</span>
@@ -512,12 +707,22 @@
         <span class="r-tag" id="rdNextTag">下一轮</span>
         <span class="r-num time" id="rdNextTime">—</span>
       </button>
+      <button class="round sm" id="rd2" data-round="d2">
+        <span class="r-tag" id="rd2Tag">下下期</span>
+        <span class="r-num time" id="rd2Time">—</span>
+      </button>
+      <div class="dayf" id="dayFuture" title="后续期"></div>
     </div>
     <div class="hero-meta">
       <div class="hero-bar"><i id="heroBar" style="width:0%"></i></div>
       <div class="hero-clock" id="heroClock">--:--</div>
     </div>
   </div>
+
+  <div class="tip" id="tip"></div>
+
+  <!-- 自动检查更新的小提示条 -->
+  <div class="upd-toast" id="updToast"></div>
 
   <div class="stage">
     <div class="grid" id="list"></div>
@@ -602,6 +807,40 @@
             <label id="lbHotkey">呼出键</label>
             <input type="text" id="inpHotkey" readonly />
           </div>
+          <div class="set-toggles">
+            <div class="set-tg">
+              <label id="lbMiddle">空格+中键</label>
+              <label class="switch sm">
+                <input type="checkbox" id="chkMiddle" />
+                <span class="track"></span>
+                <span class="knob"></span>
+              </label>
+            </div>
+            <div class="set-tg">
+              <label id="lbBlur">点外面收起</label>
+              <label class="switch sm">
+                <input type="checkbox" id="chkBlur" />
+                <span class="track"></span>
+                <span class="knob"></span>
+              </label>
+            </div>
+            <div class="set-tg">
+              <label id="lbAutoRun">开机自启</label>
+              <label class="switch sm">
+                <input type="checkbox" id="chkAutoRun" />
+                <span class="track"></span>
+                <span class="knob"></span>
+              </label>
+            </div>
+            <div class="set-tg">
+              <label id="lbAutoUpd">自动查更新</label>
+              <label class="switch sm">
+                <input type="checkbox" id="chkAutoUpd" />
+                <span class="track"></span>
+                <span class="knob"></span>
+              </label>
+            </div>
+          </div>
           <div class="set-row">
             <label id="lbVer">版本</label>
             <span class="val wide" id="valVer">—</span>
@@ -625,6 +864,16 @@
     </div>
   </div>
 
+  <!-- 首次启动引导 -->
+  <div class="onboard" id="onboard">
+    <div class="ob-card">
+      <div class="ob-mark">A</div>
+      <h3 id="obTitle">欢迎使用</h3>
+      <div class="ob-body" id="obBody"></div>
+      <button class="ob-btn" id="obNext">开始使用</button>
+    </div>
+  </div>
+
 </div>
 
 <script>
@@ -641,6 +890,14 @@
       tagNextNone: '暂无下一轮',
       empty: '此刻没有进行中的事件',
       emptyNext: '下一轮该服区没有事件',
+      dayPast: '过去一期',
+      dayPastShort: '过去',
+      tagNext2: '下下期',
+      tagNext3: '下下下期',
+      dayNow: '现在',
+      dayTitle: '全天事件',
+      dayHint: '悬浮查看',
+      dayEmpty: '这一天没有更多事件',
       loading: '正在连接数据源…',
       fail: '数据获取失败',
       refresh: '刷新',
@@ -648,6 +905,17 @@
       off: '离线',
       settings: '设置',
       lang: '语言', mine: '我的服区', hotkey: '呼出键',
+      middleSpace: '空格+中键', hideOnBlur: '点外面收起',
+      autoLaunch: '开机自启', autoCheckUpdate: '自动查更新',
+      obTitle: '欢迎使用 ARC Raiders 情报窗',
+      obBody: '<ul>'
+        + '<li><b>呼出 / 收起</b>：按 <kbd>Alt</kbd>+<kbd>Q</kbd>，或按住 <kbd>空格</kbd> 点鼠标<b>中键</b>。游戏内也能直接看到。</li>'
+        + '<li><b>选期</b>：点「本轮」「下一期」切卡片；右侧一条条细线是后续各期，点一下切过去。</li>'
+        + '<li><b>看详情</b>：鼠标停在任一期上，浮窗显示那一期你服区的事件。</li>'
+        + '<li><b>收起</b>：点窗口外任意位置，或再按一次呼出键。</li>'
+        + '</ul>',
+      obStart: '开始使用',
+      updFound: '发现新版本',
       calib: '时间校正', opacity: '透明度', pin: '始终置顶', through: '点击穿透',
       ver: '版本', upd: '更新',
       updCheck: '检查', updDownload: '下载',
@@ -669,6 +937,14 @@
       tagNextNone: 'No next round',
       empty: 'No events running right now',
       emptyNext: 'No events in the next round',
+      dayPast: 'Previous',
+      dayPastShort: 'PREV',
+      tagNext2: 'In 2',
+      tagNext3: 'In 3',
+      dayNow: 'Now',
+      dayTitle: 'Full day',
+      dayHint: 'Hover to preview',
+      dayEmpty: 'No more events today',
       loading: 'Connecting…',
       fail: 'Data unavailable',
       refresh: 'Refresh',
@@ -676,6 +952,17 @@
       off: 'Offline',
       settings: 'Settings',
       lang: 'Language', mine: 'My server', hotkey: 'Hotkey',
+      middleSpace: 'Space+Middle', hideOnBlur: 'Hide on outside click',
+      autoLaunch: 'Launch at startup', autoCheckUpdate: 'Auto check updates',
+      obTitle: 'Welcome to ARC Raiders Intel',
+      obBody: '<ul>'
+        + '<li><b>Show / hide</b>: press <kbd>Alt</kbd>+<kbd>Q</kbd>, or hold <kbd>Space</kbd> and click the <b>middle mouse button</b>. Visible in-game.</li>'
+        + '<li><b>Pick a round</b>: tap "Time left" or "Next round"; the thin bars on the right are later rounds — tap one to jump.</li>'
+        + '<li><b>Preview</b>: hover any round to see that round\'s events for your server.</li>'
+        + '<li><b>Hide</b>: click anywhere outside, or press the hotkey again.</li>'
+        + '</ul>',
+      obStart: 'Get started',
+      updFound: 'New version',
       calib: 'Time offset', opacity: 'Opacity', pin: 'Always on top', through: 'Click-through',
       ver: 'Version', upd: 'Update',
       updCheck: 'Check', updDownload: 'Get',
@@ -744,7 +1031,9 @@
   let payload = { source:'all', events:[], maps:{}, at:0, error:null };
   let calibMin = 0;
   let lang = 'zh';
-  let viewRound = 'live';     // live | next
+  let viewRound = 'live';     // live | next | past
+  let viewStart = null;       // 全天模式下锁定的轮次起点（null = 跟随 live/next）
+  let dayFuture = [];         // 未来轮次（含 now 之后的全部档位）
 
   const $ = (id) => document.getElementById(id);
   const listEl = $('list');
@@ -854,6 +1143,154 @@
     return payload.events.filter(e => e.startTime + (e.from === 'cn' ? (calibMin*60*1000) : o) === start);
   }
 
+  // ---------- 全天档位 ----------
+  // 返回按时间升序的全部轮次起点（与 roundAnchors 同一套锚点），最多取到当天结束
+  function allRoundStarts(){
+    const o = offsetFor(activeRegionKey());
+    const set = new Set();
+    for (const e of payload.events){
+      if (e.from === 'cn') continue;
+      set.add(e.startTime + o);
+    }
+    return [...set].sort((a, b) => a - b);
+  }
+
+  // 某一档的结束时刻
+  function spanEnd(start){
+    const o = offsetFor(activeRegionKey());
+    let end = null;
+    for (const e of payload.events){
+      if (e.from === 'cn') continue;
+      if (e.startTime + o !== start) continue;
+      const d = e.endTime + o;
+      if (end === null || d > end) end = d;
+    }
+    return end;
+  }
+
+  // 某一档里有事件的服区（用于浮窗预览）
+  function roundServers(start){
+    const tx = T();
+    const out = [];
+    for (const key of REGION_ORDER){
+      const oo = offsetFor(key);
+      const n = payload.events.filter(e => e.from === 'global' && e.startTime + oo === start).length;
+      if (n) out.push(tx.srv[key] + ' ' + n);
+    }
+    const cnN = payload.events.filter(e => e.from === 'cn' && e.startTime + calibMin*60*1000 === start).length;
+    if (cnN) out.push(tx.srv.cn + ' ' + cnN);
+    return out;
+  }
+
+  // ---------- 全天档位渲染 ----------
+  // 五档：上一期(竖条) / 当前 / 下一期 / 下下期 / 下下下期 / 后面全部归入「后续期」阶梯
+  let daySlots = [];   // [{slot:'live'|'n1'|'n2'|'n3', start, end}]
+
+  function renderDay(t){
+    const tx = T();
+    const starts = allRoundStarts();
+
+    let liveStart = null;
+    for (const s of starts) if (s <= t) liveStart = s;
+
+    const liveIdx = liveStart === null ? -1 : starts.indexOf(liveStart);
+    // 当前之后的连续三档
+    const n1 = liveIdx >= 0 ? starts[liveIdx + 1] : starts[0];
+    const n2 = liveIdx >= 0 ? starts[liveIdx + 2] : starts[1];
+
+    daySlots = [
+      { slot: 'live', start: liveStart },
+      { slot: 'n1', start: n1 === undefined ? null : n1 },
+      { slot: 'n2', start: n2 === undefined ? null : n2 }
+    ];
+
+    // 第三档之后的全部 → 后续期阶梯（最多 8 段，保持每段可点）
+    const afterAll = liveIdx >= 0 ? starts.slice(liveIdx + 3) : starts.slice(2);
+    const after = afterAll.slice(0, 8);
+
+    // 上一期竖条：当前档之前还有档才点亮
+    const pastExists = liveIdx > 0;
+    const past = $('dayPast');
+    if (past){
+      past.classList.toggle('has-past', pastExists);
+      past.classList.toggle('on', viewRound === 'day' && viewStart !== null && viewStart < liveStart);
+      past.disabled = !pastExists;
+      past.title = tx.dayPast;
+      const lab = $('dayPastLab');
+      if (lab) lab.textContent = tx.dayPastShort || tx.dayPast;
+    }
+
+    // 后续期阶梯
+    const box = $('dayFuture');
+    if (!box) return;
+    box.classList.toggle('empty', after.length === 0);
+    if (!after.length){ box.innerHTML = ''; return; }
+
+    // 后续期：统一等宽小块（由 CSS flex:1 均分），不再按距离渐变
+    let h = '';
+    after.forEach((s) => {
+      const on = (viewRound === 'day' && viewStart === s);
+      h += '<button class="seg' + (on ? ' on' : '') + '" data-start="' + s + '"'
+        + ' aria-label="' + esc(fmtHM(s)) + '"></button>';
+    });
+    box.innerHTML = h;
+  }
+
+  // 悬浮浮窗：白底、大字时间标题、下方「我的服区」的事件
+  const tipEl = $('tip');
+  function showTip(el, start){
+    if (!tipEl) return;
+    const tx = T();
+    const end = spanEnd(start);
+
+    // 我的服区（国服用本地时间归位）
+    const mineKey = state ? state.region : 'eu';
+    const mineLabel = tx.srv[mineKey] || mineKey;
+    let list;
+    if (mineKey === 'cn'){
+      list = payload.events.filter(e => e.from === 'cn' && e.startTime + calibMin*60*1000 === start);
+    } else {
+      const oo = offsetFor(mineKey);
+      list = payload.events.filter(e => e.from === 'global' && e.startTime + oo === start);
+    }
+
+    let h = '<div class="tip-h">'
+      + esc(fmtHM(start)) + (end ? '–' + esc(fmtHM(end)) : '')
+      + '</div>';
+
+    if (list.length){
+      list = list.slice().sort((a, b) => {
+        const ia = MAP_ORDER.indexOf(a.mapId), ib = MAP_ORDER.indexOf(b.mapId);
+        return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
+      });
+      for (const e of list){
+        h += '<div class="tip-row"><span class="tdot"></span><span class="tbody">'
+          + '<span>' + esc(nameOf(e)) + '</span>'
+          + '<span class="tmap">' + esc(mapOf(e)) + '</span>'
+          + '</span></div>';
+      }
+    } else {
+      h += '<div class="tip-empty">' + esc(tx.dayEmpty) + '</div>';
+    }
+
+    tipEl.innerHTML = h;
+    tipEl.classList.add('show');
+    positionTip(el);
+  }
+  function positionTip(el){
+    if (!tipEl) return;
+    const r = el.getBoundingClientRect();
+    const w = tipEl.offsetWidth, hh = tipEl.offsetHeight;
+    let x = r.left + r.width / 2 - w / 2;
+    let y = r.top - hh - 8;
+    if (y < 6) y = r.bottom + 8;
+    x = Math.max(6, Math.min(innerWidth - w - 6, x));
+    y = Math.max(6, Math.min(innerHeight - hh - 6, y));
+    tipEl.style.left = Math.round(x) + 'px';
+    tipEl.style.top = Math.round(y) + 'px';
+  }
+  function hideTip(){ if (tipEl) tipEl.classList.remove('show'); }
+
   // ---------- 渲染 ----------
   function render(){
     const t = Date.now();
@@ -894,16 +1331,50 @@
     $('rdLive').classList.toggle('on', viewRound === 'live');
     $('rdNext').classList.toggle('on', viewRound === 'next');
 
+    // 全天档位（上一期竖条 + 后续期阶梯）
+    renderDay(t);
+
+    // 下下期 压缩胶囊
+    const slotMap = [
+      { id: 'rd2', time: 'rd2Time', tag: 'rd2Tag', label: tx.tagNext2, idx: 2 }
+    ];
+    for (const m of slotMap){
+      const el = $(m.id);
+      if (!el) continue;
+      const s = daySlots[m.idx] ? daySlots[m.idx].start : null;
+      if (s !== null && s !== undefined){
+        const e = spanEnd(s);
+        $(m.time).textContent = fmtHM(s) + (e ? '–' + fmtHM(e) : '');
+        $(m.time).classList.remove('dim');
+        $(m.tag).textContent = m.label;
+        el.disabled = false;
+      } else {
+        $(m.time).textContent = '—';
+        $(m.time).classList.add('dim');
+        $(m.tag).textContent = m.label;
+        el.disabled = true;
+      }
+      el.classList.toggle('on', viewRound === 'd' + m.idx);
+    }
+
+    // 档位：live / next / d2 各自对应的起点
+    const slotStart = {
+      live: live ? live.start : null,
+      next: next ? next.start : null,
+      d2: daySlots[2] ? daySlots[2].start : null
+    };
+    const effStart = viewRound === 'day' ? viewStart : slotStart[viewRound];
+
     // 进度条 + 时钟
     if (viewRound === 'live' && live){
       const total = live.end - live.start;
       const pct = total > 0 ? ((t - live.start) / total) * 100 : 0;
       $('heroBar').style.width = Math.max(0, Math.min(100, pct)).toFixed(1) + '%';
-    } else if (viewRound === 'next' && next){
-      // 下一轮：进度条表示"距开始还剩多少"的反向填充
-      const left = Math.max(0, next.start - t);
-      const total = 60 * 60 * 1000;
-      $('heroBar').style.width = Math.max(0, Math.min(100, (1 - left / total) * 100)).toFixed(1) + '%';
+    } else if (effStart !== null && effStart !== undefined){
+      const endS = spanEnd(effStart);
+      const total = endS ? (endS - effStart) : 3600000;
+      const pct = total > 0 ? ((t - effStart) / total) * 100 : 0;
+      $('heroBar').style.width = Math.max(0, Math.min(100, pct)).toFixed(1) + '%';
     } else {
       $('heroBar').style.width = '0%';
     }
@@ -917,10 +1388,8 @@
       return;
     }
 
-    // 卡片：按所选轮次取事件
-    const targetStart = viewRound === 'live'
-      ? (live ? live.start : null)
-      : (next ? next.start : null);
+    // 卡片：按所选档位取事件
+    const targetStart = effStart === undefined ? null : effStart;
 
     let html = '';
     let cards = 0;
@@ -957,8 +1426,7 @@
       listEl.classList.remove('one');
     } else {
       listEl.classList.toggle('one', cards === 1);
-    }
-    document.querySelector('.stage').classList.toggle('one', cards === 1);
+    }    document.querySelector('.stage').classList.toggle('one', cards === 1);
 
     listEl.innerHTML = html;
     listEl.style.setProperty('--cols', cards || 1);
@@ -981,7 +1449,6 @@
     h += '<div class="srv-head">';
     h += '<span class="srv-code">' + esc(code) + '</span>';
     h += '<span class="srv-name">' + esc(label) + '</span>';
-    h += '<span class="srv-cnt">' + list.length + '</span>';
     h += '</div><div class="evs">';
     for (const e of list){
       // 图标：统一用内嵌白色线条 SVG，两边风格一致，且不依赖外链
@@ -1051,6 +1518,10 @@
     $('lbLang').textContent = tx.lang;
     $('lbMine').textContent = tx.mine;
     $('lbHotkey').textContent = tx.hotkey;
+    $('lbMiddle').textContent = tx.middleSpace;
+    $('lbBlur').textContent = tx.hideOnBlur;
+    $('lbAutoRun').textContent = tx.autoLaunch;
+    $('lbAutoUpd').textContent = tx.autoCheckUpdate;
     $('lbCalib').textContent = tx.calib;
     $('lbOpacity').textContent = tx.opacity;
     $('lbPin').textContent = tx.pin;
@@ -1112,6 +1583,10 @@
     $('btnSet').classList.remove('on');
     $('chkPin').checked = !!s.pinned;
     $('chkThrough').checked = !!s.clickThrough;
+    $('chkMiddle').checked = !!s.middleSpace;
+    $('chkBlur').checked = !!s.hideOnBlur;
+    $('chkAutoRun').checked = !!s.autoLaunch;
+    $('chkAutoUpd').checked = !!s.autoCheckUpdate;
     $('inpHotkey').value = s.hotkey;
 
     if (typeof s.calibMin === 'number') calibMin = s.calibMin;
@@ -1174,17 +1649,117 @@
 
   // ---------- 交互 ----------
   $('btnHide').addEventListener('click', () => window.ARC.hideWindow());
-  $('btnSet').addEventListener('click', () => $('settings').classList.add('open'));
-  $('btnDone').addEventListener('click', () => { togglePick(false); $('settings').classList.remove('open'); });
-  $('btnCloseSet').addEventListener('click', () => { togglePick(false); $('settings').classList.remove('open'); });
+  // 设置页开合：同时告诉主进程，避免「点外面收起」把设置页收掉
+  const openSet = (v) => {
+    $('settings').classList.toggle('open', v);
+    try { window.ARC.setSettingsOpen(v); } catch {}
+  };
+  $('btnSet').addEventListener('click', () => openSet(true));
+  $('btnDone').addEventListener('click', () => { togglePick(false); openSet(false); });
+  $('btnCloseSet').addEventListener('click', () => { togglePick(false); openSet(false); });
   $('btnRefresh').addEventListener('click', () => load(true));
   $('btnQuit').addEventListener('click', () => window.ARC.quitApp());
 
   // 轮次切换
-  $('rdLive').addEventListener('click', () => { viewRound = 'live'; render(); });
+  $('rdLive').addEventListener('click', () => { viewRound = 'live'; viewStart = null; render(); });
   $('rdNext').addEventListener('click', () => {
     if ($('rdNext').disabled) return;
-    viewRound = 'next'; render();
+    viewRound = 'next'; viewStart = null; render();
+  });
+  // 下下期
+  {
+    const el = $('rd2');
+    if (el) el.addEventListener('click', () => {
+      if (el.disabled) return;
+      viewRound = 'd2'; viewStart = null; render();
+    });
+  }
+
+  // 上一期：左侧竖条，每次点退一档，4 次回环
+  let pastOffset = 1;
+  $('dayPast').addEventListener('click', (e) => {
+    e.stopPropagation();
+    const starts = allRoundStarts();
+    const t = Date.now();
+    let liveStart = null;
+    for (const s of starts) if (s <= t) liveStart = s;
+    if (liveStart === null) return;
+    const idx = starts.indexOf(liveStart);
+    if (idx < 1) return;
+    const back = Math.min(pastOffset, idx);
+    viewRound = 'day';
+    viewStart = starts[idx - back];
+    pastOffset = pastOffset >= 3 ? 1 : pastOffset + 1;
+    render();
+  });
+
+  // 未来阶梯：点击切到该档
+  $('dayFuture').addEventListener('click', (e) => {
+    const seg = e.target.closest('.seg');
+    if (!seg) return;
+    e.stopPropagation();          // render() 会重建 DOM，冒泡到 document 时已匹配不到容器
+    viewRound = 'day';
+    viewStart = Number(seg.dataset.start);
+    pastOffset = 1;
+    render();
+  });
+
+  // 悬浮浮窗：只有「当前选中的那一期」不显示，其他档位悬浮都显示
+  const roundsEl = document.querySelector('.rounds');
+  function currentSelStart(){
+    if (viewRound === 'day') return viewStart;
+    if (viewRound === 'live'){
+      const a = roundAnchors(Date.now());
+      return a.live ? a.live.start : null;
+    }
+    if (viewRound === 'next'){
+      const a = roundAnchors(Date.now());
+      return a.next ? a.next.start : null;
+    }
+    return daySlots[2] ? daySlots[2].start : null;   // d2
+  }
+  function hoverStart(target){
+    // 后续期阶梯
+    const seg = target.closest('.dayf .seg');
+    if (seg) return Number(seg.dataset.start);
+    const btn = target.closest('button[id]');
+    if (!btn) return null;
+    if (btn.id === 'dayPast'){
+      // 上一期：当前档再往前一档
+      const starts = allRoundStarts();
+      const t = Date.now();
+      let liveStart = null;
+      for (const s of starts) if (s <= t) liveStart = s;
+      const idx = liveStart === null ? -1 : starts.indexOf(liveStart);
+      return idx > 0 ? starts[idx - 1] : null;
+    }
+    const map = { rdLive: 0, rdNext: 1, rd2: 2 };
+    const slot = map[btn.id];
+    if (slot === undefined) return null;
+    const s = daySlots[slot] ? daySlots[slot].start : null;
+    return (s === null || s === undefined) ? null : s;
+  }
+
+  if (roundsEl){
+    roundsEl.addEventListener('mouseover', (e) => {
+      const s = hoverStart(e.target);
+      if (s === null) { hideTip(); return; }
+      const sel = currentSelStart();
+      if (sel !== null && sel !== undefined && s === sel){ hideTip(); return; }  // 当前选中期不显示
+      const el = e.target.closest('.seg') || e.target.closest('button[id]');
+      if (el) showTip(el, s);
+    });
+    roundsEl.addEventListener('mouseout', (e) => {
+      if (e.target.closest('.seg') || e.target.closest('button[id]')) hideTip();
+    });
+  }
+
+  // 档位栏之外的区域点击：回到本轮
+  document.addEventListener('click', (e) => {
+    if (viewRound !== 'day') return;
+    if (e.target.closest('.rounds')) return;
+    if (document.querySelector('.settings.open')) return;
+    viewRound = 'live'; viewStart = null; render();
   });
 
   // 服务器切换（已取消：国服并入国际服同一排，作为第 6 个服区）
@@ -1266,6 +1841,18 @@
   $('chkThrough').addEventListener('change', async (e) => {
     await window.ARC.setClickThrough(e.target.checked);
   });
+  $('chkMiddle').addEventListener('change', async (e) => {
+    state = await window.ARC.setMiddleSpace(e.target.checked);
+  });
+  $('chkBlur').addEventListener('change', async (e) => {
+    state = await window.ARC.setHideOnBlur(e.target.checked);
+  });
+  $('chkAutoRun').addEventListener('change', async (e) => {
+    state = await window.ARC.setAutoLaunch(e.target.checked);
+  });
+  $('chkAutoUpd').addEventListener('change', async (e) => {
+    state = await window.ARC.setAutoCheckUpdate(e.target.checked);
+  });
 
   $('inpHotkey').addEventListener('keydown', async (e) => {
     e.preventDefault();
@@ -1297,12 +1884,54 @@
   });
 
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') $('settings').classList.remove('open');
+    if (e.key === 'Escape') openSet(false);
   });
+
+  // ---------- 自动检查更新提示 ----------
+  window.ARC.onUpdateAvailable?.((u) => showUpdateToast(u));
+  let toastTimer = null;
+  function showUpdateToast(u){
+    const el = $('updToast');
+    if (!el) return;
+    const tx = T();
+    el.innerHTML = '<div class="ut-h">' + esc(tx.updFound || '发现新版本') + ' v' + esc(u.version) + '</div>'
+      + '<button class="ut-btn" type="button">' + esc(tx.updDownload) + '</button>';
+    el.classList.add('show');
+    el.querySelector('.ut-btn').addEventListener('click', async () => {
+      const url = u.asset && u.asset.url ? u.asset.url : 'https://mymota.pro/dsh/';
+      await window.ARC.openDownload(url);
+      el.classList.remove('show');
+    });
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 12000);
+
+    // 首次引导没看过时，不叠加两条提示
+    if (state && !state.onboarded) el.classList.remove('show');
+  }
+
+  // ---------- 首次启动引导 ----------
+  function showOnboard(){
+    const el = $('onboard');
+    if (!el) return;
+    const tx = T();
+    el.querySelector('#obTitle').textContent = tx.obTitle;
+    el.querySelector('#obBody').innerHTML = tx.obBody;
+    el.querySelector('#obNext').textContent = tx.obStart;
+    el.classList.add('show');
+  }
+  $('obNext')?.addEventListener('click', async () => {
+    $('onboard').classList.remove('show');
+    await window.ARC.setOnboarded(true);
+  });
+
+  // 调试入口：手动触发更新提示条（只在远程调试时用）
+  window.__arcToast = showUpdateToast;
+  window.__arcOnboard = showOnboard;
 
   (async () => {
     applyState(await window.ARC.getState());
     await load(true);
+    if (state && !state.onboarded) showOnboard();
   })();
 })();
 </script>
