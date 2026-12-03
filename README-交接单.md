@@ -318,3 +318,59 @@ Invoke-RestMethod -Uri "https://uploads.github.com/repos/Alexfoohao/arc-raiders-
 - `.cdp-shot.mjs`：截图。
 - **必须先杀掉占着 9333 的旧进程**再启新包，否则量到的是旧实例。查：`Get-NetTCPConnection -LocalPort 9333 -State Listen`。
 
+
+---
+
+## 十五、1.4.x 应用内自动更新（2026-12-03 晚）
+
+### 1.4.0 的致命缺陷（已修，勿回退）
+
+**便携版替换错了目标。** electron-builder 的 `portable` 是 NSIS 自解压：外层单文件启动后先把自己解到 `%TEMP%\ARCOverlay`，再运行里面的 electron。所以主进程里的 `process.execPath` 指向**临时解压副本**，不是用户双击的那个文件。
+
+1.4.0 把新 exe 覆盖到 `process.execPath`，结果：临时副本被换掉，下次启动 stub 重新解压旧文件，**版本永远不变**——界面显示「装好并重启」，重启后还是旧版。
+
+**正确目标**：自解压 stub 会把原始路径写进环境变量 `PORTABLE_EXECUTABLE_FILE`。实测该变量存在，值就是用户双击的那个 exe。
+
+```js
+function portableTarget() {
+  const env = String(process.env.PORTABLE_EXECUTABLE_FILE || '').trim();
+  if (env && /\.exe$/i.test(env) && fs.existsSync(env)) return env;
+  return process.execPath;
+}
+```
+
+### 另外两个必修项
+
+1. **批处理不能写中文。** cmd.exe 按系统代码页读 .bat（中文系统是 GBK），用 `utf8` 写进去路径全是乱码，`copy` 必然失败。**改法**：.bat 内容保持纯 ASCII（`writeFileSync(...,'ascii')`），所有路径通过 `spawn` 的 `env` 传入（`ARC_TGT`/`ARC_BAK`/`ARC_SRC`/`ARC_LOG`）。env 是 UTF-16，中文路径不会坏。
+2. **下载器不能写死 https。** 原来 `https.get(url)` 遇到 http 地址直接抛 `Protocol "http:" not supported`。改成按协议选 `http`/`https`。
+
+### 替换脚本要点
+
+- 轮询等 **stub 进程** 退出（`tasklist /fi "IMAGENAME eq <名>"`），最多 60 秒。不能按时间盲等：stub 会 `WaitForSingleObject` 等子进程，子进程退出后它随即退出，在此之前它锁着目标 exe，`move` 必失败。
+- 先 `move` 旧 exe 到 `.old` 备份 → `copy` 新 exe → 失败则 `move` 回滚。
+- 成功路径：`start "" "%ARC_TGT%" --relaunched` → 清备份 → 清下载文件 → 自删 .bat。
+- 失败路径写 `%TEMP%\arc-update-<ts>.log`，旧 exe 保持可用。
+- **开发态（`!app.isPackaged`）检查必须放最前面**，否则会把 `electron.exe` 覆盖坏。
+
+### 1.4.2 实测验收（全部通过）
+
+| 项 | 结果 |
+|---|---|
+| 提示条 | 启动后出现「有新版本 v1.4.2 / 当前 v1.4.1 / 下载」 |
+| 下载 | 74677753 字节落盘，SHA256 与清单完全一致 |
+| 安装 | 桌面 exe 被替换为 1.4.2，`.old` 备份自动清理 |
+| 重启 | 自动拉起并带 `--relaunched`，界面报告版本 1.4.2，提示条不再出现 |
+| 线上清单 | 200、`Cache-Control: no-cache`、中文正常、指向 1.4.2 |
+| 线上 exe | 下载回来 size 74677753、SHA256 `18401D3B...2080` 一致 |
+| 旧版本包 | 1.3.0 / 1.3.1 / 1.4.0 仍全部 200 |
+| GitHub | `/releases/latest` → `v1.4.2`，asset 74677753 |
+
+产物：`dist\ARC-Raiders-Overlay-1.4.2.exe`，**74,677,753 字节**，SHA256 `18401D3B12ACA121ABE97B79D7C83B775E074F23E65796B4576DFE5EFCEF2080`。
+
+Release id `467926400`，tag `v1.4.2`，仓库 `Alexfoohao/arc-raiders-overlay`。
+
+### 一个容易踩的坑（不是代码问题）
+
+调试时若 shell 里残留 `ELECTRON_RUN_AS_NODE=1`，**所有打包好的 exe 双击就立刻退出、不写任何日志**（被当成普通 Node 进程，无脚本参数 → exit 0）。连原本能跑的旧版本也一样闪退，极易误判成打包坏了。
+
+**本机该变量只在当前 PowerShell 会话里，没有写进系统**；判别方法：跑 exe 前先 `Remove-Item Env:\ELECTRON_RUN_AS_NODE`。
