@@ -108,7 +108,7 @@ cd H:\Apps\Deepseek\Work\dsh-plugins\arc-overlay
 npm run dist
 ```
 
-产物：`dist\ARC-Raiders-Overlay-1.2.0.exe`
+产物：`dist\ARC-Raiders-Overlay-1.3.0.exe`
 
 ### 打包踩到的坑（必看）
 
@@ -142,28 +142,78 @@ npm run dist
 
 ---
 
-## 十、当前状态（1.2.0）
+## 十、当前状态（1.3.0）
 
-- 单 EXE 打包通过：`dist\ARC-Raiders-Overlay-1.2.0.exe`，**74,225,427 字节**，SHA256 `3E6D879358CFAD3C73B64B0B527FE859ECAB992AF1C353C3F7DB17A8A15E2E5E`。
-- 成品实测启动正常（`boot.log` 显示 `packaged=true`、`window created`、`tray created`），窗口标题 `ARC Raiders · Map Intel`。
+- 单 EXE 打包通过：`dist\ARC-Raiders-Overlay-1.3.0.exe`，**74,229,597 字节**，SHA256 `085D915AF0137779DBF828752A2728F6BA5ADA46BFD378FCC2A8A59E0A2A54B7`。
+- 成品实测启动正常，`--remote-debugging-port=9333` 抓到的页面是 `resources/app.asar/src/index.html`（确认跑的是打包版，不是开发态）。
 - 6 列横排，**「我的服区」那张卡永远排最左**（带 `*` 高亮），一屏全见、无滚动。
-- 「下一轮」点击切换实测：6 张卡全部换成下一轮事件，国服有数据。
-- 三档尺寸实测无溢出：620×380 / 900×510 / 1100×640，zoom 分别为 0.55 / 0.9603 / 1。
-- 设置面板：**左右两列卡片（显示 / 窗口），无滚动条、不滚动**，内容限宽 660px 居中，最小 620×380 也放得下（`scrollX=0`、`scrollY=0`）；含语言、我的服区（6 个选项，含国服）、透明度、时间校正、始终置顶、点击穿透、呼出键、版本号、退出/完成。
+- 三档尺寸实测无溢出：620×380 / 900×510 / 1100×640，均为 `scrollX=false`、`scrollY=false`，两列卡片等高 **194px**。
+- 设置面板：左右两列卡片（显示 / 窗口），无滚动条、不滚动。
+- 「更新」行默认 `hidden`、`display:none`；点「检查」后出现，返回「已是最新 · mymota.pro」。
 
-## 十一、1.2.0 变更记录
+## 十一、1.3.0 变更记录
 
-1. **去掉顶部重复倒计时**：删掉 `rdNextNum`，下一轮改由 `rdNextTime` 用 `.r-num.time` 样式直接显示时段（`font-size:21px`）。
-2. **修好拖窗口界面混乱**：`fit()` 从 `transform:scale` + `width:100/s` 改成只改 `zoom` 一次算定 + rAF 节流；高度测量从 `scrollHeight` 改成逐行累加；窗口最小尺寸 340×300 → **620×380**，并加 `useContentSize: true`。
-3. **国服并入国际服**：`REGION_ORDER` 五个国际服后面追加 `CN`，`--cols` 变 6；删除 `#srcSeg` 切换按钮与事件、托盘「服务器 / Server」子菜单、`set-source` IPC 与 `setSource`；新增 `payloadAll()` / `broadcastAll()` / IPC `get-all` / preload `getAll` + `onData`，渲染层 `dataAll` 合并两边事件（`from: 'global' | 'cn'`）。
-4. **时间对齐**：`roundAnchors()` 只用 `from === 'global'` 做锚点；`eventsInRound` 对 `from === 'cn'` 用 `calibMin*60*1000`（不加区域偏移），国际服用 `offsetFor(key)`。
-5. 图标统一为**内嵌 24×24 SVG 白色线条**（`GLYPHS` 表 22 个字形，`stroke-width="1.7"`、`stroke="currentColor"`），两边共用、不依赖外链、断网也显示。
-6. **「我的服区」可选中服**：主进程新增 `ALL_REGIONS = {...REGIONS, ...CN_REGION}`，`loadConfig` / `set-region` / `publicState().regions` 全改用它；下拉选项 = `REGION_ORDER.concat(['cn'])`。
-7. **「我的服区」排最左**：`render()` 先按固定顺序收集成 `built` 数组，再用 `findIndex` + `splice` + `unshift` 把它插到首位；`cardHTML` 的 `cur` 只做高亮。
-8. **设置面板改左右两列卡片**：`.set-grid` 两列网格（显示 / 窗口），`.set-body` 限宽 660px 居中，`.settings` 改 `overflow:hidden` 不滚动；「时间校正」并入左列，右列补「版本」使两列等高。
+1. **国服改名为「国服二测」**：`CN_REGION.cn.label` = `国服二测`，`labelEn` = `China Beta`；`I18N` 的 `srv.cn` / `srcCN` / `brandCN` 同步；提示文案「5 个国际服 + 国服二测共 6 卡」。
+2. **「我的服区」换成卡片式下拉**：`#pickRegion` > `.pick-btn`（区域代码 + 名称 + 旋转箭头） + `.pick-menu`（`#pickRegionMenu`，逐项 `.pick-code` / `.pick-name` / `.pick-tick`）。新增 `renderPick()` / `togglePick(open)`，`applyTexts()` 末尾调用 `renderPick()`；点外部或 `Escape` 关闭，`btnDone` / `btnCloseSet` 同时关。实测菜单 132 × 164，完整落在窗内。
+3. **新增更新检查（双源）**：`UPDATE_SOURCES` 顺序为 `mymota` → `github`，`checkUpdate()` 依次试源并返回第一个可用的，`tried` 记录全部尝试。
+   - 自有源 `https://mymota.pro/releases/arc/stable/manifest.json`
+   - GitHub 源 `https://api.github.com/repos/Alexfoohao/arc-raiders-overlay/releases/latest`
+   - 新增 `cmpVer` / `fetchJson`（`AbortController`，默认 8s）/ `readManifestServer` / `readManifestGithub`；IPC `check-update`、`open-download`（只放行 `^https?://`，走 `shell.openExternal`）。
+   - preload 暴露 `checkUpdate()` / `openDownload(url)`。
+4. **修 `renderPick` / 检查按钮的作用域错误**：两处都用了 `tx`，而 `tx` 是 `applyTexts()` 的局部变量，作用域外直接抛 `ReferenceError`。各自在函数开头补 `const tx = T();`。
+5. **修「更新」行默认露出**：`.set-row{display:flex}` 覆盖了 `hidden` 的 `display:none`，补 `.set-row[hidden]{display:none !important;}`。
+6. **版本号** `1.2.0` → **`1.3.0`**。
 
-## 十二、设置面板的两个 CSS 坑
+## 十二、发布（两条路线，都已实测）
+
+| 路线 | 地址 |
+|---|---|
+| 自有服务器 | `https://mymota.pro/releases/arc/stable/ARC-Raiders-Overlay-1.3.0.exe` |
+| GitHub 仓库 | `https://github.com/Alexfoohao/arc-raiders-overlay` |
+| GitHub Release | `https://github.com/Alexfoohao/arc-raiders-overlay/releases/tag/v1.3.0` |
+
+**服务器侧（121.196.101.66，`admin` 用户）**
+
+- 发布目录 `/var/www/releases/arc/stable/`（`caddy:caddy`、`644`），放 exe + `manifest.json`。
+- Caddy 块（已插在 `mymota.pro` 站点内、DSH 插件索引块之前）：
+  ```
+  handle /releases/arc/* {
+      root * /var/www
+      header /releases/arc/*/manifest.json Cache-Control "no-cache"
+      header /releases/arc/*/*.exe Cache-Control "no-cache"
+      file_server
+  }
+  ```
+- 备份 `/root/site.caddy.bak-20261203-144244`。改 Caddy 前先备份，改完 `caddy validate` 通过再 `systemctl reload caddy`。
+- **禁区**：QooTa 更新 feed `/releases/qoota/*` 与 landing 页两个 Caddy 块，一个字不动。
+
+**manifest 生成**
+
+```powershell
+cd H:\Apps\Deepseek\Work\dsh-plugins\arc-overlay
+node .mkmanifest.js          # 读 package.json 版本 + dist 里的 exe，算 SHA256
+```
+
+说明文字从 `.notes.txt` 读（用 node 写文件，**不要用 PowerShell 管道**，中文会变乱码）。输出 `dist\manifest.json`。
+
+**验收清单（每次都跑）**
+
+1. `https://mymota.pro/releases/arc/stable/manifest.json` → 200、`Cache-Control: no-cache`、`notes` 中文不乱码。
+2. exe URL → 200、`Content-Length` 等于本地字节数。
+3. 下载回来 `Get-FileHash` 与本地一致。
+4. GitHub Release API `/releases/latest` → 200、`tag_name` 正确、asset `size` 一致。
+5. GitHub asset 直链下载回来比对 SHA256。
+6. 把服务器 manifest 临时改名（`mv manifest.json manifest.json.off`），程序点「检查」应自动落到 `source:'github'`，`tried` 两条分别是 404 / ok；测完立刻改回。
+
+## 十三、设置面板的两个 CSS 坑
 
 1. **`.set-row label{flex:0 0 58px}` 会把开关一起撑宽。** 开关本身的标签是 `<label class="switch">`，同一条规则命中后轨道被拉到 58px，而圆点只 `translateX(18px)`，看起来就「停在中间」。
    **正解**：` .set-row > label:not(.switch){flex:0 0 58px}` —— 只给文字标签限宽。
 2. **设置页不允许滚动，内容就必须塞进最小窗口。** `overflow:hidden` 后内容超出会被直接裁掉，不会再给你滚动条提醒。所以行高、字号、说明文字行数都要按 **620×380** 反推，改大任何一项都要重新量 `scrollHeight - clientHeight` 是否为 0。
+
+## 十四、验证脚本
+
+- `.cdp-eval.mjs`：在运行中的窗口里求值任意表达式（`node .cdp-eval.mjs "<js>"`）。比 `.cdp-probe.mjs` 好用，输出是纯 JSON。
+- `.cdp-shot.mjs`：截图。
+- **必须先杀掉占着 9333 的旧进程**再启新包，否则量到的是旧实例。查：`Get-NetTCPConnection -LocalPort 9333 -State Listen`。
+
