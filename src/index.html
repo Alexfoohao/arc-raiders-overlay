@@ -6,16 +6,16 @@
 <title>ARC Raiders · Map Intel</title>
 <style>
   :root{
-    --white:#ffffff;
-    --paper:#f5f5f3;
-    --card:#ffffff;
+    --white:#fffaed;
+    --paper:#efe8d6;
+    --card:#fffaed;
     --ink:#0d0d0d;
     --ink-2:#3a3a3a;
     --ink-3:#8a8a8a;
     --ink-4:#b6b6b2;
-    --line:#ededea;
-    --yellow:#ffd400;
-    --yellow-soft:#fff9d9;
+    --line:#e6ddc6;
+    --yellow:#ffbc13;
+    --yellow-soft:#fff6e0;
     --red:#ff3b30;
     --r-xl:24px;
     --r-lg:20px;
@@ -43,7 +43,8 @@
   .bar{
     -webkit-app-region:drag;
     display:flex;align-items:center;gap:9px;
-    padding:12px 14px 9px;
+    /* 上下都留呼吸：顶边不贴按钮，底边不贴时间条 */
+    padding:14px 14px 13px;
     background:var(--white);
     flex:0 0 auto;
   }
@@ -52,9 +53,9 @@
     background:var(--yellow);display:grid;place-items:center;
     font-size:12.5px;font-weight:800;letter-spacing:-.04em;
   }
-  .brand{display:flex;flex-direction:column;gap:0;min-width:0;}
-  .brand b{font-size:12.5px;font-weight:750;letter-spacing:-.01em;line-height:1.2;white-space:nowrap;}
-  .brand span{font-size:9px;color:var(--ink-3);letter-spacing:.02em;white-space:nowrap;}
+  .brand{display:flex;flex-direction:column;gap:2px;min-width:0;}
+  .brand b{font-size:12.5px;font-weight:750;letter-spacing:-.01em;line-height:1.35;white-space:nowrap;}
+  .brand span{font-size:9px;color:var(--ink-3);letter-spacing:.02em;line-height:1.3;white-space:nowrap;}
   .spacer{flex:1 1 auto;}
 
   /* 服务器切换：两段胶囊 */
@@ -92,7 +93,8 @@
   /* ---------- 轮次区（可点击切换） ---------- */
   .hero{
     flex:0 0 auto;
-    margin:0 12px 9px;
+    /* 上 9 / 下 9 / 左右 14：与顶栏、卡片区、底栏用同一套间距 */
+    margin:9px 14px 9px;
     padding:9px 9px 10px;
     border-radius:var(--r-lg);
     background:var(--white);
@@ -161,7 +163,7 @@
     width:max-content;max-width:260px;
     padding:11px 13px 12px;
     border-radius:14px;
-    background:#fff;
+    background:var(--white);
     color:var(--ink);
     border:1px solid var(--line);
     box-shadow:0 10px 30px rgba(0,0,0,.16),0 2px 6px rgba(0,0,0,.06);
@@ -214,7 +216,7 @@
   }
   .round:hover{background:#eeece8;}
   .round:active{transform:scale(.994);}
-  .round.on{background:var(--yellow);box-shadow:0 2px 10px rgba(255,212,0,.36);}
+  .round.on{background:var(--yellow);box-shadow:0 2px 10px rgba(255,188,19,.36);}
   .round.on .r-tag{color:rgba(0,0,0,.55);}
   .round.on .r-num{color:var(--ink);}
   .round.on .r-time{color:rgba(0,0,0,.52);}
@@ -277,10 +279,11 @@
   /* ---------- 舞台 ---------- */
   .stage{
     flex:1 1 auto;overflow:hidden;min-height:0;
-    padding:0 12px 9px;
+    /* 四边统一：上与 hero 的 9 相接成 9，左右 14 对齐，下 9 */
+    padding:0 14px 9px;
     display:flex;
-    /* 卡片按内容高度排、同排仍等高，底部不留大片空白 */
-    align-items:flex-start;
+    /* 卡片撑满可用高度，事件块在卡内居中：空白上下对称，不塌在底部也不挤在头顶 */
+    align-items:stretch;
   }
   /* 单卡（国服）按内容高度排，不撑满，避免条目被拉高到溢出裁切 */
   .stage.one{align-items:flex-start;}
@@ -339,16 +342,21 @@
     display:flex;
     flex-direction:column;
     gap:5px;
+    /* 首行贴顶保证各列对齐；行高有上限，吃不完的高度均匀摊到行距上，卡底不留一条空当 */
     justify-content:flex-start;
+    align-content:flex-start;
   }
   /* 条目多时允许内部纵向排列超出，由 fit() 统一等比缩放兜底 */
   .ev{
     display:flex;align-items:center;gap:8px;
     padding:0 8px;
-    height:48px;
+    /* 行高由 fit() 统一算定（--row-h），全站所有列一个值，间距才真正一致 */
+    height:var(--row-h,48px);
+    min-height:var(--row-h,48px);
+    max-height:var(--row-h,48px);
     border-radius:var(--r-md);
     background:var(--paper);
-    flex:0 0 48px;
+    flex:0 0 var(--row-h,48px);
     min-width:0;
     overflow:hidden;
   }
@@ -397,7 +405,8 @@
   .foot{
     flex:0 0 auto;
     display:flex;align-items:center;gap:8px;
-    padding:7px 14px 11px;
+    /* 上 9 / 下 11：与全站同节奏，左右 14 对齐顶栏 */
+    padding:9px 14px 11px;
     background:var(--white);
   }
   .foot .stat{
@@ -405,7 +414,7 @@
     font-size:9px;font-weight:650;color:var(--ink-3);
   }
   .dot{width:6px;height:6px;border-radius:50%;background:var(--yellow);
-       box-shadow:0 0 0 3px rgba(255,212,0,.22);}
+       box-shadow:0 0 0 3px rgba(255,188,19,.22);}
   .dot.err{background:var(--red);box-shadow:0 0 0 3px rgba(255,59,48,.16);}
   .foot .spacer{flex:1;}
 
@@ -432,18 +441,23 @@
   .set-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;flex:0 0 auto;}
   .set-h b{font-size:13.5px;font-weight:750;letter-spacing:-.015em;}
 
-  /* 内容限宽居中：窗口拉宽时不跟着横向拉长 */
-  .set-body{width:100%;max-width:660px;margin:0 auto;flex:0 1 auto;min-height:0;}
+  /* 内容撑满窗口，不再限宽居中；字号与行高由 setFit() 按窗口等比放大 */
+  .set-body{width:100%;flex:1 1 auto;min-height:0;display:flex;flex-direction:column;}
 
-  /* 左右两列卡片 */
+  /* 左右两列卡片，撑满可用高度 */
   .set-grid{
     display:grid;grid-template-columns:1fr 1fr;
     gap:8px;align-items:stretch;
-  }
-  .set-card{
+    flex:1 1 auto;min-height:0;
+  }  .set-card{
     background:var(--white);border-radius:var(--r-lg);
     box-shadow:var(--shadow);padding:7px 12px 2px;
+    display:flex;flex-direction:column;min-height:0;
+    justify-content:flex-start;
   }
+  /* 卡片里行少时，把剩余高度均匀分布到行间，底部不留整片空白 */
+  .set-card > .set-row:last-child{margin-bottom:0;}
+  .set-card.fill{justify-content:space-between;}
 
   /* 卡片小标题 */
   .set-card-h{
@@ -478,6 +492,8 @@
     display:flex;align-items:center;gap:8px;
     padding:5px 0;border-bottom:1px solid var(--line);
     min-height:26px;
+    /* 行不无限拉高，多余高度交给容器均分，避免单行被撑得很空 */
+    flex:0 0 auto;
   }
   .set-row:last-child{border-bottom:0;}
   /* display:flex 会覆盖 hidden 的 display:none，必须显式压回去 */
@@ -615,27 +631,46 @@
   .btn-ghost:hover{color:var(--red);background:#fff2f1;}
 
   /* 自动检查更新提示条 */
+  /* 更新提示条：占正文区底部一整行，参与布局，不覆盖任何卡片 */
   .upd-toast{
-    position:fixed;left:12px;right:12px;bottom:52px;z-index:55;
-    display:none;align-items:center;gap:10px;
-    padding:9px 11px;
+    position:relative;
+    flex:0 0 auto;
+    margin:0 14px 9px;
+    display:none;flex-direction:column;gap:6px;
+    padding:10px 12px;
     border-radius:14px;
     background:rgba(13,13,13,.95);color:#fff;
     box-shadow:0 10px 26px rgba(0,0,0,.24);
   }
   .upd-toast.show{display:flex;}
   .upd-toast .ut-h{
-    flex:1 1 auto;min-width:0;
     font-size:11px;font-weight:700;letter-spacing:-.005em;
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
   }
+  .upd-toast .ut-sub{
+    font-size:9.5px;font-weight:600;color:rgba(255,255,255,.62);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  /* 下载进度条 */
+  .upd-toast .ut-bar{
+    height:4px;border-radius:99px;overflow:hidden;
+    background:rgba(255,255,255,.16);
+  }
+  .upd-toast .ut-bar > i{
+    display:block;height:100%;width:0;
+    border-radius:99px;background:var(--yellow);
+    transition:width .18s linear;
+  }
   .upd-toast .ut-btn{
-    flex:0 0 auto;height:24px;padding:0 12px;
+    align-self:flex-start;height:26px;padding:0 14px;
     border:0;border-radius:var(--r-pill);
     background:var(--yellow);color:var(--ink);
     font-family:var(--font);font-size:10px;font-weight:800;
     cursor:pointer;
   }
+  .upd-toast.busy .ut-btn{opacity:.55;pointer-events:none;}
+  .upd-toast.err{background:rgba(58,16,16,.96);}
+  .upd-toast.err .ut-h{color:#ff9b9b;}
 
   /* 首次启动引导 */
   .onboard{
@@ -721,12 +756,12 @@
 
   <div class="tip" id="tip"></div>
 
-  <!-- 自动检查更新的小提示条 -->
-  <div class="upd-toast" id="updToast"></div>
-
   <div class="stage">
     <div class="grid" id="list"></div>
   </div>
+
+  <!-- 自动检查更新的提示条：占正文底部一行，出现时卡片区自动让位 -->
+  <div class="upd-toast" id="updToast"></div>
 
   <div class="foot">
     <span class="stat"><span class="dot" id="dot"></span><span id="footCount">—</span></span>
@@ -921,6 +956,11 @@
       updCheck: '检查', updDownload: '下载',
       updChecking: '检查中…', updLatest: '已是最新', updFound: '有新版本',
       updFail: '源不可达',
+      updCurrent: '当前', updDownloading: '正在下载', updVerifying: '正在校验文件…',
+      updReady: '下载完成', updReadyHint: '点安装后会自动重启到新版本',
+      updInstall: '安装并重启', updInstalling: '正在安装…',
+      updInstallingHint: '装好后会自动重启，请勿关闭',
+      updDlFail: '下载失败', updRetry: '重试',
       done: '完成', quit: '退出',
       setHShow: '显示', setHWin: '窗口', setHTime: '时间',
       srcGlobal: '国际服', srcCN: '国服二测',
@@ -968,6 +1008,11 @@
       updCheck: 'Check', updDownload: 'Get',
       updChecking: 'Checking…', updLatest: 'Up to date', updFound: 'New version',
       updFail: 'Source unreachable',
+      updCurrent: 'Current', updDownloading: 'Downloading', updVerifying: 'Verifying…',
+      updReady: 'Download complete', updReadyHint: 'Click install to restart on the new version',
+      updInstall: 'Install & restart', updInstalling: 'Installing…',
+      updInstallingHint: 'The app restarts automatically — do not close it',
+      updDlFail: 'Download failed', updRetry: 'Retry',
       done: 'Done', quit: 'Quit',
       setHShow: 'Display', setHWin: 'Window', setHTime: 'Time',
       srcGlobal: 'Global', srcCN: 'China Beta',
@@ -1434,9 +1479,15 @@
     // 口径：本轮显示进行中的场次；下一轮显示即将开始的场次
     $('footCount').textContent = tx.countLive(total, cards);
 
+    // 各列事件行数不同会让首行高低不齐。这里按最高的那张卡统一算行高，
+    // 让每列的行高一致、首行对齐，剩余高度只在卡片底部均分。
+    const cards_ = [...listEl.querySelectorAll('.srv')];
+    let maxRows = 0;
+    cards_.forEach(c => { maxRows = Math.max(maxRows, c.querySelectorAll('.ev').length); });
+    if (maxRows > 0) listEl.style.setProperty('--rows', maxRows);
+
     fit();
   }
-
   function cardHTML(code, label, key, list, single){
     const tx = T();
     const cur = (state && state.region === key);
@@ -1476,6 +1527,7 @@
 
     // 先归零再量，测量结果与当前 zoom 无关，避免反馈循环
     listEl.style.zoom = 1;
+    listEl.style.removeProperty('--row-h');
     void listEl.offsetWidth;
 
     const n = listEl.children.length;
@@ -1483,31 +1535,73 @@
     const H = stage.clientHeight - 9;
     if (W <= 0 || H <= 0) return;
 
-    // 每张卡的可读最小宽度
     const MIN_COL = n > 1 ? 148 : 300;
-    const needW = n * MIN_COL + (n - 1) * 8;
+    const gap = parseFloat(getComputedStyle(listEl).columnGap) || 8;
+    const needW = n * MIN_COL + (n - 1) * gap;
 
-    // 行数最多的那张卡需要多高：逐条累加真实行高，不靠 scrollHeight
+    // 宽度往往先卡住缩放（6 列各 148 宽），所以先按宽度定缩放，
+    // 再把这个缩放反算回「行高能用的高度」——否则最小窗口下行高按原高度算，缩放一压就溢出。
+    const zW = Math.min(2.0, Math.max(0.55, W / needW));
+    const Hfit = H / zW;              // zoom 还原到 1 时的可用高度
+
+    // 行高统一：把 Hfit 按最长那列的行数平分，写进 --row-h。
+    // 所有列共用这一个行高 → 行高一致、首行末行都对齐、卡底不留空当。
+    const cardsAll = [...listEl.querySelectorAll('.srv')];
+    const rowsMax = Math.max(1, ...cardsAll.map(c => c.querySelectorAll('.ev').length));
+    const headEl = cardsAll[0] && cardsAll[0].querySelector('.srv-head');
+    const headH = headEl ? headEl.getBoundingClientRect().height : 26;
+    const cardPad = 17;                                  // 上 9 + 下 8
+    const perRow = (Hfit - headH - cardPad - (rowsMax - 1) * 5) / rowsMax;
+    const rowH = Math.min(78, Math.max(24, perRow));
+    listEl.style.setProperty('--row-h', rowH.toFixed(1) + 'px');
+    void listEl.offsetHeight;
+
+    // 行高定了再量真实总高，缩放才不会溢出
     let needH = 0;
     listEl.querySelectorAll('.srv').forEach(card => {
-      const evs = card.querySelector('.evs');
-      const head = card.querySelector('.srv-head');
-      if (!evs || !head) return;
-      const rows = evs.querySelectorAll('.ev');
-      if (!rows.length) return;
-      let sum = 0;
-      const gap = parseFloat(getComputedStyle(evs).rowGap || getComputedStyle(evs).gap) || 0;
-      rows.forEach((r, i) => {
-        sum += r.getBoundingClientRect().height + (i ? gap : 0);
-      });
-      const h = sum + head.getBoundingClientRect().height + 17; // 卡片 padding 9+8
+      const h = card.getBoundingClientRect().height;
       if (h > needH) needH = h;
     });
-    if (!needH) return;
+    if (needH <= 0) return;
 
-    // 宽、高两个方向取更紧的那个，一次算定
-    const z = Math.min(1, W / needW, H / needH);
-    listEl.style.zoom = Math.max(0.55, z).toFixed(4);
+    // 宽、高两个方向取更紧的那个（取 min 才不溢出），一次算定。
+    // 缩放区间 0.55 ~ 2.0：下限保可读，上限让窗口拉大时内容继续长大。
+    const byW = W / needW, byH = H / needH;
+    const z = Math.min(byW, byH);
+    const zz = Math.min(2.0, Math.max(0.55, z));
+    listEl.style.zoom = zz.toFixed(4);
+
+    // 收尾校准：缩放后真实高度若超出，按超出比例再收一次行高，任何窗口都不裁切
+    void listEl.offsetHeight;
+
+    // 第二轮：上面用 zW 反算的 Hfit 偏保守（宽高不匹配时最终缩放其实由高度定），
+    // 这里用真实落定的 zz 再算一次行高，把剩余空间吃干净——行高撑满、不溢出。
+    {
+      const realZ = parseFloat(listEl.style.zoom) || zz;
+      const fixed = headH + cardPad + (rowsMax - 1) * 5;
+      const avail2 = H / realZ;                        // 还原到 zoom=1 的可用高度
+      const row2 = Math.min(78, Math.max(24, (avail2 - fixed) / rowsMax));
+      if (row2 > rowH + 0.3) {
+        listEl.style.setProperty('--row-h', row2.toFixed(1) + 'px');
+        void listEl.offsetHeight;
+        const h2 = Math.max(...Array.from(listEl.querySelectorAll('.srv'))
+          .map(c => c.getBoundingClientRect().height));
+        // 撑高后若溢出，退回原值
+        if (h2 > H + 0.5) listEl.style.setProperty('--row-h', rowH.toFixed(1) + 'px');
+      }
+    }
+    void listEl.offsetHeight;
+    for (let i = 0; i < 3; i++) {
+      const realH = Math.max(...Array.from(listEl.querySelectorAll('.srv'))
+        .map(c => c.getBoundingClientRect().height));
+      if (realH <= H + 0.5) break;
+      const cur = parseFloat(listEl.style.getPropertyValue('--row-h')) || rowH;
+      // 每收 1px 行高，总高降 1px（行高是唯一弹性项），按差额直接减
+      const next = Math.max(28, cur - (realH - H));
+      if (Math.abs(next - cur) < 0.2) break;
+      listEl.style.setProperty('--row-h', next.toFixed(1) + 'px');
+      void listEl.offsetHeight;
+    }
   }
 
   // ---------- 文案 ----------
@@ -1649,11 +1743,38 @@
 
   // ---------- 交互 ----------
   $('btnHide').addEventListener('click', () => window.ARC.hideWindow());
+
+  // 设置页按窗口等比缩放：窗口大就整体放大，把版面撑满，不留半屏空白。
+  // 以 660×430 为基准版面，缩放区间 0.85 ~ 1.9，宽度、高度都不许溢出。
+  const setFit = () => {
+    const panel = $('settings');
+    const body = panel.querySelector('.set-body');
+    if (!panel || !body) return;
+    body.style.zoom = 1;
+    void body.offsetWidth;
+
+    const availW = panel.clientWidth - 32;   // 左右 padding 16+16
+    const availH = panel.clientHeight - 12 - 12 - 34 - 12; // 上下 padding、标题、底部留白
+    if (availW <= 0 || availH <= 0) return;
+
+    const baseW = 660, baseH = 430;
+    const z = Math.min(availW / baseW, availH / baseH);
+    const zz = Math.min(1.9, Math.max(0.85, z));
+    body.style.zoom = zz.toFixed(4);
+    // zoom 不会改变布局占位，这里把「反算高度」补上，让内容真正撑满而不是溢出
+    body.style.height = (availH / zz).toFixed(1) + 'px';
+  };
+  window.__setFit = setFit;
+
   // 设置页开合：同时告诉主进程，避免「点外面收起」把设置页收掉
   const openSet = (v) => {
     $('settings').classList.toggle('open', v);
     try { window.ARC.setSettingsOpen(v); } catch {}
+    if (v) requestAnimationFrame(setFit);
   };
+  window.addEventListener('resize', () => {
+    if ($('settings').classList.contains('open')) setFit();
+  });
   $('btnSet').addEventListener('click', () => openSet(true));
   $('btnDone').addEventListener('click', () => { togglePick(false); openSet(false); });
   $('btnCloseSet').addEventListener('click', () => { togglePick(false); openSet(false); });
@@ -1888,26 +2009,128 @@
   });
 
   // ---------- 自动检查更新提示 ----------
-  window.ARC.onUpdateAvailable?.((u) => showUpdateToast(u));
-  let toastTimer = null;
-  function showUpdateToast(u){
-    const el = $('updToast');
-    if (!el) return;
-    const tx = T();
-    el.innerHTML = '<div class="ut-h">' + esc(tx.updFound || '发现新版本') + ' v' + esc(u.version) + '</div>'
-      + '<button class="ut-btn" type="button">' + esc(tx.updDownload) + '</button>';
-    el.classList.add('show');
-    el.querySelector('.ut-btn').addEventListener('click', async () => {
-      const url = u.asset && u.asset.url ? u.asset.url : 'https://mymota.pro/dsh/';
-      await window.ARC.openDownload(url);
-      el.classList.remove('show');
-    });
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove('show'), 12000);
+  // 三段式：发现新版 → 点「下载」走内置下载器并显示进度 → 下完点「安装」
+  // 安装器替换文件后自动拉起新版，窗口消失两秒回来就是新版。
+  let pendingUpdate = null;   // 保存 checkUpdate 的完整结果，下载要用 asset
+  let updPhase = 'idle';      // idle | downloading | ready | installing | error
 
-    // 首次引导没看过时，不叠加两条提示
+  window.ARC.onUpdateAvailable?.((u) => { pendingUpdate = u; showUpdateToast(u); });
+  window.ARC.onUpdateProgress?.((p) => renderUpdToast(p));
+
+  let toastTimer = null;
+
+  function updToastEl(){ return $('updToast'); }
+
+  function showUpdateToast(u){
+    const el = updToastEl();
+    if (!el) return;
+    pendingUpdate = u || pendingUpdate;
+    updPhase = 'idle';
+    const tx = T();
+    el.innerHTML =
+      '<div class="ut-h">' + esc(tx.updFound || '发现新版本') + ' v' + esc(u.version) + '</div>'
+      + '<div class="ut-sub">' + esc(tx.updCurrent || '当前') + ' v' + esc(u.current || '') + '</div>'
+      + '<button class="ut-btn" type="button" id="utGo">' + esc(tx.updDownload || '下载') + '</button>';
+    el.classList.add('show');
+    el.classList.remove('busy', 'err');
+
+    el.querySelector('#utGo').addEventListener('click', startDownload);
+
+    clearTimeout(toastTimer);
+    // 有新版时不自动消失，等用户处理（下载中也不消失）
     if (state && !state.onboarded) el.classList.remove('show');
   }
+
+  async function startDownload(){
+    if (updPhase === 'downloading' || updPhase === 'installing') return;
+    const el = updToastEl();
+    if (!el || !pendingUpdate) return;
+    const tx = T();
+    updPhase = 'downloading';
+    el.classList.add('busy');
+    el.classList.remove('err');
+    el.querySelector('#utGo')?.setAttribute('disabled', 'disabled');
+
+    let r;
+    try { r = await window.ARC.downloadUpdate(pendingUpdate); }
+    catch (e) { r = { ok: false, error: String(e && e.message || e) }; }
+
+    if (!r || !r.ok) {
+      updPhase = 'error';
+      el.classList.remove('busy');
+      el.classList.add('err');
+      renderUpdError(tx.updDlFail || '下载失败', (r && r.error) || '');
+      return;
+    }
+
+    updPhase = 'ready';
+    el.classList.remove('busy');
+    // 下载完成 → 换成「安装并重启」按钮
+    el.innerHTML =
+      '<div class="ut-h">' + esc(tx.updReady || '下载完成') + ' v' + esc(pendingUpdate.version) + '</div>'
+      + '<div class="ut-sub">' + esc(tx.updReadyHint || '点安装后会自动重启到新版本') + '</div>'
+      + '<button class="ut-btn" type="button" id="utGo">' + esc(tx.updInstall || '安装并重启') + '</button>';
+    el.querySelector('#utGo').addEventListener('click', installNow);
+  }
+
+  function installNow(){
+    const el = updToastEl();
+    if (!el || updPhase === 'installing') return;
+    const tx = T();
+    updPhase = 'installing';
+    el.classList.remove('err');
+    el.innerHTML =
+      '<div class="ut-h">' + esc(tx.updInstalling || '正在安装…') + '</div>'
+      + '<div class="ut-sub">' + esc(tx.updInstallingHint || '装好后会自动重启，请勿关闭') + '</div>';
+    el.classList.add('busy');
+    window.ARC.installUpdate();
+  }
+
+  function renderUpdToast(p){
+    const el = updToastEl();
+    if (!el || !p) return;
+    const tx = T();
+    if (p.status === 'downloading') {
+      updPhase = 'downloading';
+      el.classList.add('show', 'busy');
+      const pct = p.percent || 0;
+      const mb = (n) => (n / 1048576).toFixed(1);
+      el.innerHTML =
+        '<div class="ut-h">' + esc(tx.updDownloading || '正在下载') + ' ' + pct + '%</div>'
+        + '<div class="ut-bar"><i style="width:' + pct + '%"></i></div>'
+        + '<div class="ut-sub">' + mb(p.received || 0) + ' / ' + mb(p.total || 0) + ' MB</div>';
+    } else if (p.status === 'verifying') {
+      el.innerHTML =
+        '<div class="ut-h">' + esc(tx.updVerifying || '正在校验文件…') + '</div>'
+        + '<div class="ut-bar"><i style="width:100%"></i></div>';
+    } else if (p.status === 'installing') {
+      updPhase = 'installing';
+      el.classList.add('show', 'busy');
+      el.innerHTML =
+        '<div class="ut-h">' + esc(tx.updInstalling || '正在安装…') + '</div>'
+        + '<div class="ut-sub">' + esc(tx.updInstallingHint || '装好后会自动重启，请勿关闭') + '</div>';
+    } else if (p.status === 'error') {
+      updPhase = 'error';
+      el.classList.remove('busy');
+      el.classList.add('show', 'err');
+      renderUpdError(tx.updDlFail || '下载失败', p.error || '');
+    }
+  }
+
+  function renderUpdError(title, detail){
+    const el = updToastEl();
+    if (!el) return;
+    const tx = T();
+    el.innerHTML =
+      '<div class="ut-h">' + esc(title) + '</div>'
+      + '<div class="ut-sub">' + esc(String(detail).slice(0, 110)) + '</div>'
+      + '<button class="ut-btn" type="button" id="utGo">' + esc(tx.updRetry || '重试') + '</button>';
+    el.querySelector('#utGo').addEventListener('click', () => {
+      if (pendingUpdate) { stagnantReset(); showUpdateToast(pendingUpdate); }
+    });
+  }
+
+  function stagnantReset(){ updPhase = 'idle'; }
 
   // ---------- 首次启动引导 ----------
   function showOnboard(){

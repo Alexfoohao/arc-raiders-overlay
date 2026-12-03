@@ -18,6 +18,11 @@ contextBridge.exposeInMainWorld('ARC', {
   openSite: (u) => ipcRenderer.invoke('open-site', u),
   checkUpdate: () => ipcRenderer.invoke('check-update'),
   openDownload: (u) => ipcRenderer.invoke('open-download', u),
+  downloadUpdate: (info) => ipcRenderer.invoke('download-update', info),
+  installUpdate: () => ipcRenderer.invoke('install-update'),
+  updateState: () => ipcRenderer.invoke('update-state'),
+  relaunch: () => ipcRenderer.invoke('relaunch-app'),
+  getVersion: () => ipcRenderer.invoke('get-version'),
   setSettingsOpen: (v) => ipcRenderer.invoke('set-settings-open', v),
   setAutoLaunch: (v) => ipcRenderer.invoke('set-auto-launch', v),
   setAutoCheckUpdate: (v) => ipcRenderer.invoke('set-auto-check-update', v),
@@ -34,5 +39,6 @@ contextBridge.exposeInMainWorld('ARC', {
   onState: (cb) => ipcRenderer.on('state', (_e, d) => cb(d)),
   onTick: (cb) => ipcRenderer.on('tick', (_e, d) => cb(d)),
   onRefreshNow: (cb) => ipcRenderer.on('refresh-now', () => cb()),
-  onUpdateAvailable: (cb) => ipcRenderer.on('update-available', (_e, d) => cb(d))
+  onUpdateAvailable: (cb) => ipcRenderer.on('update-available', (_e, d) => cb(d)),
+  onUpdateProgress: (cb) => ipcRenderer.on('update-progress', (_e, d) => cb(d))
 });

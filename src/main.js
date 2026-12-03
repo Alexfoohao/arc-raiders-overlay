@@ -365,7 +365,54 @@ function createWindow() {
     }, 400);
   };
   win.on('move', persist);
-  win.on('resize', persist);
+
+  // 长宽比锁在固定区间：内容天然比例约 1.8:1，比例跑太远就会在某一侧留下大片空白。
+  // 允许的宽高比区间 1.30 ~ 2.30，超出时把窗口往合法比例拉回，拖动边角会跟着走。
+  // 内容网格天然比例约 1.8:1，比例离它越远，空白越明显。
+  // 锁在 1.60 ~ 2.05 这个窄区间，拖动时既不憋屈也不会出现大片空白。
+  const RATIO_MIN = 1.60, RATIO_MAX = 2.05;
+  let ratioGuard = false;
+  let lastRatioBounds = null;
+  const clampRatio = () => {
+    if (!win || win.isDestroyed() || ratioGuard) return;
+    const b = win.getBounds();
+    const r = b.width / b.height;
+
+    // 在区间内就只记账，不打断手
+    if (r >= RATIO_MIN - 0.006 && r <= RATIO_MAX + 0.006) {
+      lastRatioBounds = { width: b.width, height: b.height };
+      persist();
+      return;
+    }
+
+    // 超出区间：优先保住用户正在拖的那条边，修另一条边
+    const prev = lastRatioBounds || { width: b.width, height: b.height };
+    const dw = Math.abs(b.width - prev.width);
+    const dh = Math.abs(b.height - prev.height);
+
+    let width = b.width, height = b.height;
+    if (dh > dw) {
+      // 用户在拖高：宽不动，把高收进合法区间
+      width = Math.max(620, b.width);
+      const minH = Math.round(width / RATIO_MAX);
+      const maxH = Math.round(width / RATIO_MIN);
+      height = Math.min(maxH, Math.max(minH, b.height));
+    } else {
+      // 用户在拖宽：高不动，把宽收进合法区间
+      height = Math.max(380, b.height);
+      const minW = Math.round(height * RATIO_MIN);
+      const maxW = Math.round(height * RATIO_MAX);
+      width = Math.min(maxW, Math.max(minW, b.width));
+    }
+
+    if (width === b.width && height === b.height) { persist(); return; }
+    ratioGuard = true;
+    win.setBounds({ x: b.x, y: b.y, width, height });
+    ratioGuard = false;
+    lastRatioBounds = { width, height };
+    persist();
+  };
+  win.on('resize', clampRatio);
   win.on('closed', () => { win = null; });
 
   // 点窗口外的地方收起（设置页开着时不收）
@@ -771,12 +818,204 @@ async function checkUpdate() {
 
 ipcMain.handle('check-update', async () => checkUpdate());
 
-// 在外部浏览器打开下载页（不内置下载器，避免网盘式体验）
+// 在外部浏览器打开下载页（保留旧入口，站内不再用它）
 ipcMain.handle('open-download', async (_e, url) => {
   if (!url || !/^https?:\/\//i.test(String(url))) return { ok: false };
   await shell.openExternal(String(url));
   return { ok: true };
 });
+
+// ---------- 内置下载 / 安装 / 自动重启 ----------
+// 流程：主进程流式下载 exe → 进度推给界面 → 校验大小与 sha256 →
+// 静默启动安装包（NSIS /S）→ 安装器替换 exe → 用 --relaunched 参数拉起新版 →
+// 当前进程退出。用户的感受是：点一下，窗口消失两秒，回来就是新版。
+const https = require('https');
+const crypto = require('crypto');
+const { spawn } = require('child_process');
+
+let dlState = {
+  status: 'idle',   // idle | downloading | verifying | ready | installing | error
+  percent: 0,
+  received: 0,
+  total: 0,
+  path: '',
+  error: '',
+  version: ''
+};
+
+function pushDlState() {
+  try { if (win && !win.isDestroyed()) win.webContents.send('update-progress', { ...dlState }); } catch {}
+}
+
+function setDl(patch) {
+  dlState = { ...dlState, ...patch };
+  (global.__boot || function(){})(`update: ${dlState.status} ${dlState.percent}% ${dlState.error || ''}`);
+  pushDlState();
+}
+
+// 下载目录：userData/updates，固定文件名，便于安装器覆盖
+function updateDir() {
+  const d = path.join(app.getPath('userData'), 'updates');
+  try { fs.mkdirSync(d, { recursive: true }); } catch {}
+  return d;
+}
+
+function sha256File(p) {
+  return new Promise((resolve, reject) => {
+    const h = crypto.createHash('sha256');
+    const s = fs.createReadStream(p);
+    s.on('data', c => h.update(c));
+    s.on('end', () => resolve(h.digest('hex')));
+    s.on('error', reject);
+  });
+}
+
+// 跟随重定向的下载（GitHub Releases 一定跳转）
+function download(url, dest, onProgress, depth) {
+  depth = depth || 0;
+  return new Promise((resolve, reject) => {
+    if (depth > 6) return reject(new Error('too many redirects'));
+    const req = https.get(url, {
+      headers: { 'user-agent': 'ARC-Overlay/' + app.getVersion() }
+    }, (res) => {
+      if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
+        res.resume();
+        const next = new URL(res.headers.location, url).toString();
+        return resolve(download(next, dest, onProgress, depth + 1));
+      }
+      if (res.statusCode !== 200) {
+        res.resume();
+        return reject(new Error('HTTP ' + res.statusCode));
+      }
+      const total = parseInt(res.headers['content-length'] || '0', 10) || 0;
+      let received = 0;
+      const out = fs.createWriteStream(dest);
+      res.on('data', (c) => {
+        received += c.length;
+        onProgress(received, total);
+      });
+      res.pipe(out);
+      out.on('finish', () => out.close(() => resolve({ received, total })));
+      out.on('error', reject);
+      res.on('error', reject);
+    });
+    req.on('error', reject);
+    req.setTimeout(30000, () => { req.destroy(new Error('timeout')); });
+  });
+}
+
+ipcMain.handle('download-update', async (_e, info) => {
+  try {
+    if (!info || !info.asset || !/^https?:\/\//i.test(String(info.asset.url || ''))) {
+      return { ok: false, error: 'bad url' };
+    }
+    if (dlState.status === 'downloading') return { ok: false, error: 'already downloading' };
+
+    const name = String(info.asset.name || 'ARC-Raiders-Overlay-Setup.exe').replace(/[^\w.\-]/g, '_');
+    const dest = path.join(updateDir(), name);
+    try { fs.unlinkSync(dest); } catch {}
+
+    setDl({ status: 'downloading', percent: 0, received: 0, total: info.asset.size || 0, path: dest, error: '', version: info.version || '' });
+
+    const { received, total } = await download(String(info.asset.url), dest, (r, t) => {
+      const tot = t || info.asset.size || 0;
+      const pct = tot ? Math.min(99, Math.round(r / tot * 100)) : 0;
+      setDl({ percent: pct, received: r, total: tot || r });
+    });
+
+    setDl({ status: 'verifying', percent: 100 });
+    const st = fs.statSync(dest);
+
+    // 大小校验：manifest 声明了 size 就比对，允许 1KB 误差
+    if (info.asset.size && Math.abs(st.size - info.asset.size) > 1024) {
+      throw new Error(`size mismatch ${st.size} vs ${info.asset.size}`);
+    }
+    if (st.size < 1024 * 1024) throw new Error('file too small: ' + st.size);
+
+    // sha256 校验：manifest 有才校验，GitHub 源没有就跳过
+    if (info.asset.sha256) {
+      const got = await sha256File(dest);
+      if (got.toLowerCase() !== String(info.asset.sha256).toLowerCase()) {
+        throw new Error('sha256 mismatch');
+      }
+    }
+
+    setDl({ status: 'ready', percent: 100, received: st.size, total: st.size });
+    return { ok: true, path: dest, size: st.size };
+  } catch (err) {
+    setDl({ status: 'error', error: String(err && err.message || err) });
+    return { ok: false, error: String(err && err.message || err) };
+  }
+});
+
+ipcMain.handle('update-state', async () => ({ ...dlState }));
+
+ipcMain.handle('get-version', async () => app.getVersion());
+
+// 手动重启（通用）
+ipcMain.handle('relaunch-app', async () => {
+  app.isQuiting = true;
+  app.relaunch();
+  app.quit();
+  return { ok: true };
+});
+
+// 替换式自更新：本应用是 portable 单文件自解压，没有安装器可调。
+// 流程：下载到 userData/updates → 写一个批处理，等当前进程退出后
+// 把新 exe 覆盖到 process.execPath → 重新拉起 → 删掉临时文件。
+// 失败时旧 exe 原样保留（批处理先备份再替换）。
+ipcMain.handle('install-update', async () => {
+  try {
+    // 开发态（未打包）绝不做替换，否则会把 electron.exe 覆盖坏。这个检查放最前面。
+    if (!app.isPackaged) {
+      setDl({ status: 'error', error: 'dev mode: replace skipped' });
+      return { ok: false, error: 'dev mode' };
+    }
+
+    const src = dlState.path;
+    if (!src || !fs.existsSync(src)) return { ok: false, error: 'no installer' };
+
+    const target = process.execPath;                      // 当前 exe 的绝对路径
+    const dir = path.dirname(target);
+    const bak = target + '.old';
+    const bat = path.join(app.getPath('temp'), 'arc-update-' + Date.now() + '.bat');
+    const newExe = path.join(dir, path.basename(target));
+
+    setDl({ status: 'installing', percent: 100 });
+
+    // 批处理：等 1.5 秒让本进程退出 → 备份旧 exe → 覆盖 → 拉起 → 清理
+    const lines = [
+      '@echo off',
+      'chcp 65001 >nul',
+      'timeout /t 2 /nobreak >nul',
+      'if exist "' + bak + '" del /f /q "' + bak + '"',
+      'move /y "' + target + '" "' + bak + '" >nul',
+      'copy /y "' + src + '" "' + newExe + '" >nul',
+      'if not exist "' + newExe + '" move /y "' + bak + '" "' + target + '" >nul',
+      'start "" "' + newExe + '" --relaunched',
+      'timeout /t 2 /nobreak >nul',
+      'if exist "' + bak + '" del /f /q "' + bak + '" >nul',
+      'del /f /q "' + src + '" >nul',
+      'del /f /q "%~f0" >nul'
+    ];
+    fs.writeFileSync(bat, lines.join('\r\n'), 'utf8');
+
+    app.isQuiting = true;
+    try { if (tray) tray.destroy(); } catch {}
+
+    const child = spawn('cmd.exe', ['/c', 'start', '/min', '""', bat], {
+      detached: true, stdio: 'ignore', windowsHide: true
+    });
+    child.unref();
+
+    setTimeout(() => { app.exit(0); }, 400);
+    return { ok: true, target };
+  } catch (err) {
+    setDl({ status: 'error', error: String(err && err.message || err) });
+    return { ok: false, error: String(err && err.message || err) };
+  }
+});
+
 
 // ---------- 生命周期 ----------
 (global.__boot || function(){})('lifecycle reached');
