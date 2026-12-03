@@ -108,7 +108,7 @@ cd H:\Apps\Deepseek\Work\dsh-plugins\arc-overlay
 npm run dist
 ```
 
-产物：`dist\ARC-Raiders-Overlay-1.3.0.exe`
+产物：`dist\ARC-Raiders-Overlay-1.3.1.exe`
 
 ### 打包踩到的坑（必看）
 
@@ -129,7 +129,8 @@ npm run dist
 
 `C:\Users\Administrator\AppData\Roaming\ARC Raiders Overlay\config.json`
 
-字段：`hotkey` / `region` / `lang` / `calibMin` / `x` / `y` / `width` / `height` / `opacity` / `pinned` / `clickThrough`。
+字段：`hotkey` / `region` / `lang` / `calibMin` / `source` / `x` / `y` / `width` / `height` / `opacity` / `pinned` / `clickThrough` / `autoLaunch` / `autoCheckUpdate` / `hideOnBlur` / `middleSpace` / `onboarded`。
+1.3.1 的默认值：`autoLaunch:false`、`autoCheckUpdate:true`、`hideOnBlur:true`、`middleSpace:true`、`onboarded:false`。
 当前默认窗口 **900 × 510**。
 
 ---
@@ -142,16 +143,80 @@ npm run dist
 
 ---
 
-## 十、当前状态（1.3.0）
+## 十、当前状态（1.3.1）
 
-- 单 EXE 打包通过：`dist\ARC-Raiders-Overlay-1.3.0.exe`，**74,229,597 字节**，SHA256 `085D915AF0137779DBF828752A2728F6BA5ADA46BFD378FCC2A8A59E0A2A54B7`。
-- 成品实测启动正常，`--remote-debugging-port=9333` 抓到的页面是 `resources/app.asar/src/index.html`（确认跑的是打包版，不是开发态）。
+- 单 EXE 打包通过：`dist\ARC-Raiders-Overlay-1.3.1.exe`，**74,672,659 字节**，SHA256 `50054A4E4866443A57391903FBB496967A4EEAB6BA45FC980DA24AFCB1955791`。
+- 成品实测启动正常，`--remote-debugging-port=9333` 抓到的页面是 `resources/app.asar/src/index.html`（确认跑的是打包版，不是开发态）；`boot.log` 记 `packaged=true` + `uiohook started, Space=57`。
 - 6 列横排，**「我的服区」那张卡永远排最左**（带 `*` 高亮），一屏全见、无滚动。
-- 三档尺寸实测无溢出：620×380 / 900×510 / 1100×640，均为 `scrollX=false`、`scrollY=false`，两列卡片等高 **194px**。
-- 设置面板：左右两列卡片（显示 / 窗口），无滚动条、不滚动。
-- 「更新」行默认 `hidden`、`display:none`；点「检查」后出现，返回「已是最新 · mymota.pro」。
+- 三档尺寸实测无溢出：620×380 / 900×510 / 1100×640，均为 `scrollX=false`、`scrollY=false`。
+- 设置面板：左右两列卡片（显示 / 窗口），无滚动条、不滚动。**620×380 实测 `scrollHeight === clientHeight === 294`**，两列卡片等高 **215px**。
+- 「更新」行默认 `hidden`、`display:none`；点「检查」后出现。
 
-## 十一、1.3.0 变更记录
+## 十一、1.3.1 变更记录
+
+### 全天事件五档
+
+1. **结构**：`#dayPast`（左侧 20px 竖排「过去」竖条） / `#rdLive` 本轮 / `#rdNext` 下一期 / `#rd2` 下下期 / `#dayFuture` 后续期。`#rd3`（下下下期）已删。
+2. **下下期压成一条线**：`.round.sm{flex:0 0 8px;width:8px;min-width:8px;padding:0;border-radius:4px}`，`.r-tag`/`.r-num` 一律 `display:none`，信息只走悬浮浮窗。
+3. **后续期也每段一条等宽细线**：`.dayf .seg{flex:0 0 8px;width:8px;min-width:8px;border-radius:4px}`，固定 8 段，取消按距离渐变、取消 `::after` 底部色条。实测三档尺寸每段都是 **8px**。
+4. **实测宽度**（620×380 / 900×510 / 1100×640）：
+   - `dayPast 20`、`rd2 8`、`dayFuture 92`（三档一致）
+   - `rdLive`/`rdNext` = `214/214`、`354/354`、`454/454`
+5. **删掉卡片头部的数量数字**：`h += '<span class="srv-cnt">' + list.length + '</span>'` 已移除，实测 `.srv-cnt` 数量 0。
+
+### 悬浮浮窗
+
+规则：**只有「当前选中的那一期」不显示，其他所有期悬浮都显示。** 实测选中 `rdLive` 时 `t_live.show=false`、`t_next/t_d2` 均 `true`；点 `rd2` 后 `t2_d2.show=false`、`t2_live.show=true`。
+
+外观：白底 `#fff`、`border:1px solid var(--line)`、`--r-lg` 圆角、`width:max-content; max-width:260px`、全 `nowrap`。`.tip-h` 是 15px 加粗等宽时间标题（如 `18:00–19:00`），下方 `.tip-row` 只列**我的服区**事件名 + 地图名。实测浮窗 125×188，三档尺寸都 `inside:true`。
+
+### 六项新功能（都已实测）
+
+| 功能 | 实现 | 实测 |
+|---|---|---|
+| 空格 + 鼠标中键唤起 | `uiohook-napi@1.5.5`，`UiohookKey.Space` 记 `spaceDown`，`mousedown` 里 `e.button === 3 && spaceDown` 调 `toggleWindow()` | 真实 SendInput 验证：keydown/keyup/mousedown 计数各 +1、`lastButton=3`、可见态隐藏↔显示双向切换；只按空格不点中键不切换 |
+| 点窗口外收起 | `win.on('blur')` 延迟 120ms 调 `win.hide()`，`win.__settingsOpen` 为真时豁免 | 点窗口内拿焦点后点桌面：`visible` 由 true 变 false；设置页打开时同样操作保持 `visible:true` |
+| 开机自启 | `app.setLoginItemSettings({openAtLogin, path: process.execPath, args:['--hidden']})`；非打包态只存配置不写登录项；启动时 `getLoginItemSettings().openAtLogin` 回读真实状态 | 开关勾选/取消写入 config，回读一致 |
+| 启动时静默检查更新 | `whenReady` 里 `setTimeout(2500)` 调 `checkUpdate()`，`u.newer` 才 `send('update-available', u)` | 服务器 manifest 临时改名后 `checkUpdate()` 自动落到 `source:'github'`，`tried` 两条 = mymota HTTP 404 / github ok |
+| 首次启动引导 | `#onboard` 全屏遮罩 + `.ob-card`（标题 + 四条要点 + 开始按钮），`setOnboarded(true)` 落盘 | 卡片 360×304、`inside:true`，点开始后消失且 `onboarded:true` |
+| 窗口置顶 | 原有 `config.pinned` 默认 `true` + `setAlwaysOnTop(pinned,'screen-saver')` + `setVisibleOnAllWorkspaces(true,{visibleOnFullScreen:true})` | 无需改，沿用 |
+
+### 四个新开关（设置页「窗口」右列，两列网格）
+
+`#chkMiddle`（空格+中键） / `#chkBlur`（点外面收起） / `#chkAutoRun`（开机自启） / `#chkAutoUpd`（自动查更新）。
+
+- 用 `.set-toggles` 两列网格 + `.set-tg` 单行 + `.switch.sm`（32×18，圆点 12px、`translateX(14px)`），**省下两行高度**，620×380 才不滚动。
+- 四个开关都实测写入 config 并回读一致。
+
+### 三个交互 bug 修复
+
+1. **点阶梯后高亮被复位**：`render()` 重建 DOM 后 `e.target` 脱离文档，document 上的全局监听器 `closest('#dayFuture')` 匹配不到。修法：`#dayFuture` / `#dayPast` 的 click 里加 `e.stopPropagation()`。
+2. **高亮判断失效**：`viewRound` 存 `'d2'` 却与 `'rd2'` 比较。修法：`el.classList.toggle('on', viewRound === 'd' + m.idx)`。
+3. **全局点击监听器范围过宽**：原为逐个 id 排除，改为 `if (e.target.closest('.rounds')) return;`。
+
+### 打包配置（1.3.1 新增，必看）
+
+`uiohook-napi` 是原生模块，Electron 33 打包时会被 `@electron/rebuild` 自动 `preparing/finished moduleName=uiohook-napi`。`package.json` 的 `build` 里必须显式带上：
+
+```json
+"files": [
+  "src/**/*",
+  "build/icon.ico",
+  "node_modules/uiohook-napi/package.json",
+  "node_modules/uiohook-napi/dist/**/*",
+  "node_modules/uiohook-napi/prebuilds/win32-x64/**/*",
+  "node_modules/node-gyp-build/**/*"
+],
+"asarUnpack": ["node_modules/uiohook-napi/prebuilds/**/*"]
+```
+
+`uiohook-napi` 靠 `require('node-gyp-build')(path.join(__dirname,'..'))` 找 `prebuilds/<platform>-<arch>/*.node`，**`node-gyp-build` 本身也必须在 files 里**，否则打包后 `require` 直接失败（表现为 `uiohook unavailable`，窗口不崩溃但中键失效）。`prebuilds` 必须 `asarUnpack`，`.node` 不能留在 asar 内。
+
+### 版本号
+
+`1.3.0` → **`1.3.1`**。
+
+## 十二、1.3.0 变更记录
 
 1. **国服改名为「国服二测」**：`CN_REGION.cn.label` = `国服二测`，`labelEn` = `China Beta`；`I18N` 的 `srv.cn` / `srcCN` / `brandCN` 同步；提示文案「5 个国际服 + 国服二测共 6 卡」。
 2. **「我的服区」换成卡片式下拉**：`#pickRegion` > `.pick-btn`（区域代码 + 名称 + 旋转箭头） + `.pick-menu`（`#pickRegionMenu`，逐项 `.pick-code` / `.pick-name` / `.pick-tick`）。新增 `renderPick()` / `togglePick(open)`，`applyTexts()` 末尾调用 `renderPick()`；点外部或 `Escape` 关闭，`btnDone` / `btnCloseSet` 同时关。实测菜单 132 × 164，完整落在窗内。
@@ -168,9 +233,9 @@ npm run dist
 
 | 路线 | 地址 |
 |---|---|
-| 自有服务器 | `https://mymota.pro/releases/arc/stable/ARC-Raiders-Overlay-1.3.0.exe` |
+| 自有服务器 | `https://mymota.pro/releases/arc/stable/ARC-Raiders-Overlay-1.3.1.exe` |
 | GitHub 仓库 | `https://github.com/Alexfoohao/arc-raiders-overlay` |
-| GitHub Release | `https://github.com/Alexfoohao/arc-raiders-overlay/releases/tag/v1.3.0` |
+| GitHub Release | `https://github.com/Alexfoohao/arc-raiders-overlay/releases/tag/v1.3.1` |
 
 **服务器侧（121.196.101.66，`admin` 用户）**
 
@@ -195,6 +260,42 @@ node .mkmanifest.js          # 读 package.json 版本 + dist 里的 exe，算 S
 ```
 
 说明文字从 `.notes.txt` 读（用 node 写文件，**不要用 PowerShell 管道**，中文会变乱码）。输出 `dist\manifest.json`。
+
+**上传前的一个坑（1.3.1 踩到）**：成品 exe 正在被测试实例占用时，`Invoke-RestMethod -InFile` 和 `scp` 都会报「正由另一进程使用」。用共享读方式复制一份副本再传：
+
+```powershell
+$base = "H:\Apps\Deepseek\Work\dsh-plugins\arc-overlay\dist"
+$fs  = [System.IO.File]::Open((Join-Path $base "ARC-Raiders-Overlay-1.3.1.exe"), 'Open','Read','ReadWrite')
+$out = [System.IO.File]::Create((Join-Path $base "upload-131.exe"))
+$fs.CopyTo($out); $out.Close(); $fs.Close()
+```
+
+注意 `Push-Location`/`cd` 之后相对路径可能解析到别处，**一律用绝对路径**。
+
+**GitHub Release 上传**
+
+```powershell
+$cred = (Get-Content "C:\Users\Administrator\.git-credentials" -Encoding UTF8 | Select-Object -First 1)
+if ($cred -match 'https://([^:]+):([^@]+)@') { $tok = $matches[2] }
+# 建 Release
+Invoke-RestMethod -Uri "https://api.github.com/repos/Alexfoohao/arc-raiders-overlay/releases" -Method Post `
+  -Headers @{ Authorization="Bearer $tok"; Accept="application/vnd.github+json" } `
+  -Body ([Text.Encoding]::UTF8.GetBytes($json)) -ContentType "application/json; charset=utf-8"
+# 传资产
+Invoke-RestMethod -Uri "https://uploads.github.com/repos/Alexfoohao/arc-raiders-overlay/releases/<ID>/assets?name=ARC-Raiders-Overlay-<ver>.exe" `
+  -Method Post -Headers @{ Authorization="Bearer $tok"; Accept="application/vnd.github+json" } `
+  -ContentType "application/octet-stream" -InFile $exe
+```
+
+**1.3.1 实测验收结果（全部通过）**
+
+| 项 | 结果 |
+|---|---|
+| manifest | 200、`Cache-Control: no-cache`、UTF-8 中文正常（node `fetch().json()` 解析正确） |
+| 服务器 exe | HEAD 200、`Content-Length 74672659`；下载回来 SHA256 一致 |
+| GitHub API `/releases/latest` | 200、`tag_name=v1.3.1`、asset size 74672659 |
+| GitHub 直链下载 | 74672659 字节、SHA256 一致 |
+| 双源回退 | 服务器 manifest 临时改名 → `source:'github'`、`tried` = mymota HTTP 404 / github ok；已恢复并验 200 |
 
 **验收清单（每次都跑）**
 
