@@ -20,3 +20,9 @@ _*.png
 _probe/
 
 .push/
+
+.rel-id.txt
+.rel.json
+.upload-url.txt
+.asset-url.txt
+.notes.txt

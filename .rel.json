@@ -1,8 +1,0 @@
-{
-    "body":  "## 本次更新\n\n- 国服更名为「国服二测」\n- 设置页「我的服区」改为卡片式下拉选择器，带区域代码与勾选态\n- 新增检查更新：「更新」行默认隐藏，点「检查」才出现，支持 mymota.pro 与 GitHub 双源\n- 修复设置页「更新」行默认显示的问题\n\n## 下载\n\n双击运行，免安装。首次运行如遇 SmartScreen，点「更多信息」→「仍要运行」。",
-    "name":  "v1.3.0 · 国服二测",
-    "target_commitish":  "main",
-    "tag_name":  "v1.3.0",
-    "prerelease":  false,
-    "draft":  false
-}
