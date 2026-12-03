@@ -1,0 +1,1310 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src https: data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none';" />
+<title>ARC Raiders · Map Intel</title>
+<style>
+  :root{
+    --white:#ffffff;
+    --paper:#f5f5f3;
+    --card:#ffffff;
+    --ink:#0d0d0d;
+    --ink-2:#3a3a3a;
+    --ink-3:#8a8a8a;
+    --ink-4:#b6b6b2;
+    --line:#ededea;
+    --yellow:#ffd400;
+    --yellow-soft:#fff9d9;
+    --red:#ff3b30;
+    --r-xl:24px;
+    --r-lg:20px;
+    --r-md:15px;
+    --r-pill:999px;
+    --shadow:0 1px 2px rgba(0,0,0,.04), 0 10px 30px rgba(0,0,0,.055);
+    --shadow-sm:0 1px 3px rgba(0,0,0,.05);
+    --font:'Inter','Segoe UI Variable','Segoe UI',system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;
+    --mono:'SF Mono','Cascadia Mono','Consolas',ui-monospace,monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html,body{height:100%;overflow:hidden;background:transparent;}
+  body{font-family:var(--font);color:var(--ink);-webkit-font-smoothing:antialiased;user-select:none;}
+
+  .shell{
+    height:100%;display:flex;flex-direction:column;
+    background:var(--paper);
+    border-radius:var(--r-xl);
+    overflow:hidden;
+    border:1px solid rgba(0,0,0,.06);
+    box-shadow:0 24px 70px rgba(0,0,0,.20);
+  }
+
+  /* ---------- 顶栏 ---------- */
+  .bar{
+    -webkit-app-region:drag;
+    display:flex;align-items:center;gap:9px;
+    padding:12px 14px 9px;
+    background:var(--white);
+    flex:0 0 auto;
+  }
+  .mark{
+    width:27px;height:27px;flex:0 0 auto;border-radius:10px;
+    background:var(--yellow);display:grid;place-items:center;
+    font-size:12.5px;font-weight:800;letter-spacing:-.04em;
+  }
+  .brand{display:flex;flex-direction:column;gap:0;min-width:0;}
+  .brand b{font-size:12.5px;font-weight:750;letter-spacing:-.01em;line-height:1.2;white-space:nowrap;}
+  .brand span{font-size:9px;color:var(--ink-3);letter-spacing:.02em;white-space:nowrap;}
+  .spacer{flex:1 1 auto;}
+
+  /* 服务器切换：两段胶囊 */
+  .srv-seg{
+    -webkit-app-region:no-drag;
+    display:flex;gap:2px;padding:2.5px;
+    background:var(--paper);border-radius:var(--r-pill);
+    flex:0 0 auto;
+  }
+  .srv-seg button{
+    border:0;border-radius:var(--r-pill);
+    height:22px;padding:0 9px;background:transparent;
+    color:var(--ink-3);font-family:var(--font);
+    font-size:9px;font-weight:700;letter-spacing:.01em;
+    cursor:pointer;transition:all .14s;white-space:nowrap;
+  }
+  .srv-seg button:hover{color:var(--ink-2);}
+  .srv-seg button.on{background:var(--yellow);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.09);}
+
+  .pill-btn{
+    -webkit-app-region:no-drag;
+    height:27px;min-width:27px;padding:0 8px;
+    display:inline-flex;align-items:center;justify-content:center;
+    border:0;border-radius:var(--r-pill);
+    background:var(--paper);color:var(--ink-2);
+    font-family:var(--font);font-size:9.5px;font-weight:650;
+    cursor:pointer;transition:background .13s,color .13s,transform .1s;
+    white-space:nowrap;
+  }
+  .pill-btn:hover{background:#eaeae6;color:var(--ink);}
+  .pill-btn:active{transform:scale(.95);}
+  .pill-btn.on{background:var(--yellow);color:var(--ink);}
+  .pill-btn.close:hover{background:#ffe7e5;color:var(--red);}
+
+  /* ---------- 轮次区（可点击切换） ---------- */
+  .hero{
+    flex:0 0 auto;
+    margin:0 12px 9px;
+    padding:9px 9px 10px;
+    border-radius:var(--r-lg);
+    background:var(--white);
+    box-shadow:var(--shadow);
+  }
+  .rounds{
+    display:flex;gap:7px;align-items:stretch;
+  }
+  .round{
+    flex:1 1 0;min-width:0;
+    display:flex;flex-direction:column;align-items:flex-start;gap:1px;
+    padding:7px 12px 8px;
+    border:0;border-radius:14px;
+    background:var(--paper);color:var(--ink);
+    font-family:var(--font);
+    cursor:pointer;text-align:left;
+    transition:background .16s,box-shadow .16s,transform .1s;
+    -webkit-app-region:no-drag;
+  }
+  .round:hover{background:#eeece8;}
+  .round:active{transform:scale(.994);}
+  .round.on{background:var(--yellow);box-shadow:0 2px 10px rgba(255,212,0,.36);}
+  .round.on .r-tag{color:rgba(0,0,0,.55);}
+  .round.on .r-num{color:var(--ink);}
+  .round.on .r-time{color:rgba(0,0,0,.52);}
+
+  .r-tag{
+    font-size:8.5px;font-weight:700;letter-spacing:.13em;
+    text-transform:uppercase;color:var(--ink-4);line-height:1.4;
+  }
+  .r-num{
+    font-family:var(--mono);
+    font-size:29px;font-weight:700;
+    letter-spacing:-.045em;line-height:1.02;
+    color:var(--ink);
+    font-variant-numeric:tabular-nums;
+  }
+  .round.on .r-num.hot{color:var(--red);}
+  .r-num.dim{color:var(--ink-4);}
+  /* 下一轮只显示时段，不再重复倒计时 */
+  .r-num.time{
+    font-size:21px;letter-spacing:-.02em;
+    display:flex;align-items:center;min-height:30px;
+  }
+  .round.on .r-num.time{color:var(--ink);}
+  .r-time{
+    font-family:var(--mono);font-size:9px;font-weight:600;
+    color:var(--ink-4);letter-spacing:.02em;
+    font-variant-numeric:tabular-nums;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    max-width:100%;
+  }
+
+  .hero-meta{
+    display:flex;align-items:center;gap:7px;
+    margin-top:8px;padding:0 3px;
+  }
+  .hero-bar{
+    position:relative;height:3.5px;border-radius:var(--r-pill);
+    background:rgba(0,0,0,.055);overflow:hidden;
+    flex:1 1 auto;
+  }
+  .hero-bar i{
+    display:block;height:100%;border-radius:var(--r-pill);
+    background:var(--yellow);
+    transition:width .9s linear;
+  }
+  .hero-clock{
+    font-family:var(--mono);font-size:8.5px;color:var(--ink-4);
+    letter-spacing:.02em;font-variant-numeric:tabular-nums;
+    flex:0 0 auto;
+  }
+
+  /* ---------- 舞台 ---------- */
+  .stage{
+    flex:1 1 auto;overflow:hidden;min-height:0;
+    padding:0 12px 9px;
+    display:flex;
+    align-items:stretch;
+  }
+  /* 单卡（国服）按内容高度排，不撑满，避免条目被拉高到溢出裁切 */
+  .stage.one{align-items:flex-start;}
+  .grid{
+    width:100%;
+    display:grid;gap:8px;
+    grid-template-columns:repeat(var(--cols,5),minmax(0,1fr));
+    align-items:stretch;
+    /* zoom 由 fit() 一次算定，这里不参与尺寸反算 */
+    transform-origin:top left;
+  }
+  /* 只剩一张卡时：限宽居中 */
+  .grid.one{
+    grid-template-columns:minmax(0,1fr);
+    max-width:460px;margin:0 auto;
+  }
+  .grid.one .srv{min-height:0;}
+
+  /* ---------- 服区卡片 ---------- */
+  .srv{
+    background:var(--card);
+    border-radius:var(--r-lg);
+    box-shadow:var(--shadow);
+    padding:9px 8px 8px;
+    border:1px solid rgba(0,0,0,.03);
+    display:flex;
+    flex-direction:column;
+    min-width:0;
+    min-height:0;
+    overflow:visible;
+  }
+  .srv-head{
+    display:flex;align-items:center;gap:6px;
+    padding:0 3px 8px;
+    flex:0 0 auto;
+  }
+  .srv-code{
+    height:17px;padding:0 8px;
+    display:inline-flex;align-items:center;
+    border-radius:var(--r-pill);
+    background:var(--paper);color:var(--ink-3);
+    font-family:var(--mono);font-size:8px;font-weight:700;letter-spacing:.09em;
+  }
+  .srv.cur .srv-code{background:var(--yellow);color:var(--ink);}
+  .srv-name{font-size:11px;font-weight:700;letter-spacing:-.005em;white-space:nowrap;}
+  .srv-cnt{
+    margin-left:auto;
+    font-family:var(--mono);font-size:8px;color:var(--ink-4);
+    letter-spacing:.05em;
+  }
+
+  /* ---------- 事件行 ---------- */
+  .evs{
+    flex:1 1 auto;
+    min-height:0;
+    display:flex;
+    flex-direction:column;
+    gap:5px;
+    justify-content:flex-start;
+  }
+  /* 条目多时允许内部纵向排列超出，由 fit() 统一等比缩放兜底 */
+  .ev{
+    display:flex;align-items:center;gap:8px;
+    padding:0 8px;
+    height:48px;
+    border-radius:var(--r-md);
+    background:var(--paper);
+    flex:0 0 48px;
+    min-width:0;
+    overflow:hidden;
+  }
+  .srv.one .ev{height:50px;flex:0 0 50px;}
+  .ev-icon{
+    width:26px;height:26px;flex:0 0 26px;
+    border-radius:8px;
+    background:#1c1c1e;
+    display:grid;place-items:center;overflow:hidden;
+    color:#ffffff;
+  }
+  .ev-icon svg{width:17px;height:17px;display:block;}
+  .srv.one .ev-icon{width:30px;height:30px;flex:0 0 30px;border-radius:9px;}
+  .srv.one .ev-icon svg{width:20px;height:20px;}
+
+  .ev-body{flex:1 1 auto;min-width:0;}
+  .ev-name{
+    font-size:11.5px;font-weight:700;letter-spacing:-.005em;
+    color:var(--ink);line-height:1.25;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .srv.one .ev-name{font-size:12.5px;}
+  .ev-map{
+    display:flex;align-items:center;gap:4px;
+    margin-top:1px;
+    font-size:9px;font-weight:500;color:var(--ink-3);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .srv.one .ev-map{font-size:9.5px;}
+  .ev-map::before{
+    content:'';width:3.5px;height:3.5px;border-radius:50%;
+    background:var(--ink-4);flex:0 0 auto;
+  }
+
+  /* ---------- 空态 ---------- */
+  .empty-card{
+    grid-column:1 / -1;
+    background:var(--white);border-radius:var(--r-lg);
+    box-shadow:var(--shadow);
+    padding:30px 18px;text-align:center;
+    font-size:11px;font-weight:650;color:var(--ink-4);
+  }
+  .empty-card.err{color:var(--red);}
+
+  /* ---------- 底栏 ---------- */
+  .foot{
+    flex:0 0 auto;
+    display:flex;align-items:center;gap:8px;
+    padding:7px 14px 11px;
+    background:var(--white);
+  }
+  .foot .stat{
+    display:flex;align-items:center;gap:5px;
+    font-size:9px;font-weight:650;color:var(--ink-3);
+  }
+  .dot{width:6px;height:6px;border-radius:50%;background:var(--yellow);
+       box-shadow:0 0 0 3px rgba(255,212,0,.22);}
+  .dot.err{background:var(--red);box-shadow:0 0 0 3px rgba(255,59,48,.16);}
+  .foot .spacer{flex:1;}
+
+  .btn-y{
+    height:29px;padding:0 15px;
+    border:0;border-radius:var(--r-pill);
+    background:var(--yellow);color:var(--ink);
+    font-family:var(--font);font-size:10px;font-weight:700;
+    cursor:pointer;transition:filter .13s,transform .1s;white-space:nowrap;
+  }
+  .btn-y:hover{filter:brightness(.95);}
+  .btn-y:active{transform:scale(.97);}
+
+  /* ---------- 设置 ---------- */
+  .settings{
+    position:absolute;inset:0;z-index:20;
+    background:var(--paper);
+    border-radius:var(--r-xl);
+    display:none;flex-direction:column;padding:12px 16px;
+    /* 设置页不滚动：内容按最小窗口 620×380 排得下 */
+    overflow:hidden;
+  }
+  .settings.open{display:flex;}
+  .set-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;flex:0 0 auto;}
+  .set-h b{font-size:13.5px;font-weight:750;letter-spacing:-.015em;}
+
+  /* 内容限宽居中：窗口拉宽时不跟着横向拉长 */
+  .set-body{width:100%;max-width:660px;margin:0 auto;flex:0 1 auto;min-height:0;}
+
+  /* 左右两列卡片 */
+  .set-grid{
+    display:grid;grid-template-columns:1fr 1fr;
+    gap:8px;align-items:stretch;
+  }
+  .set-card{
+    background:var(--white);border-radius:var(--r-lg);
+    box-shadow:var(--shadow);padding:7px 12px 2px;
+  }
+
+  /* 卡片小标题 */
+  .set-card-h{
+    display:flex;align-items:center;gap:5px;
+    font-size:9px;font-weight:750;letter-spacing:.11em;
+    text-transform:uppercase;color:var(--ink-4);
+    padding:1px 0 2px;
+  }
+  .set-card-h svg{width:11px;height:11px;flex:0 0 auto;opacity:.7;}
+
+  .set-row{
+    display:flex;align-items:center;gap:8px;
+    padding:6px 0;border-bottom:1px solid var(--line);
+    min-height:30px;
+  }
+  .set-row:last-child{border-bottom:0;}
+  /* display:flex 会覆盖 hidden 的 display:none，必须显式压回去 */
+  .set-row[hidden]{display:none !important;}
+  /* 只作用于文字标签，别把 .switch（也是 label）一起撑宽 */
+  .set-row > label:not(.switch){font-size:10.5px;font-weight:600;color:var(--ink-2);flex:0 0 58px;}
+  .set-row .val{
+    font-family:var(--mono);font-size:10.5px;font-weight:700;
+    color:var(--ink);margin-left:auto;min-width:40px;text-align:right;
+  }
+  .set-row select,.set-row input[type=text]{
+    margin-left:auto;background:var(--paper);color:var(--ink);
+    border:1px solid transparent;border-radius:10px;
+    font-family:var(--font);font-size:10px;font-weight:600;
+    padding:5px 8px;outline:none;max-width:126px;cursor:pointer;
+    min-width:0;
+  }
+  .set-row select:hover,.set-row input[type=text]:hover{background:#ececee;}
+  .set-row select:focus,.set-row input[type=text]:focus{background:var(--white);border-color:var(--yellow);}
+  .set-row .val.wide{
+    font-family:var(--font);font-size:10px;font-weight:600;
+    color:var(--ink-3);max-width:130px;overflow:hidden;
+    text-overflow:ellipsis;white-space:nowrap;text-align:right;
+  }
+
+  /* 更新检查 */
+  .upd-btn{
+    flex:0 0 auto;border:0;border-radius:8px;cursor:pointer;
+    font-family:var(--font);font-size:9.5px;font-weight:700;
+    padding:4px 9px;background:var(--paper);color:var(--ink-2);
+    transition:all .14s;
+  }
+  .upd-btn:hover{background:#e8e8e4;color:var(--ink);}
+  .upd-btn:disabled{opacity:.45;cursor:default;}
+  .upd-btn.go{background:var(--yellow);color:var(--ink);}
+  .upd-btn.go:hover{filter:brightness(.95);}
+  .upd-msg{
+    margin-left:auto;font-size:9.5px;font-weight:600;color:var(--ink-3);
+    max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+    text-align:right;
+  }
+  .upd-msg.new{color:var(--ink);font-weight:700;}
+  .upd-msg.err{color:var(--red);}
+  .set-row.disabled{opacity:.4;pointer-events:none;}
+
+  input[type=range]{
+    -webkit-appearance:none;appearance:none;
+    margin-left:auto;height:16px;background:transparent;cursor:pointer;
+    min-width:0;flex:1 1 auto;
+  }
+  input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:99px;background:#e6e6e2;}
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;appearance:none;width:14px;height:14px;margin-top:-5px;
+    background:var(--yellow);border:2px solid var(--white);border-radius:50%;
+    box-shadow:0 1px 4px rgba(0,0,0,.18);
+  }
+  .switch{margin-left:auto;position:relative;width:40px;height:22px;flex:0 0 auto;cursor:pointer;}
+  .switch input{position:absolute;opacity:0;width:0;height:0;}
+  .switch .track{position:absolute;inset:0;border-radius:99px;background:#e2e2de;transition:background .18s;}
+  .switch .knob{
+    position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;
+    background:var(--white);box-shadow:0 1px 3px rgba(0,0,0,.2);transition:transform .18s;
+  }
+  .switch input:checked + .track{background:var(--yellow);}
+  .switch input:checked + .track + .knob{transform:translateX(18px);}
+
+  .seg{margin-left:auto;display:flex;background:var(--paper);border-radius:var(--r-pill);padding:2px;gap:2px;}
+  .seg button{
+    border:0;border-radius:var(--r-pill);padding:4px 9px;background:transparent;
+    color:var(--ink-3);font-family:var(--font);font-size:9.5px;font-weight:650;
+    cursor:pointer;transition:all .14s;white-space:nowrap;
+  }
+  .seg button:hover{color:var(--ink-2);}
+  .seg button.on{background:var(--yellow);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.09);}
+
+  /* 我的服区：自定义选择器（原生 select 的选项样式在各系统不一致） */
+  .pick{margin-left:auto;position:relative;flex:0 0 auto;}
+  .pick-btn{
+    display:flex;align-items:center;gap:6px;
+    background:var(--paper);color:var(--ink);
+    border:1px solid transparent;border-radius:10px;
+    font-family:var(--font);font-size:10px;font-weight:650;
+    padding:5px 8px;cursor:pointer;transition:all .14s;
+    min-width:104px;
+  }
+  .pick-btn:hover{background:#ececee;}
+  .pick.open .pick-btn{background:var(--white);border-color:var(--yellow);}
+  .pick-code{
+    font-family:var(--mono);font-size:8.5px;font-weight:800;
+    letter-spacing:.04em;color:var(--ink-2);
+    background:var(--paper);border-radius:5px;padding:2px 4px;
+    flex:0 0 auto;
+  }
+  .pick.open .pick-code,.pick-btn:hover .pick-code{background:rgba(0,0,0,.055);}
+  .pick-name{flex:1 1 auto;text-align:left;white-space:nowrap;}
+  .pick-caret{width:11px;height:11px;flex:0 0 auto;opacity:.5;transition:transform .16s;}
+  .pick.open .pick-caret{transform:rotate(180deg);}
+
+  .pick-menu{
+    display:none;position:absolute;right:0;top:calc(100% + 5px);z-index:5;
+    background:var(--white);border-radius:12px;
+    box-shadow:0 8px 24px rgba(0,0,0,.14),0 0 0 1px rgba(0,0,0,.04);
+    padding:4px;min-width:132px;
+  }
+  .pick.open .pick-menu{display:block;}
+  .pick-item{
+    display:flex;align-items:center;gap:6px;
+    padding:6px 8px;border-radius:8px;cursor:pointer;
+    font-size:10px;font-weight:600;color:var(--ink-2);
+    transition:background .12s;
+  }
+  .pick-item:hover{background:var(--paper);}
+  .pick-item.on{background:var(--yellow);color:var(--ink);}
+  .pick-item .pick-code{background:rgba(0,0,0,.05);}
+  .pick-item.on .pick-code{background:rgba(255,255,255,.6);}
+  .pick-item .pick-name{flex:1 1 auto;}
+  .pick-item .pick-tick{width:11px;height:11px;flex:0 0 auto;opacity:0;}
+  .pick-item.on .pick-tick{opacity:1;}
+
+  .hint{
+    font-size:9px;line-height:1.5;color:var(--ink-4);
+    padding:0 3px;margin-top:6px;
+  }
+  .hint b{color:var(--ink-2);font-weight:650;}
+  .hint i{font-style:normal;opacity:.55;margin:0 3px;}
+
+  .set-actions{display:flex;gap:8px;margin-top:8px;flex:0 0 auto;}
+  .set-actions .btn-y{flex:1;height:32px;font-size:11px;}
+  .btn-ghost{
+    flex:1;height:38px;border:0;border-radius:var(--r-pill);
+    background:var(--white);color:var(--ink-3);
+    font-family:var(--font);font-size:11.5px;font-weight:700;
+    cursor:pointer;box-shadow:var(--shadow-sm);transition:all .14s;
+  }
+  .btn-ghost:hover{color:var(--red);background:#fff2f1;}
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <div class="bar">
+    <div class="mark">A</div>
+    <div class="brand">
+      <b>ARC Raiders</b>
+      <span id="brandSub">全部服区 · 进行中</span>
+    </div>
+    <div class="spacer"></div>
+    <button class="pill-btn" id="btnSet" title="设置">⚙</button>
+    <button class="pill-btn close" id="btnHide" title="关闭">✕</button>
+  </div>
+
+  <!-- 轮次区：本轮 / 下一轮，点击切换下方卡片 -->
+  <div class="hero">
+    <div class="rounds">
+      <button class="round on" id="rdLive" data-round="live">
+        <span class="r-tag" id="rdLiveTag">本轮剩余</span>
+        <span class="r-num" id="rdLiveNum">--:--</span>
+        <span class="r-time" id="rdLiveTime">—</span>
+      </button>
+      <button class="round" id="rdNext" data-round="next">
+        <span class="r-tag" id="rdNextTag">下一轮</span>
+        <span class="r-num time" id="rdNextTime">—</span>
+      </button>
+    </div>
+    <div class="hero-meta">
+      <div class="hero-bar"><i id="heroBar" style="width:0%"></i></div>
+      <div class="hero-clock" id="heroClock">--:--</div>
+    </div>
+  </div>
+
+  <div class="stage">
+    <div class="grid" id="list"></div>
+  </div>
+
+  <div class="foot">
+    <span class="stat"><span class="dot" id="dot"></span><span id="footCount">—</span></span>
+    <span class="spacer"></span>
+    <button class="btn-y" id="btnRefresh">刷新</button>
+  </div>
+
+  <!-- 设置 -->
+  <div class="settings" id="settings">
+    <div class="set-h">
+      <b id="setTitle">设置</b>
+      <button class="pill-btn close" id="btnCloseSet">✕</button>
+    </div>
+
+    <div class="set-body">
+      <div class="set-grid">
+
+        <!-- 左列：显示 -->
+        <div class="set-card">
+          <div class="set-card-h">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+            <span id="setHShow">显示</span>
+          </div>
+          <div class="set-row">
+            <label id="lbLang">语言</label>
+            <div class="seg" id="langSeg">
+              <button data-lang="auto">自动</button>
+              <button data-lang="zh">中文</button>
+              <button data-lang="en">EN</button>
+            </div>
+          </div>
+          <div class="set-row">
+            <label id="lbMine">我的服区</label>
+            <div class="pick" id="pickRegion">
+              <button class="pick-btn" id="pickRegionBtn" type="button">
+                <span class="pick-code" id="pickRegionCode">EU</span>
+                <span class="pick-name" id="pickRegionName">欧洲</span>
+                <svg class="pick-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>
+              </button>
+              <div class="pick-menu" id="pickRegionMenu"></div>
+            </div>
+          </div>
+          <div class="set-row">
+            <label id="lbOpacity">透明度</label>
+            <input type="range" id="rngOpacity" min="35" max="100" step="1" />
+            <span class="val" id="valOpacity">100%</span>
+          </div>
+          <div class="set-row">
+            <label id="lbCalib">时间校正</label>
+            <input type="range" id="rngCalib" min="-180" max="180" step="15" />
+            <span class="val" id="valCalib">0</span>
+          </div>
+        </div>
+
+        <!-- 右列：窗口 -->
+        <div class="set-card">
+          <div class="set-card-h">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/></svg>
+            <span id="setHWin">窗口</span>
+          </div>
+          <div class="set-row">
+            <label id="lbPin">始终置顶</label>
+            <label class="switch">
+              <input type="checkbox" id="chkPin" />
+              <span class="track"></span>
+              <span class="knob"></span>
+            </label>
+          </div>
+          <div class="set-row">
+            <label id="lbThrough">点击穿透</label>
+            <label class="switch">
+              <input type="checkbox" id="chkThrough" />
+              <span class="track"></span>
+              <span class="knob"></span>
+            </label>
+          </div>
+          <div class="set-row">
+            <label id="lbHotkey">呼出键</label>
+            <input type="text" id="inpHotkey" readonly />
+          </div>
+          <div class="set-row">
+            <label id="lbVer">版本</label>
+            <span class="val wide" id="valVer">—</span>
+            <button class="upd-btn" id="btnCheckUpd" type="button">检查</button>
+          </div>
+          <div class="set-row upd-row" id="updRow" hidden>
+            <label id="lbUpd">更新</label>
+            <span class="upd-msg" id="updMsg">—</span>
+            <button class="upd-btn go" id="btnGoUpd" type="button" hidden>下载</button>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="hint" id="hintBox"></div>
+
+      <div class="set-actions">
+        <button class="btn-ghost" id="btnQuit">退出</button>
+        <button class="btn-y" id="btnDone">完成</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+(() => {
+  const MAP_ORDER = ['Blue Gate','Buried City','Dam','Pendola Pass','Riven Tides','Spaceport','Stella Montis','TheBlueGate','TheDam','FrozenTrail','MountainCompound'];
+
+  const I18N = {
+    zh: {
+      brandAll: '全部服区 · 进行中',
+      brandCN: '国服二测 · 进行中',
+      tagLive: '本轮剩余',
+      tagNext: '下一轮开始',
+      tagLiveDone: '本轮已结束',
+      tagNextNone: '暂无下一轮',
+      empty: '此刻没有进行中的事件',
+      emptyNext: '下一轮该服区没有事件',
+      loading: '正在连接数据源…',
+      fail: '数据获取失败',
+      refresh: '刷新',
+      countLive: (n, s) => `${n} 场 · ${s} 个服区`,
+      off: '离线',
+      settings: '设置',
+      lang: '语言', mine: '我的服区', hotkey: '呼出键',
+      calib: '时间校正', opacity: '透明度', pin: '始终置顶', through: '点击穿透',
+      ver: '版本', upd: '更新',
+      updCheck: '检查', updDownload: '下载',
+      updChecking: '检查中…', updLatest: '已是最新', updFound: '有新版本',
+      updFail: '源不可达',
+      done: '完成', quit: '退出',
+      setHShow: '显示', setHWin: '窗口', setHTime: '时间',
+      srcGlobal: '国际服', srcCN: '国服二测',
+      hint: '<b>胶囊</b> 点本轮 / 下一轮切换卡片<i>·</i><b>服区</b> 5 个国际服 + 国服二测共 6 卡<i>·</i><b>我的服区</b> 只高亮不隐藏<br><b>呼出键</b> 全局显示 / 隐藏<i>·</i><b>时间校正</b> 与游戏内差几小时时对齐',
+      srv: { asia:'东亚', na:'北美', eu:'欧洲', br:'巴西', oc:'大洋洲', cn:'国服二测' },
+      maps: null  // 国服地图名由接口直接给出，国际服由主进程翻译
+    },
+    en: {
+      brandAll: 'All servers · Live',
+      brandCN: 'China Beta · Live',
+      tagLive: 'Time left',
+      tagNext: 'Next round in',
+      tagLiveDone: 'Round ended',
+      tagNextNone: 'No next round',
+      empty: 'No events running right now',
+      emptyNext: 'No events in the next round',
+      loading: 'Connecting…',
+      fail: 'Data unavailable',
+      refresh: 'Refresh',
+      countLive: (n, s) => `${n} live · ${s} servers`,
+      off: 'Offline',
+      settings: 'Settings',
+      lang: 'Language', mine: 'My server', hotkey: 'Hotkey',
+      calib: 'Time offset', opacity: 'Opacity', pin: 'Always on top', through: 'Click-through',
+      ver: 'Version', upd: 'Update',
+      updCheck: 'Check', updDownload: 'Get',
+      updChecking: 'Checking…', updLatest: 'Up to date', updFound: 'New version',
+      updFail: 'Source unreachable',
+      done: 'Done', quit: 'Quit',
+      setHShow: 'Display', setHWin: 'Window', setHTime: 'Time',
+      srcGlobal: 'Global', srcCN: 'China Beta',
+      hint: '<b>Chips</b> Tap This / Next to switch cards<i>·</i><b>Servers</b> 5 global + China Beta, 6 cards<i>·</i><b>My server</b> Highlights only<br><b>Hotkey</b> Global show / hide<i>·</i><b>Offset</b> Align with the in-game timer',
+      srv: { asia:'East Asia', na:'North America', eu:'Europe', br:'Brazil', oc:'Oceania', cn:'China Beta' },
+      maps: null
+    }
+  };
+
+  // 国服 mapId → 英文名（接口只给中文名）
+  const CN_MAP_EN = {
+    BuriedCity:'Buried City', TheBlueGate:'Blue Gate', TheDam:'Dam',
+    Spaceport:'Spaceport', RivenTides:'Riven Tides', UnknownDestination:'Riven Tides',
+    MountainCompound:'Stella Montis', FrozenTrail:'Frozen Trail'
+  };
+
+  // 事件英文名 → 线条图标形态（主进程已给 e.glyph，这里仅作兜底）
+  const GLYPH_BY_EN = {
+    'ARC Frigate':'frigate','Bird City':'bird','Close Scrutiny':'scrutiny',
+    'Cold Snap':'cold','Electromagnetic Storm':'storm','Harvester':'harvester',
+    'Hidden Bunker':'bunker','Hurricane':'wind','Husk Graveyard':'husk',
+    'Launch Tower Loot':'tower','Locked Gate':'lock','Matriarch':'matriarch',
+    'Night Raid':'night','Redirection':'redirect','Uncovered Caches':'cache',
+    'Lush Blooms':'bloom','Scattered Probes':'probe','Beach Scavenging':'beach',
+    'Data Retrieval':'data','Secured Grounds':'shield','Harvest Season':'harvest',
+    'Huskus Pocus':'husk','Cache Them All':'cache','Landing Probes':'probe',
+    'Wind Storm':'wind'
+  };
+
+  // 24×24 视图框的白色线条图形，两边共用，保证风格统一
+  const GLYPHS = {
+    frigate:  'M3 14h18M6 14V9l4-2v7M14 14V7l4 3v4M2 17l2 3h16l2-3',
+    bird:     'M4 16c3-1 4-4 7-4s4 3 7 2M11 12l2-3 2 3M17 8l1.5-1.5',
+    scrutiny: 'M12 4a6 6 0 0 0-6 6c0 4 4 7 6 10 2-3 6-6 6-10a6 6 0 0 0-6-6zM12 8v4M12 8h.01',
+    cold:     'M12 3v18M4.5 7.5l15 9M19.5 7.5l-15 9M12 6l-2 2M12 6l2 2M12 18l-2-2M12 18l2-2',
+    storm:    'M13 3L6 13h5l-1 8 7-10h-5l1-8z',
+    harvester:'M4 19h16M6 19v-6a6 6 0 0 1 12 0v6M9 19v-4M15 19v-4M12 7V4',
+    bunker:   'M3 19h18M4 19v-6a8 8 0 0 1 16 0v6M9 19v-4h6v4M12 11v2',
+    wind:     'M3 8h11a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h8',
+    husk:     'M5 20V9l7-5 7 5v11M9 20v-6h6v6M12 4v4',
+    tower:    'M12 21V8M8 21h8M12 8l-4 4M12 8l4 4M9 12h6M12 4v2',
+    lock:     'M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3M12 15v2',
+    matriarch:'M12 4l3 5h4l-2 4 3 6H4l3-6-2-4h4l3-5zM12 13v5',
+    night:    'M20 14a8 8 0 1 1-9-10 6.5 6.5 0 0 0 9 10zM16 5l.7 1.6 1.6.7-1.6.7L16 9.6l-.7-1.6L13.7 7.3l1.6-.7z',
+    redirect: 'M4 12h9M9 8l4 4-4 4M15 6h5v12h-5',
+    cache:    'M4 9l8-4 8 4-8 4-8-4zM4 13l8 4 8-4M4 17l8 4 8-4',
+    bloom:    'M12 12a3 3 0 1 0 0-.01M12 5c2 0 3 2 2 3 2-1 4 0 4 2s-2 3-3 2c1 2 0 4-2 4s-3-2-2-3c-2 1-4 0-4-2s2-3 3-2c-1-2 0-4 2-4z',
+    probe:    'M12 3v6M9 9h6l1 4H8l1-4zM7 13h10l-2 8H9l-2-8zM10 17h4',
+    beach:    'M3 18h18M5 18l4-9 4 5 3-3 3 7M12 9a1.5 1.5 0 1 0 0-.01',
+    data:     'M5 5h9l5 5v9H5zM14 5v5h5M8 14h8M8 17h5',
+    shield:   'M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6l7-3zM9 12l2 2 4-4',
+    harvest:  'M12 21V9M12 9c0-3 2-5 5-5 0 3-2 5-5 5zM12 13c0-3-2-5-5-5 0 3 2 5 5 5zM6 21h12',
+    dot:      'M12 5v14M5 12h14'
+  };
+
+  const REGION_ORDER = ['asia','na','eu','br','oc'];
+
+  let state = null;
+  // 两边数据一起拿：global（5 个服区）+ cn（并入第 6 张卡）
+  let dataAll = { global: { events:[], maps:{}, at:0, error:null }, cn: { events:[], maps:{}, at:0, error:null } };
+  let payload = { source:'all', events:[], maps:{}, at:0, error:null };
+  let calibMin = 0;
+  let lang = 'zh';
+  let viewRound = 'live';     // live | next
+
+  const $ = (id) => document.getElementById(id);
+  const listEl = $('list');
+  const esc = (s) => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const T = () => I18N[lang];
+
+  function resolveLang(){
+    if (state && state.lang === 'zh') return 'zh';
+    if (state && state.lang === 'en') return 'en';
+    return (navigator.language || '').toLowerCase().startsWith('zh') ? 'zh' : 'en';
+  }
+
+  // 国服已并入国际服视图，不再有单独的"国服模式"
+  const isCN = () => false;
+
+  // 合并两边事件：国际服按区域偏移，国服用本地时间
+  function rebuildPayload(){
+    const g = dataAll.global || {};
+    const c = dataAll.cn || {};
+    const ge = (g.events || []).map(e => ({ ...e, from:'global' }));
+    const ce = (c.events || []).map(e => ({ ...e, from:'cn' }));
+    payload = {
+      source: 'all',
+      events: ge.concat(ce),
+      maps: { ...(g.maps||{}), ...(c.maps||{}) },
+      at: Math.max(g.at||0, c.at||0),
+      error: g.error || c.error || null
+    };
+  }
+
+  // 国际服 = 区域偏移 + 手动校正；国服 = 本地时间
+  function offsetFor(key){
+    let base = 0;
+    if (key !== 'cn'){
+      const r = state && state.regions ? state.regions[key] : null;
+      base = (r ? r.offsetHours : 0) * 3600 * 1000;
+    }
+    return base + (calibMin * 60 * 1000);
+  }
+
+  // 当前视角（本轮 / 下一轮）对应的服区 key
+  function activeRegionKey(){
+    return state ? state.region : 'eu';
+  }
+
+  function fmtCD(ms){
+    if (ms < 0) ms = 0;
+    const s = Math.floor(ms / 1000);
+    const h = Math.floor(s / 3600);
+    const m = Math.floor((s % 3600) / 60);
+    const ss = s % 60;
+    if (h > 0) return h + ':' + String(m).padStart(2,'0') + ':' + String(ss).padStart(2,'0');
+    return String(m).padStart(2,'0') + ':' + String(ss).padStart(2,'0');
+  }
+  function fmtHM(ms){
+    const d = new Date(ms);
+    return String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
+  }
+  function initials(n){
+    return String(n).split(/\s+/).map(w => w[0]).join('').slice(0,3).toUpperCase();
+  }
+  function nameOf(e){ return lang === 'zh' ? e.name : (e.nameEn || e.name); }
+  function mapOf(e){
+    if (lang === 'zh') return e.map;
+    return CN_MAP_EN[e.mapId] || (payload.maps[e.mapId] || e.map);
+  }
+
+  // ---------- 轮次计算 ----------
+  // 锚点用"我所在服区"那一档的绝对时刻；两边都是整点一小时一轮，所以能对齐
+  function roundAnchors(t){
+    const o = offsetFor(activeRegionKey());
+    const starts = new Set();
+    for (const e of payload.events){
+      if (e.from === 'cn') continue;             // 锚点只取国际服，国服按同一绝对时刻归位
+      starts.add(e.startTime + o);
+    }
+    const sorted = [...starts].sort((a,b) => a - b);
+
+    // 本轮：start <= now 的最后一档
+    let liveStart = null;
+    for (const s of sorted) if (s <= t) liveStart = s;
+    // 下一轮：start > now 的第一档
+    let nextStart = null;
+    for (const s of sorted) if (s > t){ nextStart = s; break; }
+
+    const spanFor = (start) => {
+      let end = null;
+      for (const e of payload.events){
+        if (e.from === 'cn') continue;
+        if (e.startTime + o !== start) continue;
+        const d = e.endTime + o;
+        if (end === null || d > end) end = d;
+      }
+      return { start, end };
+    };
+
+    return {
+      live: liveStart === null ? null : spanFor(liveStart),
+      next: nextStart === null ? null : spanFor(nextStart)
+    };
+  }
+
+  function eventsInRound(start){
+    if (start === null) return [];
+    const o = offsetFor(activeRegionKey());
+    // 国服按本地时间（offset 已为 0）归到同一档
+    return payload.events.filter(e => e.startTime + (e.from === 'cn' ? (calibMin*60*1000) : o) === start);
+  }
+
+  // ---------- 渲染 ----------
+  function render(){
+    const t = Date.now();
+    const tx = T();
+
+    // 轮次胶囊
+    const anchors = roundAnchors(t);
+    const live = anchors.live, next = anchors.next;
+
+    // 本轮
+    if (live){
+      const left = live.end - t;
+      $('rdLiveNum').textContent = fmtCD(left);
+      $('rdLiveNum').classList.toggle('hot', left <= 10 * 60 * 1000);
+      $('rdLiveNum').classList.remove('dim');
+      $('rdLiveTime').textContent = fmtHM(live.start) + '–' + fmtHM(live.end);
+      $('rdLiveTag').textContent = tx.tagLive;
+    } else {
+      $('rdLiveNum').textContent = '--:--';
+      $('rdLiveNum').classList.add('dim');
+      $('rdLiveTime').textContent = '—';
+      $('rdLiveTag').textContent = tx.tagLiveDone;
+    }
+
+    // 下一轮：只显示时段（倒计时与本轮冗余，去掉）
+    if (next){
+      $('rdNextTime').textContent = fmtHM(next.start) + '–' + fmtHM(next.end);
+      $('rdNextTime').classList.remove('dim');
+      $('rdNextTag').textContent = tx.tagNext;
+      $('rdNext').disabled = false;
+    } else {
+      $('rdNextTime').textContent = '—';
+      $('rdNextTime').classList.add('dim');
+      $('rdNextTag').textContent = tx.tagNextNone;
+      $('rdNext').disabled = true;
+    }
+
+    $('rdLive').classList.toggle('on', viewRound === 'live');
+    $('rdNext').classList.toggle('on', viewRound === 'next');
+
+    // 进度条 + 时钟
+    if (viewRound === 'live' && live){
+      const total = live.end - live.start;
+      const pct = total > 0 ? ((t - live.start) / total) * 100 : 0;
+      $('heroBar').style.width = Math.max(0, Math.min(100, pct)).toFixed(1) + '%';
+    } else if (viewRound === 'next' && next){
+      // 下一轮：进度条表示"距开始还剩多少"的反向填充
+      const left = Math.max(0, next.start - t);
+      const total = 60 * 60 * 1000;
+      $('heroBar').style.width = Math.max(0, Math.min(100, (1 - left / total) * 100)).toFixed(1) + '%';
+    } else {
+      $('heroBar').style.width = '0%';
+    }
+    $('heroClock').textContent = fmtHM(t + offsetFor(activeRegionKey()));
+
+    if (!payload.events.length){
+      const err = payload.error;
+      listEl.innerHTML = '<div class="empty-card' + (err ? ' err' : '') + '">'
+        + esc(err ? tx.fail : tx.loading) + '</div>';
+      listEl.classList.remove('one');
+      return;
+    }
+
+    // 卡片：按所选轮次取事件
+    const targetStart = viewRound === 'live'
+      ? (live ? live.start : null)
+      : (next ? next.start : null);
+
+    let html = '';
+    let cards = 0;
+    let total = 0;
+
+    // 先按固定顺序收集所有有事件的卡片
+    const built = [];
+    for (const key of REGION_ORDER){
+      const meta = state && state.regions ? state.regions[key] : null;
+      if (!meta) continue;
+      const oo = offsetFor(key);
+      const list = payload.events.filter(e => e.from === 'global' && e.startTime + oo === targetStart);
+      if (!list.length) continue;
+      built.push({ key, code: meta.code, label: tx.srv[key] || meta.label, list });
+    }
+
+    // 国服：作为第 6 个服区并入同一排，用本地时间
+    const cnOff = calibMin * 60 * 1000;
+    const cnList = payload.events.filter(e => e.from === 'cn' && e.startTime + cnOff === targetStart);
+    if (cnList.length) built.push({ key: 'cn', code: 'CN', label: tx.srv.cn, list: cnList });
+
+    // 「我的服区」排到最左，其余保持原顺序
+    const mine = state ? state.region : null;
+    const mineIdx = built.findIndex(b => b.key === mine);
+    if (mineIdx > 0) built.unshift(built.splice(mineIdx, 1)[0]);
+
+    for (const b of built){
+      cards++; total += b.list.length;
+      html += cardHTML(b.code, b.label, b.key, b.list, false);
+    }
+
+    if (!html){
+      html = '<div class="empty-card">' + esc(viewRound === 'next' ? tx.emptyNext : tx.empty) + '</div>';
+      listEl.classList.remove('one');
+    } else {
+      listEl.classList.toggle('one', cards === 1);
+    }
+    document.querySelector('.stage').classList.toggle('one', cards === 1);
+
+    listEl.innerHTML = html;
+    listEl.style.setProperty('--cols', cards || 1);
+    listEl.classList.remove('cn-icons');
+    // 口径：本轮显示进行中的场次；下一轮显示即将开始的场次
+    $('footCount').textContent = tx.countLive(total, cards);
+
+    fit();
+  }
+
+  function cardHTML(code, label, key, list, single){
+    const tx = T();
+    const cur = (state && state.region === key);
+    list = list.slice().sort((a, b) => {
+      const ia = MAP_ORDER.indexOf(a.mapId), ib = MAP_ORDER.indexOf(b.mapId);
+      return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
+    });
+
+    let h = '<div class="srv' + (cur ? ' cur' : '') + (single ? ' one' : '') + '">';
+    h += '<div class="srv-head">';
+    h += '<span class="srv-code">' + esc(code) + '</span>';
+    h += '<span class="srv-name">' + esc(label) + '</span>';
+    h += '<span class="srv-cnt">' + list.length + '</span>';
+    h += '</div><div class="evs">';
+    for (const e of list){
+      // 图标：统一用内嵌白色线条 SVG，两边风格一致，且不依赖外链
+      const gk = e.glyph || GLYPH_BY_EN[String(e.nameEn || '').trim()] || 'dot';
+      const d = GLYPHS[gk] || GLYPHS.dot;
+      const ico = '<svg viewBox="0 0 24 24" aria-hidden="true">'
+        + '<path d="' + d + '" fill="none" stroke="currentColor" '
+        + 'stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      h += '<div class="ev">';
+      h += '<span class="ev-icon">' + ico + '</span>';
+      h += '<span class="ev-body">';
+      h += '<div class="ev-name">' + esc(nameOf(e)) + '</div>';
+      h += '<div class="ev-map">' + esc(mapOf(e)) + '</div>';
+      h += '</span></div>';
+    }
+    h += '</div></div>';
+    return h;
+  }
+
+  // 一排到底：按卡片数和可用宽高算一个 zoom 一次定死，不用 scale+width
+  // （旧做法改 transform 又改 width，resize 时两者互相反馈，拖动就会抖）
+  function fit(){
+    const stage = document.querySelector('.stage');
+    if (!stage || !listEl || !listEl.children.length) return;
+
+    // 先归零再量，测量结果与当前 zoom 无关，避免反馈循环
+    listEl.style.zoom = 1;
+    void listEl.offsetWidth;
+
+    const n = listEl.children.length;
+    const W = stage.clientWidth;
+    const H = stage.clientHeight - 9;
+    if (W <= 0 || H <= 0) return;
+
+    // 每张卡的可读最小宽度
+    const MIN_COL = n > 1 ? 148 : 300;
+    const needW = n * MIN_COL + (n - 1) * 8;
+
+    // 行数最多的那张卡需要多高：逐条累加真实行高，不靠 scrollHeight
+    let needH = 0;
+    listEl.querySelectorAll('.srv').forEach(card => {
+      const evs = card.querySelector('.evs');
+      const head = card.querySelector('.srv-head');
+      if (!evs || !head) return;
+      const rows = evs.querySelectorAll('.ev');
+      if (!rows.length) return;
+      let sum = 0;
+      const gap = parseFloat(getComputedStyle(evs).rowGap || getComputedStyle(evs).gap) || 0;
+      rows.forEach((r, i) => {
+        sum += r.getBoundingClientRect().height + (i ? gap : 0);
+      });
+      const h = sum + head.getBoundingClientRect().height + 17; // 卡片 padding 9+8
+      if (h > needH) needH = h;
+    });
+    if (!needH) return;
+
+    // 宽、高两个方向取更紧的那个，一次算定
+    const z = Math.min(1, W / needW, H / needH);
+    listEl.style.zoom = Math.max(0.55, z).toFixed(4);
+  }
+
+  // ---------- 文案 ----------
+  function applyTexts(){
+    const tx = T();
+    $('brandSub').textContent = tx.brandAll;
+    $('setTitle').textContent = tx.settings;
+    $('lbLang').textContent = tx.lang;
+    $('lbMine').textContent = tx.mine;
+    $('lbHotkey').textContent = tx.hotkey;
+    $('lbCalib').textContent = tx.calib;
+    $('lbOpacity').textContent = tx.opacity;
+    $('lbPin').textContent = tx.pin;
+    $('lbThrough').textContent = tx.through;
+    $('btnDone').textContent = tx.done;
+    $('btnQuit').textContent = tx.quit;
+    $('btnRefresh').textContent = tx.refresh;
+    $('hintBox').innerHTML = tx.hint;
+    $('setHShow').textContent = tx.setHShow;
+    $('setHWin').textContent = tx.setHWin;
+    $('lbVer').textContent = tx.ver;
+    $('lbUpd').textContent = tx.upd;
+    $('btnCheckUpd').textContent = tx.updCheck;
+    $('btnGoUpd').textContent = tx.updDownload;
+    if (state && state.version) $('valVer').textContent = 'v' + state.version;
+
+    document.querySelectorAll('#langSeg button').forEach(b => {
+      b.classList.toggle('on', !!(state && state.lang === b.dataset.lang));
+    });
+
+    // 「我的服区」只决定哪张卡高亮并排到最左
+    // 可选范围 = 5 个国际服 + 国服二测
+    renderPick();
+  }
+
+  // 自定义服区选择器：按钮显示「代码 + 名称」，菜单逐项带勾选
+  function renderPick(){
+    const tx = T();
+    const keys = REGION_ORDER.concat(['cn']);
+    const list = keys.filter(k => state && state.regions && state.regions[k]);
+    const cur = state ? state.region : 'eu';
+    const curKey = list.indexOf(cur) >= 0 ? cur : (list[0] || 'eu');
+
+    const cm = state && state.regions ? state.regions[curKey] : null;
+    $('pickRegionCode').textContent = cm ? cm.code : '';
+    $('pickRegionName').textContent = tx.srv[curKey] || (cm ? cm.label : '');
+
+    $('pickRegionMenu').innerHTML = list.map(k => {
+      const m = state.regions[k];
+      return '<div class="pick-item' + (k === curKey ? ' on' : '') + '" data-k="' + k + '">'
+        + '<span class="pick-code">' + esc(m.code) + '</span>'
+        + '<span class="pick-name">' + esc(tx.srv[k] || m.label) + '</span>'
+        + '<svg class="pick-tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 13l4 4L19 7"/></svg>'
+        + '</div>';
+    }).join('');
+  }
+
+  function togglePick(open){
+    const box = $('pickRegion');
+    const want = open === undefined ? !box.classList.contains('open') : open;
+    box.classList.toggle('open', want);
+    $('pickRegionBtn').setAttribute('aria-expanded', want ? 'true' : 'false');
+  }
+
+  function applyState(s){
+    state = s;
+    lang = resolveLang();
+
+    $('btnSet').classList.remove('on');
+    $('chkPin').checked = !!s.pinned;
+    $('chkThrough').checked = !!s.clickThrough;
+    $('inpHotkey').value = s.hotkey;
+
+    if (typeof s.calibMin === 'number') calibMin = s.calibMin;
+    $('rngCalib').value = calibMin;
+    $('valCalib').textContent = (calibMin > 0 ? '+' : '') + calibMin;
+
+    const op = Math.round((s.opacity || 1) * 100);
+    $('rngOpacity').value = op;
+    $('valOpacity').textContent = op + '%';
+
+    applyTexts();
+    render();
+  }
+
+  function afterLoad(d){
+    // 主进程一次给国际服 + 国服两边
+    if (d && d.global && d.cn){
+      dataAll = { global: d.global, cn: d.cn };
+    } else if (d && d.events){
+      dataAll.global = { events: d.events, maps: d.maps, at: d.at, error: d.error };
+    }
+    rebuildPayload();
+    const empty = !payload.events.length;
+    $('dot').classList.toggle('err', !!payload.error && empty);
+    if (payload.error && empty) $('footCount').textContent = T().off;
+    render();
+  }
+
+  window.ARC.onData(afterLoad);
+  window.ARC.onEvents(afterLoad);
+  window.ARC.onState(applyState);
+  window.ARC.onTick(() => render());
+  window.ARC.onRefreshNow(() => load(true));
+
+  // 图标加载失败 → 换成首字母占位（用捕获阶段监听，覆盖后插入的节点）
+  document.addEventListener('error', (ev) => {
+    const img = ev.target;
+    if (!img || img.tagName !== 'IMG' || !img.dataset.ph) return;
+    const span = document.createElement('span');
+    span.className = 'ph';
+    span.textContent = img.dataset.ph;
+    if (img.parentNode) img.parentNode.replaceChild(span, img);
+  }, true);
+
+  // resize：拖窗口时连续触发，节流到每帧最多算一次，避免抖动
+  let rzRAF = 0;
+  window.addEventListener('resize', () => {
+    if (rzRAF) return;
+    rzRAF = requestAnimationFrame(() => { rzRAF = 0; fit(); });
+  });
+
+  async function load(force){
+    try {
+      afterLoad(await window.ARC.getAll({ force: !!force }));
+    } catch {
+      $('dot').classList.add('err');
+      $('footCount').textContent = T().off;
+    }
+  }
+
+  // ---------- 交互 ----------
+  $('btnHide').addEventListener('click', () => window.ARC.hideWindow());
+  $('btnSet').addEventListener('click', () => $('settings').classList.add('open'));
+  $('btnDone').addEventListener('click', () => { togglePick(false); $('settings').classList.remove('open'); });
+  $('btnCloseSet').addEventListener('click', () => { togglePick(false); $('settings').classList.remove('open'); });
+  $('btnRefresh').addEventListener('click', () => load(true));
+  $('btnQuit').addEventListener('click', () => window.ARC.quitApp());
+
+  // 轮次切换
+  $('rdLive').addEventListener('click', () => { viewRound = 'live'; render(); });
+  $('rdNext').addEventListener('click', () => {
+    if ($('rdNext').disabled) return;
+    viewRound = 'next'; render();
+  });
+
+  // 服务器切换（已取消：国服并入国际服同一排，作为第 6 个服区）
+  
+  document.querySelectorAll('#langSeg button').forEach(b => {
+    b.addEventListener('click', async () => { await window.ARC.setLang(b.dataset.lang); render(); });
+  });
+
+  // 我的服区：点按钮开合，点选项切换，点别处关闭
+  $('pickRegionBtn').addEventListener('click', (e) => { e.stopPropagation(); togglePick(); });
+  $('pickRegionMenu').addEventListener('click', async (e) => {
+    const item = e.target.closest('.pick-item');
+    if (!item) return;
+    togglePick(false);
+    const s = await window.ARC.setRegion(item.dataset.k);
+    state = s; applyTexts(); render();
+  });
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('#pickRegion')) togglePick(false);
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') togglePick(false);
+  });
+
+  // ---------- 更新检查 ----------
+  let updUrl = '';
+
+  $('btnCheckUpd').addEventListener('click', async () => {
+    const tx = T();
+    const btn = $('btnCheckUpd');
+    const row = $('updRow');
+    const msg = $('updMsg');
+    const go = $('btnGoUpd');
+    btn.disabled = true;
+    row.hidden = false;
+    msg.className = 'upd-msg';
+    msg.textContent = tx.updChecking;
+
+    let r;
+    try { r = await window.ARC.checkUpdate(); }
+    catch (e) { r = { ok: false }; }
+
+    btn.disabled = false;
+    go.hidden = true;
+    updUrl = '';
+
+    if (!r || !r.ok) {
+      msg.classList.add('err');
+      msg.textContent = tx.updFail;
+      return;
+    }
+    if (!r.newer) {
+      msg.textContent = tx.updLatest + ' · ' + r.sourceLabel;
+      return;
+    }
+    msg.classList.add('new');
+    msg.textContent = 'v' + r.version + ' · ' + r.sourceLabel;
+    updUrl = r.asset && r.asset.url ? r.asset.url : '';
+    go.hidden = !updUrl;
+  });
+
+  $('btnGoUpd').addEventListener('click', () => {
+    if (updUrl) window.ARC.openDownload(updUrl);
+  });
+
+  $('rngCalib').addEventListener('input', (e) => {
+    calibMin = Number(e.target.value);
+    $('valCalib').textContent = (calibMin > 0 ? '+' : '') + calibMin;
+    render();
+  });
+  $('rngCalib').addEventListener('change', async (e) => { await window.ARC.setCalib(Number(e.target.value)); });
+
+  $('rngOpacity').addEventListener('input', async (e) => {
+    $('valOpacity').textContent = e.target.value + '%';
+    await window.ARC.setOpacity(Number(e.target.value) / 100);
+  });
+
+  $('chkPin').addEventListener('change', async (e) => { await window.ARC.setPinned(e.target.checked); });
+  $('chkThrough').addEventListener('change', async (e) => {
+    await window.ARC.setClickThrough(e.target.checked);
+  });
+
+  $('inpHotkey').addEventListener('keydown', async (e) => {
+    e.preventDefault();
+    const mods = [];
+    if (e.ctrlKey) mods.push('Control');
+    if (e.altKey) mods.push('Alt');
+    if (e.shiftKey) mods.push('Shift');
+    if (e.metaKey) mods.push('Super');
+    const k = e.key;
+    if (['Control','Alt','Shift','Meta'].includes(k)) return;
+    if (!mods.length && !/^F\d+$/.test(k)) return;
+
+    let key = k;
+    if (!/^F\d+$/.test(k)){
+      if (k.length === 1) key = k.toUpperCase();
+      else if (k === ' ') key = 'Space';
+      else if (k.startsWith('Arrow')) key = k.replace('Arrow','');
+      else key = k.charAt(0).toUpperCase() + k.slice(1);
+    }
+    const accel = mods.length ? (mods.join('+') + '+' + key) : key;
+    const res = await window.ARC.setHotkey(accel);
+    if (!res.ok){
+      $('inpHotkey').value = state.hotkey + ' ✕';
+      setTimeout(() => { $('inpHotkey').value = state.hotkey; }, 1500);
+    } else {
+      state = res.state;
+      $('inpHotkey').value = accel;
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') $('settings').classList.remove('open');
+  });
+
+  (async () => {
+    applyState(await window.ARC.getState());
+    await load(true);
+  })();
+})();
+</script>
+</body>
+</html>

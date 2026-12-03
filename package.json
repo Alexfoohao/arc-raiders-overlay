@@ -1,0 +1,47 @@
+{
+  "name": "arc-raiders-overlay",
+  "productName": "ARC Raiders Overlay",
+  "version": "1.3.0",
+  "description": "ARC Raiders 地图事件浮窗",
+  "main": "src/main.js",
+  "author": "Alexfoohao",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win portable"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "pro.mymota.arc.overlay",
+    "productName": "ARC Raiders Overlay",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "src/**/*",
+      "build/icon.ico"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "signAndEditExecutable": false,
+      "artifactName": "ARC-Raiders-Overlay-${version}.exe"
+    },
+    "portable": {
+      "artifactName": "ARC-Raiders-Overlay-${version}.exe",
+      "unpackDirName": "ARCOverlay"
+    },
+    "compression": "maximum"
+  }
+}
