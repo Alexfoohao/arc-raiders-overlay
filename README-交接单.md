@@ -374,3 +374,140 @@ Release id `467926400`，tag `v1.4.2`，仓库 `Alexfoohao/arc-raiders-overlay`�
 调试时若 shell 里残留 `ELECTRON_RUN_AS_NODE=1`，**所有打包好的 exe 双击就立刻退出、不写任何日志**（被当成普通 Node 进程，无脚本参数 → exit 0）。连原本能跑的旧版本也一样闪退，极易误判成打包坏了。
 
 **本机该变量只在当前 PowerShell 会话里，没有写进系统**；判别方法：跑 exe 前先 `Remove-Item Env:\ELECTRON_RUN_AS_NODE`。
+
+---
+
+## 十六、1.4.3 · 更新检查改为周期复查，并新增人类可读下载页
+
+### 修的是什么
+
+1.4.0 ~ 1.4.2 的自动更新检查**只在启动后 2.5 秒做一次**，之后进程内没有任何复查。
+
+这是个真实的用户场景缺陷：本程序是常驻浮窗（托盘常驻、失焦收起、点击穿透），用户普遍开着不关。**谁开着不关，后面发多少版他都收不到提示**，等于自动更新对这类用户完全失效。
+
+### 改法
+
+`src/main.js` 里把启动时的一次性检查包成函数 `silentCheckUpdate()`，并加周期复查：
+
+```js
+let updNotified = '';        // 已提示过的版本号
+let updChecking = false;     // 防重入
+
+async function silentCheckUpdate() {
+  if (!config.autoCheckUpdate) return;
+  if (updChecking) return;
+  // 正在下载/安装时不打扰
+  if (dlState && (dlState.status === 'downloading' || dlState.status === 'installing')) return;
+  updChecking = true;
+  try {
+    const u = await checkUpdate();
+    if (u && u.ok && u.newer && win && !win.isDestroyed()) {
+      if (updNotified !== u.version) {
+        updNotified = u.version;
+        win.webContents.send('update-available', u);
+      }
+    }
+  } catch {}
+  finally { updChecking = false; }
+}
+
+if (config.autoCheckUpdate) {
+  setTimeout(silentCheckUpdate, 2500);              // 启动后 2.5 秒首查
+  setInterval(silentCheckUpdate, 30 * 60 * 1000);   // 之后每 30 分钟复查
+}
+```
+
+三个约束一起做才安全，缺一个都可能出问题：
+
+- **防重入**：周期触发和手动点「检查」可能撞在一起，并发打接口没必要。
+- **下载/安装中跳过**：否则正在下载时又弹一次提示条，会把已渲染的进度条冲掉。
+- **同版本不重弹**：否则每 30 分钟弹一次同一版本，用户会烦。用 `updNotified` 记住已经提示过的版本号。
+
+注意 `dlState` 定义在 837 行、这段在 1118 行附近，顺序上没问题（都是模块级 `let`，函数在 whenReady 回调里调用时才求值）。
+
+### 顺手做的：人类可读下载页
+
+原来 `/releases/arc/` 只有清单和 exe，没有给人看的页面。加了 `site/index.html`（约 6.7 KB，无外部依赖）：
+
+- 部署到 `/var/www/releases/arc/index.html` → 访问 `https://mymota.pro/releases/arc/`
+- **不需要改 Caddy**：既有 `handle /releases/arc/*` 已是 `root /var/www` + `file_server`，放 index.html 就会被当目录默认页返回
+- 内含：下载按钮（指向 mymota.pro 直链）、Windows 拦截提示怎么点、**「1.4.0 及更早请手动更新」醒目警告块**、功能清单、用法、数据来源、全部版本表
+- 深色模式跟随系统
+
+### 1.4.3 实测验收（全部通过）
+
+| 项 | 结果 |
+|---|---|
+| 构建 | `electron-builder --win portable` 成功，74,679,542 字节 |
+| 本地启动 | boot.log 正常写 whenReady / window created / tray created / uiohook started |
+| 界面版本 | CDP 求值 `ARC.getVersion()` → `1.4.3` |
+| 内容渲染 | 6 个服区卡、25 个事件行、底栏「25 场 · 6 个服区」 |
+| 提示条 | class 为 `upd-toast`、`show` 未加、文本为空 → 已是最新版不乱弹（`updNotified` 逻辑正确） |
+| 线上清单 | 200，version 1.4.3，中文说明正常，指向 1.4.3 |
+| 线上 exe | 下载回来 74,679,542 字节，SHA256 `DCA47510...AE02` 与清单一致 |
+| 下载页 | `/releases/arc/` 与 `/index.html` 均 200，含 1.4.3 与手动更新提示 |
+| 旧版本包 | 1.3.0 / 1.3.1 / 1.4.0 / 1.4.2 全部仍 200 |
+| GitHub | `/releases/latest` → `v1.4.3`，asset 74,679,542 |
+
+产物：`dist\ARC-Raiders-Overlay-1.4.3.exe`，**74,679,542 字节**，SHA256 `DCA475107698DBBFF87B2020EEC15C66761EAD32D07A26808929277479E5AE02`。
+
+Release id `468586912`，tag `v1.4.3`。
+
+### 服务器备份
+
+- `/var/www/releases/arc/stable/manifest.json.bak-20261204095943`（1.4.2 时期）
+- 更早：`...bak-20261203231253`、`...bak-20261203193041`
+
+### 部署踩到的三个小坑
+
+- **scp 一次传 exe + manifest 会被 reset**：大文件和小文件混在一个 scp 命令里容易 `Connection reset by peer`。**分开传**，加 `-o ServerAliveInterval=15`。
+- **ssh 命令里拼时间戳别用 PowerShell 单引号**：`'...bak-'$(Get-Date ...)'` 这种写法传给远端后参数被拆开（`cp: target '20261204095935': No such file or directory`）。改用双引号整串拼接：`$cmd="cd ... && sudo cp manifest.json manifest.json.bak-$ts ..."; ssh ... $cmd`。
+- **PowerShell 里写含反引号的 node -e 会炸**：模板字符串的反引号交给 PowerShell 解析必然报 `TerminatorExpectedAtEndOfString`。改模板字符串 / 带引号的 patch，**写成 .js 文件再 node 跑**。
+
+### 这版之后的状态
+
+- 桌面 `C:\Users\Administrator\Desktop\ARC Raiders Overlay.exe` = 1.4.3（74,679,542 字节，FileVersion 1.4.3）
+- 桌面旧的 `ARC-Raiders-Overlay-1.3.1.exe` **已按用户指示删除**
+- 用户批准的四项：① 通知 1.4.0 用户（→ 下载页警告块 + 本节文案）② 下载页加提示（→ 已上线）③ 删旧文件（→ 已删）④ 百科页开工（→ 见下一节）
+
+---
+
+## 十七、事件百科页（M1）· 开工记录
+
+### 数据源（2026-12-04 复验可用）
+
+`https://arc-api.qq.com/arc-web-mp-server/mp/api/wiki/getMapEventList`
+
+返回结构（实测）：
+
+```
+data.ongoing[]   正在进行的场次（实测 4 条）
+data.upcoming[]  后续场次（实测 76 条）
+data.maps{}      按 mapId 索引的地图元数据
+data.area / serverTime / voteCounting
+```
+
+单条事件字段：`hour / eventId / eventName / eventNameEn / difficulty / eventDescription / eventHighlights[] / eventIcon / eventImage / mapId / startTime / endTime`。
+
+`data.maps` 的 key 实测有 11 个：`BuriedCity / TheBlueGate / FrozenTrail / UnknownDestination / MountainCompound / PracticeRange / RivenTides / Spaceport / TheDam / NewDeathmatch / Deathmatch`；每个含 `name / description / image / difficulty`。
+
+图片是 `https://img-cdn.arc.qq.com/arc-wiki/assets/*.png`。已抓取 22 张到 `_evimg/`（webp，约 1.5 MB）。
+
+### 方案文档
+
+`ARC-事件百科与本地标记-规划.md`（修订版）与 `小窗口地图可读性-方案.md`。
+
+要点：
+
+- **入口**：点事件行（现在事件行是纯展示，无点击）→ 浮窗内部切到详情覆盖层，复用设置页那套 `.settings / .open` 机制
+- **布局自适应**：窄窗（620–899）上下分栏；宽窗（≥900）左右分栏。默认 900×510 落在宽窗侧
+- **热路径**：地图预加载、返回不重建主列表 DOM、全程不重设窗口尺寸
+- **不做**：共享标记、点赞点踩、防刷、登录身份、不碰服务器
+
+### 原方案里的三个问题（用户已答复「按你推荐」）
+
+1. 布局：窄窗上下 / 宽窗左右自适应 → **采纳**
+2. 底图：先用开源 1000×1000 做原型，发版前解决授权 → **采纳**
+3. 预置标记：预置各图撤离点 + 出生点 → **采纳**
+
+**授权风险仍在**：开源底图项目无 LICENSE 文件。发版前必须解决或换图，否则不能对外分发。

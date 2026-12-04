@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ARC Raiders Overlay · 下载</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23ffbc13'/><text x='16' y='23' font-size='19' font-weight='bold' text-anchor='middle' fill='%2316181d' font-family='sans-serif'>A</text></svg>">
+<style>
+  :root{
+    --ink:#16181d; --ink2:#5c6270; --line:#e3e6ec; --card:#fff;
+    --bg:#f6f7f9; --accent:#2f6df6; --ok:#1f8f4e; --warn:#b26a00; --warnbg:#fff6e5;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --ink:#e8eaef; --ink2:#9aa1b0; --line:#2a2e38; --card:#171a20;
+      --bg:#0f1116; --accent:#6b9bff; --ok:#46c97e; --warn:#e0a63a; --warnbg:#2a2113;
+    }
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;background:var(--bg);color:var(--ink);
+    font:16px/1.75 -apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  }
+  .wrap{max-width:760px;margin:0 auto;padding:56px 22px 90px;}
+  h1{font-size:30px;margin:0 0 6px;letter-spacing:-.4px;}
+  .sub{color:var(--ink2);margin:0 0 34px;}
+  h2{font-size:19px;margin:42px 0 12px;padding-top:8px;border-top:1px solid var(--line);}
+  h2:first-of-type{border-top:0;padding-top:0;}
+  p,li{color:var(--ink);}
+  .muted{color:var(--ink2);}
+  code,pre{font-family:ui-monospace,"SF Mono",Consolas,monospace;font-size:13.5px;}
+  code{background:var(--card);border:1px solid var(--line);border-radius:5px;padding:1px 5px;}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin:16px 0;}
+  .btn{
+    display:inline-block;background:var(--accent);color:#fff;text-decoration:none;
+    padding:11px 20px;border-radius:9px;font-weight:600;margin:4px 8px 4px 0;
+  }
+  .btn.ghost{background:transparent;color:var(--accent);border:1px solid var(--accent);}
+  .warn{
+    background:var(--warnbg);border:1px solid var(--warn);border-radius:10px;
+    padding:14px 16px;margin:16px 0;font-size:14.5px;line-height:1.7;
+  }
+  .warn b{color:var(--warn);}
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14.5px;}
+  th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top;}
+  th{color:var(--ink2);font-weight:600;}
+  ol,ul{padding-left:22px;}
+  li{margin:6px 0;}
+  .tag{
+    display:inline-block;font-size:12px;color:var(--ok);border:1px solid var(--ok);
+    border-radius:20px;padding:0 9px;line-height:1.7;vertical-align:middle;
+  }
+  .big{font-size:15px;color:var(--ink2);margin:0 0 4px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>ARC Raiders Overlay</h1>
+  <p class="sub">弧光突袭者 地图事件浮窗 · Windows 桌面小程序</p>
+
+  <h2>下载</h2>
+  <p class="big">最新版本 <b>1.4.3</b> <span class="tag">已发布</span></p>
+  <p>
+    <a class="btn" href="https://mymota.pro/releases/arc/stable/ARC-Raiders-Overlay-1.4.3.exe">下载 1.4.3（74.7 MB）</a>
+    <a class="btn ghost" href="https://github.com/Alexfoohao/arc-raiders-overlay/releases/latest">GitHub 发布页</a>
+  </p>
+  <p class="muted">单文件，不需要安装。下载后双击即可运行。</p>
+
+  <div class="card">
+    <p style="margin:0"><b>第一次打开被 Windows 拦了？</b></p>
+    <p style="margin:6px 0 0" class="muted">
+      这个程序没有花钱买代码签名证书，所以 Windows 会提示「已保护你的电脑」。<br>
+      点「更多信息」→ 再点「仍要运行」即可。以后不会再提示。
+    </p>
+  </div>
+
+  <h2>旧版本请手动更新</h2>
+  <div class="warn">
+    <b>如果你装的是 1.4.0 或更早版本</b>，请直接点上面的下载按钮，手动下载最新版覆盖一次。<br>
+    这些版本的自动更新功能本身是坏的——它会说「装好了，正在重启」，但重启后还是旧版本，自己升不上来。<br>
+    <b>覆盖装好 1.4.2 或更新版本之后，以后就能自动更新了</b>，不用再手动下载。
+  </div>
+
+  <h2>功能</h2>
+  <ul>
+    <li><b>6 个服区</b>：东亚 ASIA、北美 NA、欧洲 EU、巴西 BR、大洋洲 OC、国服二测 CN</li>
+    <li>每个服区显示当前进行中事件与下一轮事件，倒计时精确到秒</li>
+    <li>全天事件五档浏览：上一期 / 本轮 / 下一轮 / 下下期 / 后续期阶梯</li>
+    <li>「下一轮」可点击，点一下切到下一轮事件卡片</li>
+    <li>我的服区置顶到最左，其余按顺序排列</li>
+    <li>无边框悬浮窗，可拖动、可缩放（最小 620 × 380）</li>
+    <li>可选点击穿透，让鼠标穿透窗口操作游戏</li>
+    <li>失焦自动收起，鼠标中键唤起</li>
+    <li>支持开机自启</li>
+    <li>呼出热键 <code>Alt+Shift+A</code></li>
+    <li>应用内自动更新：检测到新版本后点一下即可下载安装并自动重启</li>
+  </ul>
+
+  <h2>怎么用</h2>
+  <ol>
+    <li>双击运行，浮窗出现在屏幕上</li>
+    <li>第一次运行时会有引导，选你的服区</li>
+    <li>浮窗可以拖动到任意位置，右下角可以缩放</li>
+    <li>点右上角 <b>⚙</b> 打开设置：切换服区、调透明度、改热键、开点击穿透</li>
+    <li>按 <code>Alt+Shift+A</code> 随时唤出 / 收起浮窗</li>
+  </ol>
+
+  <h2>数据来源</h2>
+  <table>
+    <tr><th>服区</th><th>来源</th></tr>
+    <tr><td>国际服</td><td><code>metaforge.app</code> 公开事件接口</td></tr>
+    <tr><td>国服二测</td><td>腾讯 ARC 官网活动页接口</td></tr>
+  </table>
+  <p class="muted">数据每 60 秒刷新一次，接口不可达时显示上次结果并标记离线。</p>
+
+  <h2>1.4.3 更新了什么</h2>
+  <ul>
+    <li><b>修复「浮窗一直开着就收不到新版提示」</b>：原来只在启动那一刻查一次更新，现在启动后每 30 分钟自动复查，常驻不关也能收到。</li>
+    <li>同一次打开期间不重复弹同一版本的提示。</li>
+  </ul>
+
+  <h2>全部版本</h2>
+  <table>
+    <tr><th>版本</th><th>说明</th></tr>
+    <tr><td>1.4.3</td><td>修复长时间开着收不到更新提示</td></tr>
+    <tr><td>1.4.2</td><td>修复自动更新装不上、中文路径失败、只支持 https</td></tr>
+    <tr><td>1.4.0</td><td>新增应用内自动更新</td></tr>
+    <tr><td>1.3.1</td><td>全天事件五档、中键唤起、失焦收起、开机自启</td></tr>
+    <tr><td>1.3.0</td><td>国服二测、卡片式服区选择器、双源更新检查</td></tr>
+  </table>
+  <p class="muted">历史版本文件仍保留在服务器上，需要旧版可直接改地址里的版本号。</p>
+
+  <h2>许可</h2>
+  <p>MIT</p>
+
+</div>
+</body>
+</html>
