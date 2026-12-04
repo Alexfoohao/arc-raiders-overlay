@@ -1109,16 +1109,32 @@ if (!app.requestSingleInstanceLock()) {
       } catch {}
     }
 
-    // 启动时静默检查更新：有新版本就推给前端弹一条小提示
-    if (config.autoCheckUpdate) {
-      setTimeout(async () => {
-        try {
-          const u = await checkUpdate();
-          if (u && u.ok && u.newer && win && !win.isDestroyed()) {
+    // 静默检查更新：启动后查一次，之后每隔一段时间再查，
+    // 否则常驻不关的浮窗永远收不到新版提示（启动查一次就不再查了）。
+    // 已经有下载中的任务或已提示过同一版本时不重复弹。
+    let updNotified = '';        // 已提示过的版本号
+    let updChecking = false;
+
+    async function silentCheckUpdate() {
+      if (!config.autoCheckUpdate) return;
+      if (updChecking) return;
+      if (dlState && (dlState.status === 'downloading' || dlState.status === 'installing')) return;
+      updChecking = true;
+      try {
+        const u = await checkUpdate();
+        if (u && u.ok && u.newer && win && !win.isDestroyed()) {
+          if (updNotified !== u.version) {
+            updNotified = u.version;
             win.webContents.send('update-available', u);
           }
-        } catch {}
-      }, 2500);
+        }
+      } catch {}
+      finally { updChecking = false; }
+    }
+
+    if (config.autoCheckUpdate) {
+      setTimeout(silentCheckUpdate, 2500);              // 启动后 2.5 秒首查
+      setInterval(silentCheckUpdate, 30 * 60 * 1000);   // 之后每 30 分钟复查
     }
 
     // 两个源都先拉一次：国际服 + 国服一起显示，不再切换

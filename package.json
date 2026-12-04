@@ -1,7 +1,7 @@
 {
   "name": "arc-raiders-overlay",
   "productName": "ARC Raiders Overlay",
-  "version": "1.4.2",
+  "version": "1.4.3",
   "description": "ARC Raiders 地图与事件浮窗",
   "main": "src/main.js",
   "author": "Alexfoohao",
