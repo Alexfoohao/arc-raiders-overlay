@@ -879,6 +879,34 @@
     flex-direction:column;
   }
   .wk-flow{display:flex;flex-direction:column;gap:9px;min-height:0;width:100%;}
+
+  /* 总览：让 3 行卡片吃掉整个可用高度，窗口越高卡片越大，底部不留大片空白。
+     做法：flow 撑满 wrap → 里面 intro 固定高度、.wk-all 用 1fr 吃掉剩下的。
+     卡片高度由行数决定（21 个 = 3 行），图片区 aspect-ratio 保比例。 */
+  .wk-all-flow{
+    flex:1 1 auto;
+    min-height:0;
+    display:grid !important;
+    grid-template-rows:auto minmax(0, 1fr);
+    gap:9px !important;
+  }
+  .wk-all-flow > .wk-all{
+    min-height:0;
+    grid-template-rows:repeat(3, minmax(0, 1fr));
+    align-content:stretch;
+  }
+  .wk-all-flow .wk-card{
+    display:flex;
+    flex-direction:column;
+    min-height:0;
+  }
+  .wk-all-flow .wk-card-img{
+    flex:1 1 auto;
+    min-height:0;
+    aspect-ratio:auto;
+  }
+  .wk-all-flow .wk-card-txt{flex:0 0 auto;}
+
   .wk-body::-webkit-scrollbar{width:7px;}
   .wk-body::-webkit-scrollbar-thumb{background:rgba(0,0,0,.16);border-radius:99px;}
   .wk-body::-webkit-scrollbar-track{background:transparent;}
@@ -893,6 +921,8 @@
   }
   .wk-name{font-size:16px;font-weight:800;letter-spacing:-.025em;line-height:1.25;}
   .wk-en{font-family:var(--mono);font-size:9.5px;color:var(--ink-3);letter-spacing:.03em;}
+  /* 另一个数据源里的叫法，字号压到最小，只作「也搜得到」的提示 */
+  .wk-alias{font-size:9px;color:var(--ink-3);letter-spacing:.02em;margin-top:2px;opacity:.85;}
   .wk-meta{display:flex;align-items:center;gap:5px;margin-top:5px;flex-wrap:wrap;}
   .wk-diff{display:flex;gap:2.5px;align-items:center;}
   .wk-diff i{
@@ -1038,10 +1068,13 @@
       justify-content:flex-start;
       gap:9px;
     }
-    /* 只有描述卡吃掉剩余高度，其他卡一律不缩不涨 */
-    .wk-flow.grid > .wk-col-l > .wk-desc{flex:1 1 auto;min-height:0;align-self:stretch;}
+    /* 不再让描述卡吸收剩余高度：描述通常只有一两句，硬撑满会在卡内留一大片空白，
+       看着像加载失败。改成整列内容自然高度、整列贴顶，高度差由大图那边补齐。 */
+    .wk-flow.grid > .wk-col-l > .wk-desc{flex:0 0 auto;min-height:0;}
     .wk-flow.grid > .wk-col-l > .wk-hl,
     .wk-flow.grid > .wk-col-l > .wk-maps{flex:0 0 auto;}
+    /* 左栏内容少时把「特点」「地点」往上收，别在描述卡里留白 */
+    .wk-flow.grid > .wk-col-l{justify-content:flex-start;align-content:flex-start;}
     /* 右栏大图铺满整列高度，和左栏底部齐平 */
     .wk-flow.grid > .wk-photo{
       grid-column:2;grid-row:1 / span 2;
@@ -1050,6 +1083,119 @@
       border-radius:var(--r-lg);
     }
   }
+
+  /* ---------- 百科总览：全部事件 ---------- */
+  /* 窄窗列数：21 个卡片想一屏放下，列数越多行数越少。
+     窗口越小越要**加**列数（卡片变窄变矮），而不是减列数。
+     620px 宽时 7 列每张约 82px，还能看清名字，就保持 7 列；
+     真正极限的小窗靠 fitWiki() 整体等比缩小兜底。 */
+  .wk-all{
+    display:grid;
+    grid-template-columns:repeat(7, minmax(0, 1fr));
+    gap:7px;
+    align-content:start;
+    width:100%;
+  }
+  @media (max-width:520px){
+    .wk-all{gap:5px;}
+  }
+  .wk-card{
+    position:relative;
+    display:flex;flex-direction:column;
+    border:0;padding:0;
+    background:var(--card);
+    border-radius:var(--r-md);
+    box-shadow:var(--shadow-sm);
+    cursor:pointer;
+    overflow:hidden;
+    font-family:var(--font);
+    text-align:left;
+    transition:transform .1s, box-shadow .13s;
+  }
+  .wk-card:hover{transform:translateY(-1.5px);box-shadow:var(--shadow);}
+  .wk-card:active{transform:scale(.97);}
+  /* 缩略图：有官方大图用大图，没有就用 256px 图标居中（不放大、不裁切） */
+  .wk-card-img{
+    position:relative;
+    width:100%;aspect-ratio:16/10;
+    background:linear-gradient(135deg,#fffdf8,#efe8d6);
+    overflow:hidden;
+    flex:0 0 auto;
+  }
+  .wk-card-img img{
+    position:absolute;inset:0;width:100%;height:100%;
+    object-fit:cover;display:block;
+  }
+  .wk-card-ico{
+    position:absolute;inset:0;
+    display:grid;place-items:center;
+    padding:9px;
+  }
+  .wk-card-ico img{
+    position:static;width:auto;height:100%;max-width:100%;
+    object-fit:contain;
+    filter:drop-shadow(0 3px 7px rgba(70,54,22,.22));
+  }
+  .wk-card-txt{
+    display:flex;flex-direction:column;gap:1px;
+    padding:5px 7px 6px;
+    min-width:0;
+  }
+  .wk-card-name{
+    font-size:9.5px;font-weight:750;color:var(--ink);
+    line-height:1.3;letter-spacing:-.01em;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  }
+  .wk-card-en{
+    font-family:var(--mono);font-size:7.5px;color:var(--ink-4);
+    line-height:1.25;letter-spacing:.01em;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  }
+  /* 另一个数据源里的中文叫法：卡片上极小的第三行，用来认出「其实是同一个事件」 */
+  .wk-card-alias{
+    font-size:7px;color:var(--ink-4);opacity:.78;
+    line-height:1.2;letter-spacing:.01em;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  }
+  /* 难度角标：右上角一条黄竖条，长度=难度 */
+  .wk-card-diff{
+    position:absolute;top:5px;right:5px;
+    display:flex;gap:1.5px;
+    padding:2px 3px;
+    background:rgba(255,250,237,.86);
+    border-radius:4px;
+    backdrop-filter:blur(2px);
+  }
+  .wk-card-diff i{
+    width:2.5px;height:7px;border-radius:99px;
+    background:var(--line);display:block;
+  }
+  .wk-card-diff i.on{background:var(--yellow);}
+  /* 当前正在轮换的事件：左上角一个小黄点，方便一眼认出「今天有」 */
+  .wk-card.wk-live::after{
+    content:'';position:absolute;top:6px;left:6px;
+    width:5px;height:5px;border-radius:50%;
+    background:var(--yellow);
+    box-shadow:0 0 0 2px rgba(255,250,237,.9);
+  }
+  /* 总览的说明行 */
+  .wk-intro{
+    background:var(--card);border-radius:var(--r-lg);
+    box-shadow:var(--shadow-sm);
+    padding:9px 13px 10px;
+    display:flex;align-items:center;gap:8px;
+    flex:0 0 auto;
+  }
+  .wk-intro-t{
+    font-size:10.5px;line-height:1.55;color:var(--ink-2);
+    min-width:0;
+  }
+  .wk-intro-n{
+    font-family:var(--mono);font-size:15px;font-weight:750;
+    color:var(--ink);letter-spacing:-.02em;
+    flex:0 0 auto;
+  }
+  .wk-intro-n small{font-size:8.5px;font-weight:600;color:var(--ink-4);margin-left:2px;}
 </style>
 </head>
 <body>
@@ -1062,6 +1208,7 @@
       <span id="brandSub">全部服区 · 进行中</span>
     </div>
     <div class="spacer"></div>
+    <button class="pill-btn" id="btnWiki" title="全部事件">百科</button>
     <button class="pill-btn" id="btnSet" title="设置">⚙</button>
     <button class="pill-btn close" id="btnHide" title="关闭">✕</button>
   </div>
@@ -1314,7 +1461,7 @@
         + '<li><b>收起</b>：点窗口外任意位置，或再按一次唤起方式。</li>'
         + '</ul>',
       obPickH: '选一个唤起方式',
-      obPickMidD: '按住空格点中键|游戏不冲突',
+      obPickMidD: '按住空格再按中键|游戏里不冲突',
       obPickHotD: '键盘快捷键|默认推荐',
       obPickCusK: '自定义',
       obPickCusD: '自己按组合键|装完再设',
@@ -1372,7 +1519,7 @@
         + '<li><b>Hide</b>: click anywhere outside, or use your wake method again.</li>'
         + '</ul>',
       obPickH: 'Pick how to wake it',
-      obPickMidD: 'Hold Space + middle|No game conflict',
+      obPickMidD: 'Hold Space, press middle|No game conflict',
       obPickHotD: 'Keyboard shortcut|Recommended',
       obPickCusK: 'Custom',
       obPickCusD: 'Your own combo|Set after install',
@@ -1888,6 +2035,7 @@
       const hasWiki = !!(WIKI && WIKI.events && WIKI.events.length);
       h += '<div class="ev' + (hasWiki ? ' clickable' : '') + '"'
         + ' data-ev="' + esc(String(e.nameEn || e.name || '')) + '"'
+        + ' data-src="' + esc(e.from === 'cn' ? 'cn' : 'global') + '"'
         + (hasWiki ? ' role="button" tabindex="0"' : '') + '>';
       h += '<span class="ev-icon">' + ico + '</span>';
       h += '<span class="ev-body">';
@@ -1956,8 +2104,13 @@
       }
       return rh;
     };
-    // 行高上限只防「一行占满整屏」的病态值，不限制正常放大。
-    const clampRow = (r) => Math.min(200, Math.max(26, r));
+    // 事件块要保持设计比例：原始设计是列宽 148 ↔ 行高 48（宽高比约 3.08）。
+    // 旧做法让每列把卡片高度吃满，于是只有 3 行的列被拉到 191px 高、205px 宽，
+    // 一条横条变成了一个方块。现在行高跟着列宽走，一旦超过设计比例就停手，
+    // 宁可卡片底部空着，也不再把方块拉出来。
+    const ROW_ASPECT = 3.05;                             // 列宽 / 行高
+    const maxRowH = Math.max(26, colAvail / ROW_ASPECT);
+    const clampRow = (r) => Math.min(maxRowH, Math.max(26, r));
     // 行内元素缩放：取「行高允许的倍数」和「列宽允许的倍数」中更小的那个。
     // 关键：文字宽度受列宽限制，列宽不变时盲目放大只会截断。
     // 46px 行高 = 1.0（原始设计尺寸），列宽 148px = 1.0。
@@ -2644,6 +2797,10 @@
   let WIKI = null;          // { events:[], maps:{} }
   let wikiLoading = null;
   let wikiOpenKey = null;   // 当前展示的事件英文名
+  let wikiAllMode = false;  // true = 正在看「全部事件」总览
+  // 详情页是从哪进来的：'row' = 从事件页的行点进来，'all' = 从「全部事件」总览点进来。
+  // 返回键要按来路回去：从事件页进来的就回事件页，从总览进来的就回总览。
+  let wikiFrom = 'row';
 
   function ensureWiki(){
     if (WIKI) return Promise.resolve(WIKI);
@@ -2660,18 +2817,133 @@
     return wikiLoading;
   }
 
+  // 同一个事件在两个数据源里有两套英文名和两套中文译名，必须能互相认出来：
+  //   国际服（metaforge）  Uncovered Caches   → 程序内置译名「暴露的藏匿点」
+  //   国服（腾讯接口）      Cache Them All     → 接口译名「暴露的奇袭者箱」
+  // 用户从首页看到的是一个名字、进百科看到的是另一个名字，就会以为「百科里没有」。
+  // 这里给每个事件列出它所有可能被叫到的名字，查找时全部参与比对。
+  const EV_ALIAS = {
+    'Cache Them All':      ['Uncovered Caches', '暴露的藏匿点', '暴露的奇袭者箱', '被发现的储物箱'],
+    'Uncovered Caches':    ['Cache Them All', '暴露的奇袭者箱', '暴露的藏匿点'],
+    'Frigate':             ['ARC Frigate', 'ARC护卫舰', 'ARC 护卫舰'],
+    'ARC Frigate':         ['Frigate', 'ARC 护卫舰', 'ARC护卫舰'],
+    'Spearmint':           ['Matriarch', '族母', '“族母”', '母体'],
+    'Matriarch':           ['Spearmint', '“族母”', '族母'],
+    'Extractor':           ['Close Scrutiny', '严密排查', '仔细搜查'],
+    'Close Scrutiny':      ['Extractor', '仔细搜查', '严密排查'],
+    'Huskus Pocus':        ['Husk Graveyard', '机械坟场', '机壳墓地'],
+    'Husk Graveyard':      ['Huskus Pocus', '机壳墓地', '机械坟场'],
+    'Tower Defence':       ['Launch Tower Loot', '发射塔上的战利品'],
+    'Launch Tower Loot':   ['Tower Defence', '发射塔上的战利品'],
+    'Wind Storm':          ['Hurricane', '飓风'],
+    'Hurricane':           ['Wind Storm', '飓风'],
+    'Landing Probes':      ['Scattered Probes', '四处窥探的探测器'],
+    'Scattered Probes':    ['Landing Probes', '四处窥探的探测器'],
+    'Beachcombing':        ['Beach Scavenging', '海滩拾荒', '海滩拾荒点'],
+    'Beach Scavenging':    ['Beachcombing', '海滩拾荒点', '海滩拾荒'],
+    'Redirection':         ['Redirection', '改道', '诱导行动'],
+    'Cold Snap':           ['Cold Snap', '寒潮突袭', '寒潮'],
+    'Lush Blooms':         ['Lush Blooms', '繁花', '繁茂花丛'],
+    'Harvest Season':      ['Harvest Season', '收获季节'],
+    'Data Retrieval':      ['Data Retrieval', '数据猎取'],
+    'Secured Grounds':     ['Secured Grounds', '安保协议'],
+    'Electromagnetic Storm':['Electromagnetic Storm', '电磁风暴'],
+    'Hidden Bunker':       ['Hidden Bunker', '隐藏地堡'],
+    'Locked Gate':         ['Locked Gate', '上锁的大门'],
+    'Night Raid':          ['Night Raid', '夜间奇袭'],
+    'Bird City':           ['Bird City', '鸟城'],
+    'Harvester':           ['Harvester', '收割者']
+  };
+
+  // 两个数据源各有各的正式叫法，界面上「哪边来的就用哪边的名字」，不互相顶替。
+  //   国服（腾讯接口）  Cache Them All  → 暴露的奇袭者箱
+  //   国际服（metaforge）Uncovered Caches → 暴露的藏匿点
+  // wiki.json 是以国服数据为底建的，所以这里补齐国际服那套英文名 + 简中名。
+  const EV_NAME_SRC = {
+    'Beachcombing':           { en: 'Beach Scavenging',   zh: '海滩拾荒点' },
+    'Bird City':              { en: 'Bird City',          zh: '鸟城' },
+    'Cache Them All':         { en: 'Uncovered Caches',   zh: '暴露的藏匿点' },
+    'Cold Snap':              { en: 'Cold Snap',          zh: '寒潮' },
+    'Electromagnetic Storm':  { en: 'Electromagnetic Storm', zh: '电磁风暴' },
+    'Extractor':              { en: 'Close Scrutiny',     zh: '仔细搜查' },
+    'Frigate':                { en: 'ARC Frigate',        zh: 'ARC护卫舰' },
+    'Harvester':              { en: 'Harvester',          zh: '收割者' },
+    'Hidden Bunker':          { en: 'Hidden Bunker',      zh: '隐藏地堡' },
+    'Huskus Pocus':           { en: 'Husk Graveyard',     zh: '机壳墓地' },
+    'Landing Probes':         { en: 'Scattered Probes',   zh: '四处窥探的探测器' },
+    'Locked Gate':            { en: 'Locked Gate',        zh: '上锁的大门' },
+    'Lush Blooms':            { en: 'Lush Blooms',        zh: '繁茂花丛' },
+    'Night Raid':             { en: 'Night Raid',         zh: '夜间奇袭' },
+    'Redirection':            { en: 'Redirection',        zh: '诱导行动' },
+    'Spearmint':              { en: 'Matriarch',          zh: '族母' },
+    'Tower Defence':          { en: 'Launch Tower Loot',  zh: '发射塔上的战利品' },
+    'Wind Storm':             { en: 'Hurricane',          zh: '飓风' }
+  };
+
+  // 按来源给出「主名 / 副名 / 另一侧叫法」。
+  //   src='cn'     → 国服名为主，国际服名挂小字
+  //   src='global' → 国际服名为主，国服名挂小字
+  //   src=null     → 百科总览没有具体来源，按国服口径（wiki 的底子）显示
+  // 两边名字本来就一样时（鸟城、收割者、电磁风暴…）不重复挂小字，否则会出现「国服 · 鸟城」这种废话。
+  // 精确比对（只去首尾空白）。不能用「去掉空格引号再比」那套宽松规则：
+  // 「ARC护卫舰」和「ARC 护卫舰」是两个服的正式写法，「族母」和「“族母”」也是，
+  // 宽松比对会把它们判成同一个名字，小字就挂不出来了。
+  function sameName(a, b){
+    return String(a || '').trim() === String(b || '').trim();
+  }
+  function srcNames(ev, src){
+    const key = String(ev.nameEn || '').trim();
+    const intl = EV_NAME_SRC[key] || null;
+    const cnZh = String(ev.name || '');
+    const cnEn = key;
+    const iZh = intl ? intl.zh : cnZh;
+    const iEn = intl ? intl.en : cnEn;
+
+    if (src === 'global') {
+      if (!intl) return { main: cnZh, sub: cnEn, altLabel: '', alt: '' };
+      return { main: iZh, sub: iEn, altLabel: sameName(iZh, cnZh) ? '' : '国服', alt: sameName(iZh, cnZh) ? '' : cnZh };
+    }
+    if (src === 'cn') {
+      const diff = intl && !sameName(iZh, cnZh);
+      return { main: cnZh, sub: cnEn, altLabel: diff ? '国际服' : '', alt: diff ? iZh : '' };
+    }
+    // 总览：主名走国服，副名优先挂另一侧的官方名（没有或同名则只留英文名）
+    if (intl && !sameName(iZh, cnZh)) return { main: cnZh, sub: cnEn, altLabel: '国际服', alt: iZh };
+    return { main: cnZh, sub: cnEn, altLabel: '', alt: '' };
+  }
+
   function findWikiEvent(key){
     if (!WIKI || !WIKI.events) return null;
-    const k = String(key || '').trim().toLowerCase();
-    return WIKI.events.find(e =>
+    const raw = String(key || '').trim();
+    const k = raw.toLowerCase();
+    if (!k) return null;
+
+    // 第一轮：正式名精确命中
+    let hit = WIKI.events.find(e =>
       String(e.nameEn || '').trim().toLowerCase() === k ||
-      String(e.name || '').trim() === String(key || '').trim()
-    ) || null;
+      String(e.name || '').trim() === raw
+    );
+    if (hit) return hit;
+
+    // 第二轮：别名命中（首页看到的名字 → 百科条目；反之亦然）
+    const aliasHit = WIKI.events.find(e => {
+      const names = [e.nameEn, e.name, ...(EV_ALIAS[String(e.nameEn || '').trim()] || [])];
+      return names.some(n => String(n || '').trim().toLowerCase() === k);
+    });
+    if (aliasHit) return aliasHit;
+
+    // 第三轮：双向包含，兜住「ARC 护卫舰 / ARC护卫舰」这类只差空格的写法
+    return WIKI.events.find(e => {
+      const n = String(e.name || '').trim();
+      return n && (n === raw || n.replace(/\s+/g, '') === raw.replace(/\s+/g, ''));
+    }) || null;
   }
 
   const WK_TX = {
-    zh: { title: '事件百科', hl: '事件特点', where: '出现地点', diff: '难度', unknown: '暂无这一条的资料', close: '关闭' },
-    en: { title: 'Event Info', hl: 'Highlights', where: 'Maps', diff: 'Difficulty', unknown: 'No entry for this event', close: 'Close' }
+    zh: { title: '事件百科', hl: '事件特点', where: '出现地点', diff: '难度', unknown: '暂无这一条的资料', close: '关闭',
+          allTitle: '全部事件', allHint: '点任意一个看详情 · 黄点＝此刻正在轮换', allUnit: ' 个', back: '返回总览', allEntry: '百科' },
+    en: { title: 'Event Info', hl: 'Highlights', where: 'Maps', diff: 'Difficulty', unknown: 'No entry for this event', close: 'Close',
+          allTitle: 'All Events', allHint: 'Tap any card for details · dot = in rotation now', allUnit: '', back: 'All events', allEntry: 'Events' }
   };
   function wtx(){ return WK_TX[lang === 'en' ? 'en' : 'zh']; }
 
@@ -2706,20 +2978,120 @@
     if (avail <= 0 || !need) return;
 
     if (need > avail) {
-      const k = Math.max(0.5, avail / need);
+      // 下限放到 0.34：620×380 这种极限小窗也要一屏放下（约需 0.64），
+      // 0.5 的旧下限会把底部裁掉。再小就到「看不清」的程度，那时宁可缩也不再溢出。
+      const k = Math.max(0.34, avail / need);
       flow.style.width = (100 / k) + '%';
       flow.style.transform = 'scale(' + k + ')';
       if (wrap && wrap !== body) wrap.style.height = Math.ceil(need * k) + 'px';
     }
   }
 
-  async function openWiki(key){
+  // ---------- 百科总览：全部事件 ----------
+  // 首页的事件行只来自「此刻进行中 + 未来轮换」，不在轮换里的事件平时点不到，
+  // 看起来就像「百科缺了内容」。这里给一个总览，21 个事件一次铺满。
+  // 硬约束不变：一屏看全，超出一屏整体等比缩小（复用 fitWiki）。
+  async function openWikiAll(){
+    const el = $('wiki');
+    if (!el) return;
+    await ensureWiki();
+
+    const evs = (WIKI && Array.isArray(WIKI.events)) ? WIKI.events.slice() : [];
+    wikiOpenKey = null;
+    wikiAllMode = true;
+    wikiFrom = 'all';
+
+    const tx = wtx();
+    $('wkTitle').textContent = tx.allTitle;
+
+    // 「此刻正在进行」的事件集合：只有真的在这一时段内的才打黄点。
+    // 注意接口的 startTime/endTime 是 UTC 毫秒，和 Date.now() 同尺度，不用换算偏移。
+    const liveSet = new Set();
+    try {
+      const now = Date.now();
+      for (const e of (payload && payload.events) || []) {
+        const nm = String(e.nameEn || e.name || '').trim();
+        if (!nm) continue;
+        if (e.startTime && e.endTime && now >= e.startTime && now <= e.endTime) liveSet.add(nm);
+      }
+    } catch {}
+
+    // 排序：进行中优先，然后按难度降序，再按中文名
+    evs.sort((a, b) => {
+      const la = liveSet.has(String(a.nameEn || '').trim()) ? 0 : 1;
+      const lb = liveSet.has(String(b.nameEn || '').trim()) ? 0 : 1;
+      if (la !== lb) return la - lb;
+      const da = Number(a.difficulty) || 0, db = Number(b.difficulty) || 0;
+      if (da !== db) return db - da;
+      return String(a.name || '').localeCompare(String(b.name || ''), 'zh');
+    });
+
+    let h = '<div class="wk-wrap"><div class="wk-flow wk-all-flow">';
+    h += '<div class="wk-intro">'
+      + '<span class="wk-intro-n">' + evs.length + '<small>' + esc(tx.allUnit) + '</small></span>'
+      + '<span class="wk-intro-t">' + esc(tx.allHint) + '</span>'
+      + '</div>';
+    h += '<div class="wk-all">';
+    for (const ev of evs) {
+      const key = String(ev.nameEn || '');
+      const nm = srcNames(ev, null);
+      const nameShown = nm.main;
+      const nameSub = nm.sub;
+      const live = liveSet.has(key.trim());
+
+      // 缩略图：有官方大图用大图；只有图标就用图标居中，绝不放大伪造大图
+      let thumb;
+      if (ev.image) {
+        thumb = '<img src="' + esc(ev.image) + '" alt="" aria-hidden="true" draggable="false">';
+      } else if (ev.icon) {
+        thumb = '<span class="wk-card-ico"><img src="' + esc(ev.icon) + '" alt="" aria-hidden="true" draggable="false"></span>';
+      } else {
+        thumb = '';
+      }
+
+      const dv = Math.max(0, Math.min(5, Number(ev.difficulty) || 0));
+      let bars = '<span class="wk-card-diff">';
+      for (let i = 0; i < 5; i++) bars += '<i class="' + (i < dv ? 'on' : '') + '"></i>';
+      bars += '</span>';
+
+      h += '<button class="wk-card' + (live ? ' wk-live' : '') + '" type="button" data-wk="' + esc(key) + '">'
+        + '<span class="wk-card-img">' + thumb + bars + '</span>'
+        + '<span class="wk-card-txt">'
+        + '<span class="wk-card-name">' + esc(nameShown) + '</span>'
+        + (nameSub ? '<span class="wk-card-en">' + esc(nameSub) + '</span>' : '')
+        + (() => {
+            // 另一个数据源里的官方叫法，一行小字挂在卡片底部，
+            // 让用户照着首页上看到的名字来百科也能认出来是同一个事件。
+            return nm.alt
+              ? '<span class="wk-card-alias">' + esc(nm.altLabel + ' · ' + nm.alt) + '</span>'
+              : '';
+          })()
+        + '</span></button>';
+    }
+    h += '</div></div></div>';
+
+    const body = $('wkBody');
+    body.className = 'wk-body';
+    body.innerHTML = h;
+
+    body.scrollTop = 0;
+    el.classList.add('open');
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      el.classList.add('in');
+      fitWiki();
+    }));
+  }
+
+  async function openWiki(key, src){
     const el = $('wiki');
     if (!el) return;
     await ensureWiki();
 
     const ev = findWikiEvent(key);
     wikiOpenKey = key;
+    wikiAllMode = false;
+    // 从总览卡片点进来的（传 null）回总览；从事件页的行点进来的回事件页。
+    wikiFrom = (src === null || src === undefined) ? 'all' : 'row';
 
     const t = wtx();
     const body = $('wkBody');
@@ -2729,13 +3101,19 @@
       body.className = 'wk-body';
       body.innerHTML = '<div class="wk-desc">' + esc(t.unknown) + '</div>';
     } else {
-      const nameShown = lang === 'zh' ? ev.name : (ev.nameEn || ev.name);
-      const nameSub = lang === 'zh' ? (ev.nameEn || '') : ev.name;
+      // 名称按来源来：从国服事件行进来的用国服名，从国际服进来的用国际服名，
+      // 另一侧的官方叫法挂一行小字并标明是哪一服，不再只说「又名」。
+      const nm = srcNames(ev, src);
+      const nameShown = nm.main;
+      const nameSub = nm.sub;
+
+      const altZh = nm.alt ? [nm.altLabel + ' · ' + nm.alt] : [];
 
       // 头部：中英文名 + 难度（宽窗时单列在左，窄窗时在最上）
       let head = '<div class="wk-head">';
       head += '<div class="wk-name">' + esc(nameShown) + '</div>';
       if (nameSub) head += '<div class="wk-en">' + esc(nameSub) + '</div>';
+      if (altZh.length) head += '<div class="wk-alias">' + esc(altZh.join(' / ')) + '</div>';
       head += '<div class="wk-meta">' + diffBars(ev.difficulty)
         + '<span class="wk-diff-lab">' + esc(t.diff) + '</span></div>';
       head += '</div>';
@@ -2804,25 +3182,46 @@
     el.classList.remove('in');
     setTimeout(() => el.classList.remove('open'), 130);
   }
-
   // 事件行点击 → 打开百科
   document.addEventListener('click', async (e) => {
+    // 总览里的卡片 → 进该事件详情
+    const card = e.target && e.target.closest ? e.target.closest('.wk-card') : null;
+    if (card){
+      const key = card.getAttribute('data-wk') || '';
+      if (key) openWiki(key, null);
+      return;
+    }
     const row = e.target && e.target.closest ? e.target.closest('.ev.clickable') : null;
     if (!row) return;
     const key = row.getAttribute('data-ev') || '';
     if (!key) return;
-    openWiki(key);
+    openWiki(key, row.getAttribute('data-src') || null);
   });
   // 键盘可达
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && $('wiki')?.classList.contains('open')) { closeWiki(); return; }
+    if (e.key === 'Escape' && $('wiki')?.classList.contains('open')) {
+      // 详情页按 Esc 按来路退；总览里按 Esc 直接关闭
+      if (!wikiAllMode) { wikiGoBack(); return; }
+      closeWiki(); return;
+    }
     if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.classList?.contains('ev')) {
       const key = e.target.getAttribute('data-ev') || '';
-      if (key) { e.preventDefault(); openWiki(key); }
+      if (key) { e.preventDefault(); openWiki(key, e.target.getAttribute('data-src') || null); }
     }
   });
-  $('wkBack')?.addEventListener('click', closeWiki);
+  // 返回键 / Esc 的统一退法：
+  //   总览页       → 关闭百科，回事件页
+  //   详情(总览进) → 回总览
+  //   详情(事件进) → 关闭百科，回事件页
+  function wikiGoBack(){
+    if (wikiAllMode) { closeWiki(); return; }
+    if (wikiFrom === 'all') { openWikiAll(); return; }
+    closeWiki();
+  }
+  $('wkBack')?.addEventListener('click', wikiGoBack);
   $('wkClose')?.addEventListener('click', closeWiki);
+  // 顶栏「百科」入口
+  $('btnWiki')?.addEventListener('click', openWikiAll);
 
   // 窗口尺寸变化时重新贴合（拖大拖小都不出现滚动条）
   let wkResizeTimer = null;
@@ -2844,6 +3243,7 @@
   setTimeout(() => { ensureWiki(); }, 3000);
 
   window.__arcWiki = openWiki;      // 调试用
+  window.__arcWikiAll = openWikiAll;
   window.__arcWikiClose = closeWiki;
 
   // ---------- 首次启动引导 ----------

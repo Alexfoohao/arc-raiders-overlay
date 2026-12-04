@@ -1,7 +1,7 @@
 {
   "name": "arc-raiders-overlay",
   "productName": "ARC Raiders Overlay",
-  "version": "1.5.0",
+  "version": "1.5.1",
   "description": "ARC Raiders 地图与事件浮窗",
   "main": "src/main.js",
   "author": "Alexfoohao",
@@ -23,6 +23,10 @@
     },
     "files": [
       "src/**/*",
+      "!src/**/*.bak",
+      "!src/**/*.bak-*",
+      "!src/**/*.orig*",
+      "!src/**/.expr-*",
       "build/icon.ico",
       "node_modules/uiohook-napi/package.json",
       "node_modules/uiohook-napi/dist/**/*",
