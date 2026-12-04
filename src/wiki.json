@@ -1,0 +1,491 @@
+{
+  "builtAt": "2026-12-04T02:06:26Z",
+  "source": "arc-api.qq.com getMapEventList + wiki.arcraiderscommunity.com/Map_Conditions + arcraiders.com 官方公告",
+  "events": [
+    {
+      "name": "海滩拾荒",
+      "nameEn": "Beachcombing",
+      "desc": "潮水退去后，沙滩下埋着第一波幸存者没来得及带走的东西。带着码头主管探测器沿岸扫过去，铲开沙子就能起出被埋的杂物；只是最肥的猎场都在开阔地带，挖的时候周围谁都看得见。",
+      "highlights": [
+        "用码头主管探测器扫沙",
+        "沙下埋有战利品与地雷",
+        "开阔沙滩，容易被盯上"
+      ],
+      "difficulty": 2,
+      "iconUrl": "https://static.metaforge.app/arc-raiders/custom/beachcombing.webp",
+      "imageUrl": "",
+      "mapIds": [
+        "RivenTides"
+      ],
+      "icon": "img/ico-beachcombing.webp"
+    },
+    {
+      "name": "鸟城",
+      "nameEn": "Bird City",
+      "desc": "在掩埋废城周围发现了鸟群，它们聚集在烟囱附近，许多人认为这一现象背后有什么邪恶目的。",
+      "highlights": [
+        "饰品数量增加",
+        "鸟类数量增加",
+        "滑索数量增加"
+      ],
+      "difficulty": 3,
+      "iconUrl": "https://img-cdn.arc.qq.com/arc-wiki/assets/593e25d1720f3a8f8cef892ba011a0cd.webp",
+      "imageUrl": "https://img-cdn.arc.qq.com/arc-wiki/assets/ef3ac5bfa4afcad11365ac71cfbee008.webp",
+      "mapIds": [
+        "BuriedCity"
+      ],
+      "image": "img/ev-bird-city.webp",
+      "icon": "img/ico-bird-city.webp"
+    },
+    {
+      "name": "暴露的奇袭者箱",
+      "nameEn": "Cache Them All",
+      "desc": "风暴令许多旧时的奇袭者箱失去了隐蔽。但如果任由这些箱子长时间暴露在恶劣天气下，将会触发爆炸装置。赶快找到所有藏匿的箱子吧。",
+      "highlights": [
+        "爆炸储物箱",
+        "箱子暴露在风暴中",
+        "长时间暴晒会触发爆炸装置"
+      ],
+      "difficulty": 2,
+      "iconUrl": "https://img-cdn.arc.qq.com/arc-wiki/assets/3d60bbc10975d955c5bb5ac9629c03d1.webp",
+      "imageUrl": "https://img-cdn.arc.qq.com/arc-wiki/assets/bd7289747365675fb1fe832f3ebe356c.webp",
+      "mapIds": [
+        "Spaceport",
+        "TheBlueGate",
+        "BuriedCity"
+      ],
+      "image": "img/ev-cache-them-all.webp",
+      "icon": "img/ico-cache-them-all.webp"
+    },
+    {
+      "name": "寒潮突袭",
+      "nameEn": "Cold Snap",
+      "desc": "气温骤降，屋外待久了会持续累积冻伤，视野也被风雪压得很低。回报是更好的战利品和成片的烛果，代价是你不能在外面久留。",
+      "highlights": [
+        "屋外累积冻伤",
+        "风雪压低视野",
+        "战利品提升，烛果成片"
+      ],
+      "difficulty": 3,
+      "iconUrl": "https://static.metaforge.app/arc-raiders/custom/coldsnap.webp",
+      "imageUrl": "",
+      "mapIds": [
+        "TheDam",
+        "BuriedCity",
+        "Spaceport",
+        "TheBlueGate"
+      ],
+      "icon": "img/ico-cold-snap.webp"
+    },
+    {
+      "name": "数据猎取",
+      "nameEn": "Data Retrieval",
+      "desc": "斯佩兰扎急需讯号数据来恢复通讯，能从失联区带回这些数据的人定会获得名望与财富。不过，打这主意的人可不少。",
+      "highlights": [
+        "可搜集的数据盘",
+        "奇袭者交战不影响后续匹配",
+        "无可用的奇袭者暗门"
+      ],
+      "difficulty": 5,
+      "iconUrl": "https://img-cdn.arc.qq.com/arc-wiki/assets/3f32a4fab3ce09977a7591853f681cce.webp",
+      "imageUrl": "https://img-cdn.arc.qq.com/arc-wiki/assets/822570eb909fdae936770481a82d6b81.webp",
+      "mapIds": [
+        "BuriedCity",
+        "TheDam",
+        "Spaceport",
+        "TheBlueGate",
+        "MountainCompound"
+      ],
+      "image": "img/ev-data-retrieval.webp",
+      "icon": "img/ico-data-retrieval.webp"
+    },
+    {
+      "name": "电磁风暴",
+      "nameEn": "Electromagnetic Storm",
+      "desc": "雷电不断轰击地面，烧毁电子装置、干扰ARC机器，还会电击毫无防备的奇袭者。",
+      "highlights": [
+        "可用的撤离点更少",
+        "无可用的奇袭者暗门",
+        "战利品价值更高",
+        "雷击"
+      ],
+      "difficulty": 4,
+      "iconUrl": "https://img-cdn.arc.qq.com/arc-wiki/assets/d3d88c8a717259d2315f3db1dbf343f8.webp",
+      "imageUrl": "https://img-cdn.arc.qq.com/arc-wiki/assets/82dba40b9682133dbf307dc556b1cd9b.webp",
+      "mapIds": [
+        "TheBlueGate",
+        "TheDam",
+        "Spaceport"
+      ],
+      "image": "img/ev-electromagnetic-storm.webp",
+      "icon": "img/ico-electromagnetic-storm.webp"
+    },
+    {
+      "name": "严密排查",
+      "nameEn": "Extractor",
+      "desc": "成群的“勘测师”和“汽化者”正在扫描搜寻贵重物资。如果你准备好迎战，它们的发现必定会让你不虚此行。",
+      "highlights": [
+        "无可用的上锁的门",
+        "整体战利品价值降低",
+        "ARC战利品数量增加"
+      ],
+      "difficulty": 5,
+      "iconUrl": "https://img-cdn.arc.qq.com/arc-wiki/assets/dd21eca8b9d2fd137ee71d4379d8f1bd.webp",
+      "imageUrl": "https://img-cdn.arc.qq.com/arc-wiki/assets/cf8eaf39e14aaa8b2da90f26afd9b912.webp",
+      "mapIds": [
+        "TheBlueGate",
+        "TheDam"
+      ],
+      "image": "img/ev-extractor.webp",
+      "icon": "img/ico-extractor.webp"
+    },
+    {
+      "name": "ARC 护卫舰",
+      "nameEn": "Frigate",
+      "desc": "一艘巨大的空中 ARC 母舰压在头顶，可以登舰一路打上去，从上到下都是敌人。顶层由“九头蛇”把守，是整场最难的一段。",
+      "highlights": [
+        "可登舰作战的空中母舰",
+        "多层结构，逐层推进",
+        "顶层由九头蛇把守"
+      ],
+      "difficulty": 5,
+      "iconUrl": "https://static.metaforge.app/arc-raiders/custom/arcfrigate.webp",
+      "imageUrl": "",
+      "mapIds": [
+        "FrozenTrail",
+        "TheDam",
+        "Spaceport",
+        "TheBlueGate",
+        "BuriedCity"
+      ],
+      "icon": "img/ico-frigate.webp"
+    },
+    {
+      "name": "收获季节",
+      "nameEn": "Harvest Season",
+      "desc": "各类重要植物和水果在近段时间的绝佳天气滋润下生长得十分茂盛。趁它们还没被采光，赶紧出去收集食物吧。",
+      "highlights": [
+        "自然战利品更多",
+        "植物水果处于最佳生长期",
+        "趁被采光前尽快收集"
+      ],
+      "difficulty": 2,
+      "iconUrl": "https://img-cdn.arc.qq.com/arc-wiki/assets/8f4c7a35d53b8ea382e0fbdea59d173d.webp",
+      "imageUrl": "https://img-cdn.arc.qq.com/arc-wiki/assets/a0019ceee72997aa4bd754527595d18c.webp",
+      "mapIds": [
+        "TheDam",
+        "BuriedCity"
+      ],
+      "image": "img/ev-harvest-season.webp",
+      "icon": "img/ico-harvest-season.webp"
+    },
+    {
+      "name": "收割者",
+      "nameEn": "Harvester",
+      "desc": "一台神秘的收割者出现在了这片区域，并且有令人畏惧的“女王”重重拱卫。它肚子里究竟藏着什么好东西？",
+      "highlights": [
+        "收割者出现在该区域",
+        "由“女王”重重拱卫",
+        "击破后可取得其腹中物资"
+      ],
+      "difficulty": 3,
+      "iconUrl": "https://img-cdn.arc.qq.com/arc-wiki/assets/1ec2bf0a0c75dedf8f677dbc9fd8ff1a.webp",
+      "imageUrl": "https://img-cdn.arc.qq.com/arc-wiki/assets/3c6def83faf5a2114b1b6084ecaed23a.webp",
+      "mapIds": [
+        "TheDam",
+        "TheBlueGate"
+      ],
+      "image": "img/ev-harvester.webp",
+      "icon": "img/ico-harvester.webp"
+    },
+    {
+      "name": "隐藏地堡",
+      "nameEn": "Hidden Bunker",
+      "desc": "有人骇入了外围地堡的安全系统。找到4个开门按钮，成为第一个夺得宝藏的人。",
+      "highlights": [
+        "可用的撤离点更少",
+        "无可用的奇袭者暗门",
+        "启动屋顶天线",
+        "从地堡中回收数据"
+      ],
+      "difficulty": 5,
+      "iconUrl": "https://img-cdn.arc.qq.com/arc-wiki/assets/19ad771fbbf8709322a2a2abf072e9a9.webp",
+      "imageUrl": "https://img-cdn.arc.qq.com/arc-wiki/assets/c1800af724ebec7df6a968db6d065771.webp",
+      "mapIds": [
+        "Spaceport"
+      ],
+      "image": "img/ev-hidden-bunker.webp",
+      "icon": "img/ico-hidden-bunker.webp"
+    },
+    {
+      "name": "机械坟场",
+      "nameEn": "Huskus Pocus",
+      "desc": "出于某种原因，大量ARC机器莫名其妙地自行停机了。它们的残骸散落在上层各处，这可是个难得一见的好机会，正适合收集原本得来不易的情报和零件。",
+      "highlights": [
+        "带电的“第一波”残骸",
+        "大量 ARC 机器自行停机",
+        "残骸散落在上层各处"
+      ],
+      "difficulty": 3,
+      "iconUrl": "https://img-cdn.arc.qq.com/arc-wiki/assets/bb52e6d8db7d38e5a6cb6e86e50f4c2c.webp",
+      "imageUrl": "https://img-cdn.arc.qq.com/arc-wiki/assets/1af10e0aa7b18b5aaef57cfb423c9f17.webp",
+      "mapIds": [
+        "TheBlueGate",
+        "Spaceport"
+      ],
+      "image": "img/ev-huskus-pocus.webp",
+      "icon": "img/ico-huskus-pocus.webp"
+    },
+    {
+      "name": "四处窥探的探测器",
+      "nameEn": "Landing Probes",
+      "desc": "ARC似乎正在扩大探测规模，它们将众多防护严密的探测器送到了地下。",
+      "highlights": [
+        "探测器更多",
+        "ARC 正在扩大探测规模",
+        "探测器被送到地下且防护严密"
+      ],
+      "difficulty": 3,
+      "iconUrl": "https://img-cdn.arc.qq.com/arc-wiki/assets/352959f8d7a32bc43034e12151dc03cc.webp",
+      "imageUrl": "https://img-cdn.arc.qq.com/arc-wiki/assets/ffa0c1f5d01cd3d924e6b666d893febd.webp",
+      "mapIds": [
+        "TheDam",
+        "BuriedCity"
+      ],
+      "image": "img/ev-landing-probes.webp",
+      "icon": "img/ico-landing-probes.webp"
+    },
+    {
+      "name": "上锁的大门",
+      "nameEn": "Locked Gate",
+      "desc": "一个秘密组织启动了蓝门的紧急关停协议，需要获取4张钥匙卡才能解除封锁，揭开他们试图隐藏的秘密。",
+      "highlights": [
+        "可用的撤离点更少",
+        "无可用的奇袭者暗门",
+        "收集安全码"
+      ],
+      "difficulty": 4,
+      "iconUrl": "https://img-cdn.arc.qq.com/arc-wiki/assets/a12ebf339330ae20923ed84ee48caeac.webp",
+      "imageUrl": "https://img-cdn.arc.qq.com/arc-wiki/assets/d4004caa1cf87f34141efeab7c0677a7.webp",
+      "mapIds": [
+        "TheBlueGate"
+      ],
+      "image": "img/ev-locked-gate.webp",
+      "icon": "img/ico-locked-gate.webp"
+    },
+    {
+      "name": "繁花",
+      "nameEn": "Lush Blooms",
+      "desc": "锈带的自然点位忽然疯长，柠檬、杏子、蘑菇、龙舌兰成片冒出来，一个采集点能出好几份。钱好赚，但闻着味来的人也不少。",
+      "highlights": [
+        "自然资源大量生成",
+        "单点可采多份",
+        "采集点人多"
+      ],
+      "difficulty": 1,
+      "iconUrl": "https://static.metaforge.app/arc-raiders/custom/lush.webp",
+      "imageUrl": "",
+      "mapIds": [
+        "TheDam",
+        "Spaceport",
+        "BuriedCity",
+        "RivenTides"
+      ],
+      "icon": "img/ico-lush-blooms.webp"
+    },
+    {
+      "name": "夜间奇袭",
+      "nameEn": "Night Raid",
+      "desc": "奇袭者们最近在上锁的门后发现了特别丰厚的战利品，钥匙也变得更加常见了。而奇袭者活动频率增加也吸引了比平常更多的ARC。",
+      "highlights": [
+        "可用的撤离点更少",
+        "无可用的奇袭者暗门",
+        "战利品价值更高"
+      ],
+      "difficulty": 4,
+      "iconUrl": "https://img-cdn.arc.qq.com/arc-wiki/assets/78127f649364626aaeb4e5f188c73813.webp",
+      "imageUrl": "https://img-cdn.arc.qq.com/arc-wiki/assets/bb9685cbfb9a5f8c707ab7731b2d7ce4.webp",
+      "mapIds": [
+        "BuriedCity",
+        "MountainCompound",
+        "Spaceport",
+        "TheDam"
+      ],
+      "image": "img/ev-night-raid.webp",
+      "icon": "img/ico-night-raid.webp"
+    },
+    {
+      "name": "改道",
+      "nameEn": "Redirection",
+      "desc": "一台发射器把收割者的载荷引向使用它的人，而不是收集器。好处是东西直接送到手边，代价是 ARC 和对手小队都会顺着信号找过来。",
+      "highlights": [
+        "发射器把收割者载荷引向自己",
+        "省掉跑收集器的路",
+        "引来 ARC 与对手小队"
+      ],
+      "difficulty": 4,
+      "iconUrl": "https://static.metaforge.app/arc-raiders/custom/redirection.webp",
+      "imageUrl": "",
+      "mapIds": [
+        "FrozenTrail"
+      ],
+      "icon": "img/ico-redirection.webp"
+    },
+    {
+      "name": "安保协议",
+      "nameEn": "Secured Grounds",
+      "desc": "在奇袭者们的努力下，该区域通信中继已临时恢复。已建立避免奇袭者互相伤害的安保协议，但仍要小心那些断开通信连接的人带来的威胁。",
+      "highlights": [
+        "开启友方识别保护",
+        "区域通信中继已临时恢复",
+        "断开通信连接的人仍有威胁"
+      ],
+      "difficulty": 1,
+      "iconUrl": "https://img-cdn.arc.qq.com/arc-wiki/assets/637c4c8778938b74900de7dfc24baceb.webp",
+      "imageUrl": "https://img-cdn.arc.qq.com/arc-wiki/assets/c721101ebf0cecb6cfd72a0f99395853.webp",
+      "mapIds": [
+        "BuriedCity",
+        "TheDam",
+        "Spaceport",
+        "TheBlueGate"
+      ],
+      "image": "img/ev-secured-grounds.webp",
+      "icon": "img/ico-secured-grounds.webp"
+    },
+    {
+      "name": "“族母”",
+      "nameEn": "Spearmint",
+      "desc": "有人看见附近出现了一个“族母”。她的“子嗣”似乎不惜一切代价要保护她免受伤害。",
+      "highlights": [
+        "“族母”出现在附近",
+        "“子嗣”不惜代价保护她",
+        "击破守卫才能接近"
+      ],
+      "difficulty": 4,
+      "iconUrl": "https://img-cdn.arc.qq.com/arc-wiki/assets/44649e84c98dbabe41614c0013d06c52.webp",
+      "imageUrl": "https://img-cdn.arc.qq.com/arc-wiki/assets/b562481d00c79f26329411ab0a81dc87.webp",
+      "mapIds": [
+        "Spaceport"
+      ],
+      "image": "img/ev-spearmint.webp",
+      "icon": "img/ico-spearmint.webp"
+    },
+    {
+      "name": "发射塔上的战利品",
+      "nameEn": "Tower Defence",
+      "desc": "有人封锁了发射塔，并把辛苦得来的战利品藏在了塔顶。有迹象表明ARC加强了防御，以应对更加频繁的活动。",
+      "highlights": [
+        "战利品藏在发射塔顶",
+        "发射塔已被封锁",
+        "ARC 加强了防御"
+      ],
+      "difficulty": 4,
+      "iconUrl": "https://img-cdn.arc.qq.com/arc-wiki/assets/6d091696c4cdf0f8f2c6860483471475.webp",
+      "imageUrl": "https://img-cdn.arc.qq.com/arc-wiki/assets/ab63fb8a74ee18cf018f2c223ad01d69.webp",
+      "mapIds": [
+        "Spaceport"
+      ],
+      "image": "img/ev-tower-defence.webp",
+      "icon": "img/ico-tower-defence.webp"
+    },
+    {
+      "name": "飓风",
+      "nameEn": "Wind Storm",
+      "desc": "强风正席卷地表，影响该区域的大部分范围。能见度和听觉可能下降，请保持警惕。",
+      "highlights": [
+        "战利品价值更高",
+        "碎片影响护盾效果",
+        "更高威胁度ARC"
+      ],
+      "difficulty": 5,
+      "iconUrl": "https://img-cdn.arc.qq.com/arc-wiki/assets/bb85c13456f9fda5b570d46d7e9e2dd2.webp",
+      "imageUrl": "https://img-cdn.arc.qq.com/arc-wiki/assets/4b3399872546f7169a7c6c2fe3a5fd5e.webp",
+      "mapIds": [
+        "TheDam",
+        "Spaceport",
+        "BuriedCity"
+      ],
+      "image": "img/ev-wind-storm.webp",
+      "icon": "img/ico-wind-storm.webp"
+    }
+  ],
+  "maps": {
+    "BuriedCity": {
+      "name": "掩埋废城",
+      "desc": "在这片干旱的沙丘中，你会看到一处与离巢时代冷峻的钢铁尖塔截然不同的旧世界遗迹。走过这些狭小的街道和空旷的广场，你会意识到，这里也曾有人生活过。",
+      "imageUrl": "https://img-cdn.arc.qq.com/arc-wiki/assets/9c62ecdb533bebd652b3b1a97de845dd.webp",
+      "difficulty": 3,
+      "image": "img/map-buriedcity.webp"
+    },
+    "TheBlueGate": {
+      "name": "蓝门",
+      "desc": "蓝门曾经是反抗者的通道和他们坚定意志的象征，而如今则只是一道令人望而却步的入口，通向远方那危机四伏的山区。四周的山谷也满是新旧不一的破坏痕迹。",
+      "imageUrl": "https://img-cdn.arc.qq.com/arc-wiki/assets/9fccb8b81752f345ab51c63bca7a8461.webp",
+      "difficulty": 4,
+      "image": "img/map-thebluegate.webp"
+    },
+    "FrozenTrail": {
+      "name": "霜痕小径",
+      "desc": "这是“冰封小径”的占位描述文本。",
+      "imageUrl": "https://img-cdn.arc.qq.com/arc-wiki/assets/2f2f9a6edb8b4586ce25851f6fd0f4d7.webp",
+      "difficulty": 4,
+      "image": "img/map-frozentrail.webp"
+    },
+    "UnknownDestination": {
+      "name": "裂潮镇",
+      "desc": "通往此地的路仍泡在洪水里，但水位正在回落。没人知道退潮之后等着你的是什么，不过在托雷多的大街小巷，早已充斥着各种传言和猜测。",
+      "imageUrl": "https://img-cdn.arc.qq.com/arc-wiki/assets/6d995f8a465267c9c78d61ba664dfdbf.webp",
+      "difficulty": 0,
+      "image": "img/map-unknowndestination.webp"
+    },
+    "MountainCompound": {
+      "name": "星辰山",
+      "desc": "星辰山位于冰雪覆盖的高峰之间，是一座偏僻的研究设施，据说也是保存人类文明的最后堡垒。",
+      "imageUrl": "https://img-cdn.arc.qq.com/arc-wiki/assets/07fe9284bd77bd0ef34758dec8858da6.webp",
+      "difficulty": 4,
+      "image": "img/map-mountaincompound.webp"
+    },
+    "PracticeRange": {
+      "name": "靶场",
+      "desc": "这座练习靶场位于一个隐蔽的山谷中，回荡的枪声似乎扰乱了ARC的方向感，形成了一片难得的开放安全地带。",
+      "imageUrl": "https://img-cdn.arc.qq.com/arc-wiki/assets/eb93db20e089fb832c0b51b6aea9cc24.webp",
+      "difficulty": 0,
+      "image": "img/map-practicerange.webp"
+    },
+    "RivenTides": {
+      "name": "裂潮镇",
+      "desc": "这座被两度废弃的海岸天堂、宏伟的港湾度假村，承载着宏图壮志与无奈撤退的过往。纵使此地历经动荡，大海依旧如故。",
+      "imageUrl": "https://img-cdn.arc.qq.com/arc-wiki/assets/6d995f8a465267c9c78d61ba664dfdbf.webp",
+      "difficulty": 5,
+      "image": "img/map-riventides.webp"
+    },
+    "Spaceport": {
+      "name": "太空港",
+      "desc": "阿切拉太空港是人类昔日雄心壮志的宏伟见证。正是在这里，离巢航天飞机承载着希望与绝望，轰鸣着冲向太空，抛下了困顿的地球。",
+      "imageUrl": "https://img-cdn.arc.qq.com/arc-wiki/assets/90bdd0a3dbe9724d7ee1131f3c1c9699.webp",
+      "difficulty": 3,
+      "image": "img/map-spaceport.webp"
+    },
+    "TheDam": {
+      "name": "大坝战场",
+      "desc": "阿尔坎塔拉发电厂，或称“大坝”，在这片被毒气和水淹困扰的土地上静默伫立，滋养着顽强生长的植物和动物。这座纪念碑是发电厂往昔记忆的回响。",
+      "imageUrl": "https://img-cdn.arc.qq.com/arc-wiki/assets/41e85b6e17af4da6461cd67551ee39b6.webp",
+      "difficulty": 2,
+      "image": "img/map-thedam.webp"
+    },
+    "NewDeathmatch": {
+      "name": "Deathmatch (Duels)",
+      "desc": "Welcome to Speranza's premier high-stakes playground. This is an internal level designed to test weapons and playstyles without distractions.",
+      "imageUrl": "https://img-cdn.arc.qq.com/arc-wiki/assets/dacebd92ad423977354e8dbfbdd854d0.webp",
+      "difficulty": 0,
+      "image": "img/map-newdeathmatch.webp"
+    },
+    "Deathmatch": {
+      "name": "Death Match",
+      "desc": "Dev Mode for Death Match",
+      "imageUrl": "https://img-cdn.arc.qq.com/arc-wiki/assets/483bca2d09c9d951197d6bee6e0a0fb3.webp",
+      "difficulty": 0,
+      "image": "img/map-deathmatch.webp"
+    }
+  }
+}

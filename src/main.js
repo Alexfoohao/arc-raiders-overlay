@@ -17,7 +17,6 @@ try {
 
 // ---------- 配置 ----------
 const DEFAULTS = {
-  hotkey: 'Alt+Q',
   region: 'asia',
   lang: 'auto',          // auto | zh | en
   calibMin: 0,
@@ -32,7 +31,10 @@ const DEFAULTS = {
   autoLaunch: false,     // 开机自启
   autoCheckUpdate: true, // 启动时静默检查更新
   hideOnBlur: true,      // 点窗口外收起
-  middleSpace: true,     // 空格 + 鼠标中键 唤起
+  wakeMode: 'mid',       // 唤起方式三选一：mid（空格+中键）| hot（默认 Alt+Q）| custom（自定义键）
+  hotkey: 'Alt+Q',       // hot 模式用的键
+  customHotkey: '',      // custom 模式用的键，空表示还没设
+  middleSpace: true,     // 兼容旧配置的遗留字段，读取时折算进 wakeMode
   onboarded: false       // 是否看过首次引导
 };
 
@@ -161,6 +163,18 @@ function loadConfig() {
     config.hotkey = HOTKEY_MIGRATE[config.hotkey];
     saveConfig();
   }
+
+  // 1.5.0 起「唤起方式」从布尔 middleSpace 升级成三态 wakeMode。
+  // 老配置没有 wakeMode，就按 middleSpace 折算：真→mid，假→hot。折算完把遗留字段删掉。
+  if (config.wakeMode !== 'mid' && config.wakeMode !== 'hot' && config.wakeMode !== 'custom') {
+    config.wakeMode = config.middleSpace === false ? 'hot' : 'mid';
+    saveConfig();
+  }
+  if ('middleSpace' in config) {
+    delete config.middleSpace;
+    saveConfig();
+  }
+  if (typeof config.customHotkey !== 'string') config.customHotkey = '';
 }
 
 function saveConfig() {
@@ -415,7 +429,8 @@ function createWindow() {
   win.on('resize', clampRatio);
   win.on('closed', () => { win = null; });
 
-  // 点窗口外的地方收起（设置页开着时不收）
+  // 点窗口外收起：主判断在全局鼠标钩子里（见 startMouseHook）。
+  // 这里保留 blur 作为补路——窗口被拖进焦点后 blur 也会到，两条路都通。
   win.on('blur', () => {
     if (!config.hideOnBlur) return;
     if (!win || win.isDestroyed()) return;
@@ -424,6 +439,7 @@ function createWindow() {
       if (!win || win.isDestroyed()) return;
       if (!win.isVisible()) return;
       if (win.__settingsOpen) return;
+      if (win.isFocused()) return;
       win.hide();
     }, 120);
   });
@@ -444,9 +460,48 @@ function toggleWindow() {
   }
 }
 
+// 当前模式下实际生效的键（custom 还没设时退回默认键）
+function activeAccel() {
+  if (config.wakeMode === 'custom') return config.customHotkey || config.hotkey;
+  return config.hotkey;
+}
+
+// 唤起方式的显示名（托盘菜单、设置页都用它）
+function wakeLabel() {
+  if (config.wakeMode === 'mid') return '空格+中键';
+  if (config.wakeMode === 'custom') return config.customHotkey || '未设置';
+  return config.hotkey;
+}
+
 function registerHotkey(accel) {
   globalShortcut.unregisterAll();
   return globalShortcut.register(accel, toggleWindow);
+}
+
+// 唤起方式三选一：mid 用「空格+中键」，hot 用默认键，custom 用自定义键。
+// 三种不能同时挂着，否则用户按哪个都能弹，等于没有选择。
+function applyWakeMode() {
+  if (config.wakeMode === 'mid') {
+    globalShortcut.unregisterAll();
+    broadcastState();
+    return true;
+  }
+  let accel = activeAccel();
+  let ok = accel ? registerHotkey(accel) : false;
+  if (!ok) {
+    // custom 没设或注册失败 → 先退回默认键，再走回退链
+    for (const f of ['Alt+Q', 'Control+Alt+Q', 'Alt+Z', 'F8']) {
+      if (registerHotkey(f)) {
+        if (config.wakeMode === 'custom') config.customHotkey = f;
+        else config.hotkey = f;
+        saveConfig();
+        ok = true;
+        break;
+      }
+    }
+  }
+  broadcastState();
+  return ok;
 }
 
 // ---------- 空格 + 鼠标中键 组合唤起 ----------
@@ -454,8 +509,33 @@ function registerHotkey(accel) {
 let spaceDown = false;
 let hookStarted = false;
 const hookSeen = { keydown: 0, keyup: 0, mousedown: 0, lastButton: null };
+
+// 判断点击是否落在浮窗内。
+// 实测（scaleFactor=1.5）：点屏幕逻辑坐标 (220,320) 时钩子报 (330,480)=220*1.5，
+// 钩子给的是物理像素，而 win.getBounds() 是 DIP 逻辑像素，两者不能直接比。
+// 更稳的做法是不用钩子坐标：mousedown 触发时 screen.getCursorScreenPoint()
+// 返回的就是逻辑像素，和 bounds 同一坐标系，直接比即可。
+const hookDebug = { last: null };
+function isPointInsideWindow(px, py) {
+  if (!win || win.isDestroyed()) return false;
+  try {
+    const { screen } = require('electron');
+    const b = win.getBounds();
+    const dp = screen.getCursorScreenPoint();
+    const inside = dp.x >= b.x && dp.x <= b.x + b.width &&
+                   dp.y >= b.y && dp.y <= b.y + b.height;
+    hookDebug.last = { px, py, bounds: b, cursor: dp, hit: inside };
+    return inside;
+  } catch (e) {
+    hookDebug.last = { px, py, err: String(e && e.message || e) };
+    // 判断不了时按窗外处理（用户点了别处就该收起）
+    return false;
+  }
+}
+
 function startMouseHook() {
-  if (hookStarted || !config.middleSpace) return;
+  // 钩子还负责「点窗外收起」，所以即使中键唤起关掉了也要起
+  if (hookStarted) return;
   try {
     const { uIOhook, UiohookKey } = require('uiohook-napi');
     const SPACE = UiohookKey.Space;
@@ -463,7 +543,16 @@ function startMouseHook() {
     uIOhook.on('keyup', (e) => { hookSeen.keyup++; if (e.keycode === SPACE) spaceDown = false; });
     uIOhook.on('mousedown', (e) => {
       hookSeen.mousedown++; hookSeen.lastButton = e.button;
-      if (e.button === 3 && spaceDown) toggleWindow();   // 3 = 中键
+      if (e.button === 3 && spaceDown && config.wakeMode === 'mid') { toggleWindow(); return; }   // 3 = 中键
+
+      // 点浮窗外面收起：窗口是 showInactive() 起的、不抢焦点，
+      // 所以拿不到 blur 事件，只能靠全局钩子自己判断点在哪。
+      // 左键(1)/右键(2)都算，点窗内不处理。
+      if (!config.hideOnBlur) return;
+      if (!win || win.isDestroyed() || !win.isVisible()) return;
+      if (win.__settingsOpen) return;
+      const inside = isPointInsideWindow(e.x, e.y);
+      if (inside === false) win.hide();
     });
     uIOhook.start();
     hookStarted = true;
@@ -479,7 +568,7 @@ function stopMouseHook() {
 }
 function restartMouseHook() {
   stopMouseHook();
-  if (config.middleSpace) startMouseHook();
+  startMouseHook();
 }
 
 // ---------- 开机自启 ----------
@@ -509,7 +598,7 @@ function createTray() {
 
     const rebuild = () => {
       tray.setContextMenu(Menu.buildFromTemplate([
-        { label: '显示 / 隐藏  ' + config.hotkey, click: toggleWindow },
+        { label: '显示 / 隐藏  ' + wakeLabel(), click: toggleWindow },
         { type: 'separator' },
         {
           label: '语言 / Language',
@@ -552,6 +641,7 @@ function broadcastData(src) {
 function publicState() {
   return {
     hotkey: config.hotkey,
+    wakeLabel: wakeLabel(),
     region: config.region,
     regions: ALL_REGIONS,
     source: config.source,
@@ -564,7 +654,9 @@ function publicState() {
     autoLaunch: config.autoLaunch,
     autoCheckUpdate: config.autoCheckUpdate,
     hideOnBlur: config.hideOnBlur,
-    middleSpace: config.middleSpace,
+    wakeMode: config.wakeMode,
+    customHotkey: config.customHotkey,
+    hotkeyLabel: activeAccel(),
     onboarded: config.onboarded,
     version: app.getVersion()
   };
@@ -619,6 +711,23 @@ ipcMain.handle('get-all', async (_e, payload) => {
   return payloadAll();
 });
 
+// ---------- 事件百科 ----------
+// 数据随包发布（src/wiki.json），断网可用、不依赖腾讯接口存活。
+// 图片是 src/img/*.webp，随 asar 打包，前端用相对路径直接引用。
+const WIKI_PATH = path.join(__dirname, 'wiki.json');
+
+function readWiki() {
+  try {
+    const raw = fs.readFileSync(WIKI_PATH, 'utf8');
+    const j = JSON.parse(raw);
+    return { ok: true, builtAt: j.builtAt || '', events: j.events || [], maps: j.maps || {} };
+  } catch (e) {
+    return { ok: false, err: String((e && e.message) || e), events: [], maps: {} };
+  }
+}
+
+ipcMain.handle('get-wiki', () => readWiki());
+
 ipcMain.handle('set-region', (_e, region) => {
   if (ALL_REGIONS[region]) { config.region = region; saveConfig(); broadcastState(); }
   return publicState();
@@ -643,14 +752,25 @@ ipcMain.handle('set-calib', (_e, v) => {
   return publicState();
 });
 
-ipcMain.handle('set-hotkey', (_e, accel) => {
+// 设热键：mode 决定写进哪一格（hot = 默认键那格，custom = 自定义那格）
+ipcMain.handle('set-hotkey', (_e, accel, mode) => {
   if (!accel) return { ok: false, state: publicState() };
-  const prev = config.hotkey;
+  const target = mode === 'custom' ? 'custom' : 'hot';
+  const prevMode = config.wakeMode;
+  const prevKey = target === 'custom' ? config.customHotkey : config.hotkey;
+
+  // 先按新模式注册，成功了才落盘：三选一，不能两套并存
   if (registerHotkey(accel)) {
-    config.hotkey = accel; saveConfig(); broadcastState();
+    if (target === 'custom') { config.customHotkey = accel; config.wakeMode = 'custom'; }
+    else { config.hotkey = accel; config.wakeMode = 'hot'; }
+    saveConfig(); restartMouseHook(); broadcastState();
     return { ok: true, state: publicState() };
   }
-  registerHotkey(prev);
+  // 失败：还原
+  config.wakeMode = prevMode;
+  if (target === 'custom') config.customHotkey = prevKey; else config.hotkey = prevKey;
+  applyWakeMode();
+  restartMouseHook();
   return { ok: false, state: publicState() };
 });
 
@@ -679,9 +799,13 @@ ipcMain.handle('set-hide-on-blur', (_e, v) => {
   return publicState();
 });
 
-// 空格 + 鼠标中键
-ipcMain.handle('set-middle-space', (_e, v) => {
-  config.middleSpace = !!v; saveConfig();
+// 唤起方式：mid（空格+中键）/ hot（默认键）/ custom（自定义键）三选一
+ipcMain.handle('set-wake-mode', (_e, mode) => {
+  if (mode !== 'mid' && mode !== 'hot' && mode !== 'custom') return publicState();
+  // 切到 custom 但还没设过键 → 先把当前默认键拷过去当起点
+  if (mode === 'custom' && !config.customHotkey) config.customHotkey = config.hotkey;
+  config.wakeMode = mode; saveConfig();
+  applyWakeMode();
   restartMouseHook();
   broadcastState();
   return publicState();
@@ -706,6 +830,7 @@ ipcMain.handle('__debug-set-size', (_e, w, h) => {
 // 调试用：读鼠标钩子计数与窗口可见态
 ipcMain.handle('__debug-hook', () => ({
   spaceDown, hookStarted, seen: { ...hookSeen },
+  point: hookDebug.last,
   visible: !!(win && !win.isDestroyed() && win.isVisible()),
   focused: !!(win && !win.isDestroyed() && win.isFocused()),
   settingsOpen: !!(win && !win.isDestroyed() && win.__settingsOpen),
@@ -714,6 +839,37 @@ ipcMain.handle('__debug-hook', () => ({
 
 // 调试用：模拟一次「空格+中键」唤起
 ipcMain.handle('__debug-toggle', () => { toggleWindow(); return true; });
+
+// 调试用：主进程截图。透明窗口走 CDP 的 Page.captureScreenshot 只能拿到空白图，
+// 必须用 webContents.capturePage()，它取的是 Chromium 合成后的真实帧。
+ipcMain.handle('__debug-shot', async (_e, outPath) => {
+  if (!win || win.isDestroyed()) return { ok: false, err: 'no window' };
+  try {
+    const img = await win.webContents.capturePage();
+    const buf = img.toPNG();
+    if (!buf || !buf.length) return { ok: false, err: 'empty' };
+    fs.writeFileSync(outPath, buf);
+    const sz = img.getSize();
+    return { ok: true, bytes: buf.length, w: sz.width, h: sz.height, path: outPath };
+  } catch (err) {
+    return { ok: false, err: String((err && err.message) || err) };
+  }
+});
+
+// 调试用：把页面生成的 base64 图片写到 src/img，用于合成事件大图
+ipcMain.handle('__debug-save-b64', async (_e, name, b64) => {
+  try {
+    const buf = Buffer.from(String(b64 || ''), 'base64');
+    if (!buf.length) return { ok: false, err: 'empty' };
+    const dir = path.join(__dirname, 'img');
+    fs.mkdirSync(dir, { recursive: true });
+    const dest = path.join(dir, path.basename(String(name || 'x.png')));
+    fs.writeFileSync(dest, buf);
+    return { ok: true, bytes: buf.length, path: dest };
+  } catch (err) {
+    return { ok: false, err: String((err && err.message) || err) };
+  }
+});
 
 // ---------- 更新源 ----------
 // 主源：自有服务器（mymota.pro）。备份：GitHub Releases。
@@ -1091,14 +1247,11 @@ if (!app.requestSingleInstanceLock()) {
     createTray();
     (global.__boot || function(){})('tray created');
 
-    if (!registerHotkey(config.hotkey)) {
-      // 回退顺序：都避开 Alt+Shift（Windows 输入法切换组合）
-      for (const f of ['Alt+Q', 'Control+Alt+Q', 'Alt+Z', 'F8']) {
-        if (registerHotkey(f)) { config.hotkey = f; saveConfig(); break; }
-      }
-    }
+    // 唤起方式三选一（中键 / 默认键 / 自定义键）：非中键模式才注册全局快捷键，
+    // 避免多套键同时生效（用户 2026-12-04 要求三选一互斥）。
+    applyWakeMode();
 
-    // 空格 + 鼠标中键
+    // 全局鼠标钩子：中键唤起 + 点外面收起
     startMouseHook();
 
     // 把「开机自启」的真实状态同步回来（用户可能在系统里手动关过）

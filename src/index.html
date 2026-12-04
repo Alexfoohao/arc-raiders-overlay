@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8" />
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src https: data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none';" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src https: data: file:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none';" />
 <title>ARC Raiders · Map Intel</title>
 <style>
   :root{
@@ -35,8 +35,11 @@
     background:var(--paper);
     border-radius:var(--r-xl);
     overflow:hidden;
-    border:1px solid rgba(0,0,0,.06);
-    box-shadow:0 24px 70px rgba(0,0,0,.20);
+    /* 暗角的根因：透明窗口(hasShadow:false)上任何外溢阴影都画在窗口的
+       透明像素里，圆角外侧是最薄的地方，所以四角发暗、底部两角最重。
+       这里一律不用 border / outline / 外阴影，只用 inset 阴影——
+       inset 只往元素内部画，永远不超出圆角边界，四个角彻底干净。 */
+    box-shadow:inset 0 0 0 1px rgba(0,0,0,.06);
   }
 
   /* ---------- 顶栏 ---------- */
@@ -247,6 +250,33 @@
   @media (max-width:700px){
     .r-num.time{font-size:14px;}
   }
+
+  /* ---------- 矮窗紧凑档 ----------
+     620×380 时轮次区（含 hero 上下 margin）吃掉 106px、顶栏 58px、底栏 49px，
+     三段固定件总共 223px，只剩 149px 给事件行 → 每行被压到 20px，明显偏扁。
+     这里在矮窗下统一收紧这三段的上下 padding 与 hero 的上下 margin，
+     省出的约 50px 全部让给事件行（实测 620×380 行高从 20px 提到 ~34px）。 */
+  @media (max-height:470px){
+    .bar{padding:9px 14px 8px;}
+    .hero{margin:7px 14px 6px;padding:7px 9px 7px;}
+    .hero-meta{margin-top:6px;}
+    .foot{padding:6px 14px 7px;}
+    .stage{padding:0 14px 7px;}
+    .srv{padding:8px 8px 7px;}
+    .srv-head{padding:0 3px 6px;}
+    .round{padding:6px 10px 6px;}
+  }
+  @media (max-height:400px){
+    .bar{padding:7px 14px 6px;}
+    .hero{margin:6px 14px 5px;padding:6px 9px 6px;}
+    .hero-meta{margin-top:5px;}
+    .foot{padding:5px 14px 6px;}
+    .stage{padding:0 14px 6px;}
+    .srv{padding:7px 8px 6px;}
+    .srv-head{padding:0 3px 5px;}
+    .round{padding:5px 10px 5px;}
+    .r-num{font-size:24px;}
+  }
   .round.on .r-num.time{color:var(--ink);}
   .r-time{
     font-family:var(--mono);font-size:9px;font-weight:600;
@@ -341,8 +371,9 @@
     min-height:0;
     display:flex;
     flex-direction:column;
-    gap:5px;
-    /* 首行贴顶保证各列对齐；行高有上限，吃不完的高度均匀摊到行距上，卡底不留一条空当 */
+    /* 行距也由 fit() 算定：矮窗收窄到 3px 保可读，高窗放大到 12px，
+       这样 4 行的列吃满卡片高度时是「行更舒展」，不是「下面留一条空当」。 */
+    gap:var(--col-gap, 5px);
     justify-content:flex-start;
     align-content:flex-start;
   }
@@ -350,39 +381,49 @@
   .ev{
     display:flex;align-items:center;gap:8px;
     padding:0 8px;
-    /* 行高由 fit() 统一算定（--row-h），全站所有列一个值，间距才真正一致 */
-    height:var(--row-h,48px);
-    min-height:var(--row-h,48px);
-    max-height:var(--row-h,48px);
+    /* 行高由 fit() 按「每列自己的行数」算定，写在各卡的 --col-row-h 上。
+       同一档内用 min(...) 收敛到同一个值（见 fit()），所以视觉上仍然一致，
+       但只有 4 行的列不会因为要跟 5 行的列对齐而在底部空出一整行。 */
+    height:var(--col-row-h, var(--row-h, 48px));
+    min-height:var(--col-row-h, var(--row-h, 48px));
+    max-height:var(--col-row-h, var(--row-h, 48px));
     border-radius:var(--r-md);
     background:var(--paper);
-    flex:0 0 var(--row-h,48px);
+    flex:0 0 var(--col-row-h, var(--row-h, 48px));
     min-width:0;
     overflow:hidden;
   }
   .srv.one .ev{height:50px;flex:0 0 50px;}
   .ev-icon{
-    width:26px;height:26px;flex:0 0 26px;
-    border-radius:8px;
+    width:calc(26px * var(--col-scale, 1));
+    height:calc(26px * var(--col-scale, 1));
+    flex:0 0 calc(26px * var(--col-scale, 1));
+    border-radius:calc(8px * var(--col-scale, 1));
     background:#1c1c1e;
     display:grid;place-items:center;overflow:hidden;
     color:#ffffff;
   }
-  .ev-icon svg{width:17px;height:17px;display:block;}
+  .ev-icon svg{
+    width:calc(17px * var(--col-scale, 1));
+    height:calc(17px * var(--col-scale, 1));
+    display:block;
+  }
   .srv.one .ev-icon{width:30px;height:30px;flex:0 0 30px;border-radius:9px;}
   .srv.one .ev-icon svg{width:20px;height:20px;}
 
   .ev-body{flex:1 1 auto;min-width:0;}
   .ev-name{
-    font-size:11.5px;font-weight:700;letter-spacing:-.005em;
+    font-size:calc(11.5px * var(--col-scale, 1));
+    font-weight:700;letter-spacing:-.005em;
     color:var(--ink);line-height:1.25;
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
   }
   .srv.one .ev-name{font-size:12.5px;}
   .ev-map{
     display:flex;align-items:center;gap:4px;
-    margin-top:1px;
-    font-size:9px;font-weight:500;color:var(--ink-3);
+    margin-top:calc(1px * var(--col-scale, 1));
+    font-size:calc(9px * var(--col-scale, 1));
+    font-weight:500;color:var(--ink-3);
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
   }
   .srv.one .ev-map{font-size:9.5px;}
@@ -513,6 +554,32 @@
   }
   .set-row select:hover,.set-row input[type=text]:hover{background:#ececee;}
   .set-row select:focus,.set-row input[type=text]:focus{background:var(--white);border-color:var(--yellow);}
+  /* 录入态：隐藏框被临时显形，罩住分段控件，直接按键即写入 */
+  .set-row input[type=text]#inpHotkey{
+    position:absolute;left:0;top:0;width:1px;height:1px;
+    opacity:0;pointer-events:none;padding:0;border:0;
+  }
+  .seg.wake{position:relative;}
+  .seg.wake.rec{box-shadow:0 0 0 2px var(--yellow);}
+  .seg.wake button.rec{
+    background:var(--yellow-soft);
+    color:var(--ink);
+    animation:recPulse 1.1s ease-in-out infinite;
+  }
+  @keyframes recPulse{0%,100%{opacity:1;}50%{opacity:.55;}}
+  /* 三个开关用三列，省出来的一格给标签更宽 */
+  .set-toggles.three{grid-template-columns:repeat(3,1fr);gap:2px 9px;}
+  /* 中键模式下，快捷键框只是展示「空格+中键」，用灰底表示当前不是它 */
+  .set-row input[type=text].off{
+    color:var(--ink-3);background:transparent;
+    border:1px dashed var(--line);
+  }
+  .seg.wake button{font-weight:700;}
+  /* 两个热键格：虚线边表示「点进去能改键」，当前选中的那格用实线 */
+  .seg.wake button[data-wake="hot"],
+  .seg.wake button[data-wake="custom"]{border:1px dashed rgba(0,0,0,.22);}
+  .seg.wake button[data-wake="hot"].on,
+  .seg.wake button[data-wake="custom"].on{border-style:solid;}
   .set-row .val.wide{
     font-family:var(--font);font-size:10px;font-weight:600;
     color:var(--ink-3);max-width:130px;overflow:hidden;
@@ -620,10 +687,16 @@
   .hint b{color:var(--ink-2);font-weight:650;}
   .hint i{font-style:normal;opacity:.55;margin:0 3px;}
 
+  /* 底部两个按钮：等宽等高。只写 flex:1 不够——两个按钮字体粗细不同、
+     padding 不同（.btn-y 有 0 15px，.btn-ghost 没有），内容宽度差异会把
+     宽度拉歪，必须同时 width:0 + padding:0 才是真正等分。 */
   .set-actions{display:flex;gap:8px;margin-top:8px;flex:0 0 auto;}
-  .set-actions .btn-y{flex:1;height:32px;font-size:11px;}
+  .set-actions > button{
+    flex:1 1 0;width:0;min-width:0;padding:0;
+    height:34px;font-size:11.5px;
+  }
   .btn-ghost{
-    flex:1;height:38px;border:0;border-radius:var(--r-pill);
+    flex:1;height:34px;border:0;border-radius:var(--r-pill);
     background:var(--white);color:var(--ink-3);
     font-family:var(--font);font-size:11.5px;font-weight:700;
     cursor:pointer;box-shadow:var(--shadow-sm);transition:all .14s;
@@ -681,21 +754,21 @@
   }
   .onboard.show{display:flex;}
   .ob-card{
-    width:min(360px,calc(100% - 36px));
-    max-height:calc(100% - 36px);overflow:auto;
-    padding:20px 22px 18px;
+    width:min(380px,calc(100% - 32px));
+    max-height:calc(100% - 32px);overflow:auto;
+    padding:14px 18px 12px;
     border-radius:var(--r-xl);
     background:var(--white);
     box-shadow:0 18px 50px rgba(0,0,0,.18),0 2px 8px rgba(0,0,0,.06);
   }
   .ob-mark{
-    width:30px;height:30px;border-radius:10px;
+    width:24px;height:24px;border-radius:8px;
     background:var(--yellow);color:var(--ink);
     display:flex;align-items:center;justify-content:center;
-    font-size:15px;font-weight:800;margin-bottom:12px;
+    font-size:12px;font-weight:800;margin-bottom:8px;
   }
-  .ob-card h3{font-size:15px;font-weight:800;letter-spacing:-.02em;margin-bottom:10px;}
-  .ob-body{font-size:11px;line-height:1.75;color:var(--ink-3);}
+  .ob-card h3{font-size:14px;font-weight:800;letter-spacing:-.02em;margin-bottom:6px;}
+  .ob-body{font-size:10.5px;line-height:1.6;color:var(--ink-3);}
   .ob-body b{color:var(--ink);font-weight:750;}
   .ob-body kbd{
     font-family:var(--mono);font-size:9.5px;font-weight:700;
@@ -710,6 +783,272 @@
     background:var(--yellow);color:var(--ink);
     font-family:var(--font);font-size:11.5px;font-weight:800;
     cursor:pointer;
+  }
+
+  /* 首次引导：唤起方式三选一 */
+  .ob-pick-h{
+    margin-top:2px;font-size:8.5px;font-weight:750;letter-spacing:.11em;
+    text-transform:uppercase;color:var(--ink-4);
+  }
+  .ob-choices{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px;}
+  .ob-choice{
+    display:flex;flex-direction:column;gap:3px;
+    padding:8px 8px;text-align:left;cursor:pointer;
+    background:var(--white);border:1.5px solid var(--line);
+    border-radius:var(--r-lg);font-family:var(--font);
+    transition:border-color .14s,background .14s,transform .1s;
+    min-height:62px;justify-content:center;
+  }
+  .ob-choice:hover{border-color:var(--yellow);background:var(--yellow-soft);}
+  .ob-choice:active{transform:scale(.985);}
+  .ob-choice.on{border-color:var(--yellow);background:var(--yellow-soft);}
+  .ob-choice-k{
+    display:flex;align-items:center;gap:3px;flex-wrap:wrap;
+    font-size:10px;font-weight:800;color:var(--ink);line-height:1.25;
+  }
+  .ob-choice-k kbd{
+    font-family:var(--mono);font-size:8.5px;font-weight:700;
+    padding:0 4px;border-radius:4px;
+    background:var(--paper);border:1px solid var(--line);
+  }
+  .ob-choice-d{font-size:8.5px;line-height:1.45;color:var(--ink-3);}
+  .ob-note{
+    margin-top:6px;font-size:8.5px;color:var(--ink-4);text-align:center;
+  }
+
+  /* ---------- 事件百科详情（浮窗内覆盖层） ---------- */
+  .ev.clickable{cursor:pointer;}
+  .ev.clickable:hover{background:var(--yellow-soft);}
+  .ev.clickable:active{transform:scale(.994);}
+
+  .wiki{
+    position:absolute;
+    /* shell 已改用 outline（不占布局），padding box 就是完整内容区，
+       这里 inset:0 + 相同圆角即可严丝合缝，四角不会漏边。 */
+    inset:0;
+    z-index:25;
+    background:var(--paper);
+    border-radius:var(--r-xl);
+    overflow:hidden;
+    display:none;flex-direction:column;
+    /* 进出不闪：只淡入，不改尺寸，窗口一动不动 */
+    opacity:0;
+    transition:opacity .13s ease-out;
+  }
+  .wiki.open{display:flex;}
+  .wiki.in{opacity:1;}
+
+  .wk-h{
+    display:flex;align-items:center;gap:9px;
+    padding:12px 14px 10px;
+    background:var(--white);
+    flex:0 0 auto;
+    /* 顶栏白底自己也要圆角，否则白底直角会盖在圆角上，
+       看起来就是「上面两个角不是圆角」。 */
+    border-radius:var(--r-xl) var(--r-xl) 0 0;
+  }
+  .wk-back{
+    -webkit-app-region:no-drag;
+    width:24px;height:24px;flex:0 0 24px;
+    display:grid;place-items:center;
+    border:0;border-radius:8px;
+    background:var(--paper);color:var(--ink-2);
+    cursor:pointer;padding:0;
+  }
+  .wk-back:hover{background:var(--line);}
+  .wk-back svg{width:14px;height:14px;display:block;}
+  .wk-h b{font-size:12.5px;font-weight:750;letter-spacing:-.01em;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+
+  .wk-body{
+    flex:1 1 auto;min-height:0;
+    /* 硬约束：详情页任何窗口尺寸都不出现滚动条。
+       内容超出时由 fitWiki() 等比缩小填进一屏，而不是让用户滚。 */
+    overflow:hidden;overflow-x:hidden;
+    padding:10px 14px 14px;
+    display:flex;flex-direction:column;gap:9px;
+  }
+  /* 内容整体包一层，供 fitWiki() 量高并缩放。
+     关键：wrap 必须是「撑满 body 高度的纵向 flex」，.wk-flow.grid 的
+     min-height:100% 才有参照物；否则 100% 退化成 auto，分栏拉不满底部留空。 */
+  .wk-wrap{
+    width:100%;
+    flex:1 1 auto;
+    min-height:0;
+    display:flex;
+    flex-direction:column;
+  }
+  .wk-flow{display:flex;flex-direction:column;gap:9px;min-height:0;width:100%;}
+  .wk-body::-webkit-scrollbar{width:7px;}
+  .wk-body::-webkit-scrollbar-thumb{background:rgba(0,0,0,.16);border-radius:99px;}
+  .wk-body::-webkit-scrollbar-track{background:transparent;}
+
+  /* 头部：中英文名 + 难度 */
+  .wk-head{
+    background:var(--card);border-radius:var(--r-lg);
+    box-shadow:var(--shadow-sm);
+    padding:12px 13px 11px;
+    display:flex;flex-direction:column;gap:4px;
+    flex:0 0 auto;
+  }
+  .wk-name{font-size:16px;font-weight:800;letter-spacing:-.025em;line-height:1.25;}
+  .wk-en{font-family:var(--mono);font-size:9.5px;color:var(--ink-3);letter-spacing:.03em;}
+  .wk-meta{display:flex;align-items:center;gap:5px;margin-top:5px;flex-wrap:wrap;}
+  .wk-diff{display:flex;gap:2.5px;align-items:center;}
+  .wk-diff i{
+    width:12px;height:4px;border-radius:99px;background:var(--line);display:block;
+  }
+  .wk-diff i.on{background:var(--yellow);}
+  .wk-diff-lab{font-size:9px;color:var(--ink-4);margin-left:3px;font-family:var(--mono);}
+
+  /* 大图卡。两类事件两种画法：
+     - 官方有 900×600 大图的事件 → 图直接 cover 铺满卡片；
+     - 没有官方大图的 5 个事件（海滩拾荒/寒潮突袭/ARC护卫舰/繁花/改道），
+       只有 256px 图标，放大必糊、居中必空，所以不伪造大图，
+       改画一张「图标 + 中英文名」的封面卡，缩放后依然成立。 */
+  .wk-photo{
+    position:relative;width:100%;height:140px;
+    border-radius:var(--r-lg);overflow:hidden;
+    background:var(--paper);box-shadow:var(--shadow-sm);
+    flex:0 0 auto;
+  }
+  .wk-photo-img{
+    position:absolute;inset:0;width:100%;height:100%;
+    object-fit:cover;display:block;
+  }
+  /* 封面卡（无官方大图）：图标模糊铺底 + 白雾，前景图标与中英文名居中。
+     窄窗卡片只有 140px 高、宽窗右栏近 660px 高，同一个构图在两种比例下都要成立，
+     所以底色用铺满的模糊图标（任何尺寸都不空），前景尺寸按视口切换。 */
+  .wk-cover{
+    position:absolute;inset:0;
+    display:flex;align-items:center;justify-content:center;gap:11px;
+    padding:0 18px;overflow:hidden;
+    background:linear-gradient(135deg,#fffdf8 0%,#f7f1e0 52%,#e9e2cf 100%);
+  }
+  .wk-cover::before{
+    content:'';position:absolute;inset:-34px;
+    background-image:var(--cover-bg);
+    background-size:cover;background-position:center;
+    filter:blur(28px) saturate(1.25);
+    opacity:.42;
+  }
+  .wk-cover::after{
+    content:'';position:absolute;inset:0;
+    background:linear-gradient(135deg,rgba(255,253,248,.70),rgba(233,226,207,.58));
+  }
+  .wk-cover > *{position:relative;z-index:1;}
+  .wk-cover > img{
+    height:58px;width:auto;display:block;
+    filter:drop-shadow(0 5px 12px rgba(70,54,22,.28));
+  }
+  .wk-cover-txt{display:flex;flex-direction:column;gap:2px;min-width:0;}
+  .wk-cover-name{
+    font-size:13px;font-weight:800;color:var(--ink);
+    letter-spacing:-.02em;line-height:1.2;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .wk-cover-en{
+    font-family:var(--mono);font-size:9px;color:var(--ink-3);
+    letter-spacing:.03em;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  /* 宽窗：右栏是一整列高，前景按比例放大，否则一个小图标浮在大片空里 */
+  @media (min-width:900px){
+    .wk-cover{gap:18px;padding:0 26px;}
+    .wk-cover > img{height:132px;}
+    .wk-cover-name{font-size:20px;}
+    .wk-cover-en{font-size:11px;}
+  }
+
+  /* 描述文字 */
+  .wk-desc{
+    background:var(--card);border-radius:var(--r-lg);
+    box-shadow:var(--shadow-sm);
+    padding:11px 13px;
+    font-size:11px;line-height:1.8;color:var(--ink-2);
+    flex:0 0 auto;
+  }
+
+  /* 亮点列表 */
+  .wk-hl{
+    background:var(--card);border-radius:var(--r-lg);
+    box-shadow:var(--shadow-sm);
+    padding:9px 13px 10px;
+    display:flex;flex-direction:column;gap:5px;
+    flex:0 0 auto;
+  }
+  .wk-hl-t{
+    font-size:8.5px;font-weight:750;letter-spacing:.12em;
+    text-transform:uppercase;color:var(--ink-4);
+    margin-bottom:1px;
+  }
+  .wk-hl-row{
+    display:flex;align-items:flex-start;gap:6px;
+    font-size:10.5px;line-height:1.55;color:var(--ink-2);
+  }
+  .wk-hl-row::before{
+    content:'';flex:0 0 auto;
+    width:4px;height:4px;border-radius:50%;
+    background:var(--yellow);
+    margin-top:6px;
+  }
+
+  /* 出现地点 */
+  .wk-maps{
+    background:var(--card);border-radius:var(--r-lg);
+    box-shadow:var(--shadow-sm);
+    padding:9px 13px 11px;
+    display:flex;flex-direction:column;gap:7px;
+    flex:0 0 auto;
+  }
+  .wk-map-chips{display:flex;flex-wrap:wrap;gap:5px;}
+  .wk-chip{
+    font-size:9.5px;font-weight:650;color:var(--ink-2);
+    background:var(--paper);border-radius:var(--r-pill);
+    padding:3px 9px;
+  }
+
+  /* 文字组（名字以外的描述 / 特点 / 地点） */
+  .wk-col-l{display:flex;flex-direction:column;gap:9px;min-width:0;flex:0 0 auto;}
+
+  /* 宽窗左右分栏：左栏头部+文字组，右栏大图。
+     硬约束是「内容不能滚、也不能被裁」，所以：
+     - 只让「描述」卡吸收剩余高度（flex-grow），它变高时文字仍在卡内顶部，
+       视觉上是一张更高的卡，不是两卡之间的空隙；
+     - 「特点」「地点」用 flex-shrink:0 保持自然高度，绝不被压掉行。
+     分栏类加在 .wk-flow 上（grid 子项必须是 head/col-l/img 的直接父级）。 */
+  @media (min-width:900px){
+    .wk-flow.grid{
+      display:grid;
+      grid-template-columns:minmax(0,1fr) minmax(0,1.24fr);
+      grid-template-rows:auto minmax(0,1fr);
+      align-content:stretch;
+      align-items:start;
+      gap:9px;
+      /* wrap 已撑满 body，这里 100% 才有意义：内容少时撑满一屏（描述卡吸收
+         剩余高度），内容多时自然长高，由 fitWiki() 量到 need>avail 再整体缩小。 */
+      min-height:100%;
+    }
+    .wk-flow.grid > .wk-head{grid-column:1;grid-row:1;}
+    .wk-flow.grid > .wk-col-l{
+      grid-column:1;grid-row:2;
+      align-self:stretch;
+      display:flex;flex-direction:column;
+      min-height:0;
+      justify-content:flex-start;
+      gap:9px;
+    }
+    /* 只有描述卡吃掉剩余高度，其他卡一律不缩不涨 */
+    .wk-flow.grid > .wk-col-l > .wk-desc{flex:1 1 auto;min-height:0;align-self:stretch;}
+    .wk-flow.grid > .wk-col-l > .wk-hl,
+    .wk-flow.grid > .wk-col-l > .wk-maps{flex:0 0 auto;}
+    /* 右栏大图铺满整列高度，和左栏底部齐平 */
+    .wk-flow.grid > .wk-photo{
+      grid-column:2;grid-row:1 / span 2;
+      align-self:stretch;
+      height:auto;min-height:0;
+      border-radius:var(--r-lg);
+    }
   }
 </style>
 </head>
@@ -839,18 +1178,15 @@
             </label>
           </div>
           <div class="set-row">
-            <label id="lbHotkey">呼出键</label>
-            <input type="text" id="inpHotkey" readonly />
-          </div>
-          <div class="set-toggles">
-            <div class="set-tg">
-              <label id="lbMiddle">空格+中键</label>
-              <label class="switch sm">
-                <input type="checkbox" id="chkMiddle" />
-                <span class="track"></span>
-                <span class="knob"></span>
-              </label>
+            <label id="lbHotkey">唤起方式</label>
+            <div class="seg wake" id="wakeSeg">
+              <button data-wake="mid">空格+中键</button>
+              <button data-wake="hot" id="wakeHotBtn">Alt+Q</button>
+              <button data-wake="custom" id="wakeCustomBtn">自定义</button>
             </div>
+            <input type="text" id="inpHotkey" readonly hidden />
+          </div>
+          <div class="set-toggles three">
             <div class="set-tg">
               <label id="lbBlur">点外面收起</label>
               <label class="switch sm">
@@ -905,8 +1241,36 @@
       <div class="ob-mark">A</div>
       <h3 id="obTitle">欢迎使用</h3>
       <div class="ob-body" id="obBody"></div>
-      <button class="ob-btn" id="obNext">开始使用</button>
+      <div class="ob-pick-h" id="obPickH">选一个唤起方式</div>
+      <div class="ob-choices" id="obChoices">
+        <button class="ob-choice" id="obPickMid" type="button">
+          <span class="ob-choice-k"><kbd>空格</kbd> + <kbd>中键</kbd></span>
+          <span class="ob-choice-d" id="obPickMidD">按住空格点鼠标中键<br>游戏中不冲突</span>
+        </button>
+        <button class="ob-choice" id="obPickHot" type="button">
+          <span class="ob-choice-k" id="obPickHotK">Alt + Q</span>
+          <span class="ob-choice-d" id="obPickHotD">键盘快捷键<br>默认推荐</span>
+        </button>
+        <button class="ob-choice" id="obPickCustom" type="button">
+          <span class="ob-choice-k" id="obPickCusK">自定义</span>
+          <span class="ob-choice-d" id="obPickCusD">自己按一个组合<br>装完再设</span>
+        </button>
+      </div>
+      <div class="ob-note" id="obNote">之后可在设置里随时改</div>
     </div>
+  </div>
+
+  <!-- 事件百科详情：浮窗内部覆盖层，不新建窗口 -->
+  <div class="wiki" id="wiki">
+    <div class="wk-h">
+      <button class="wk-back" id="wkBack" type="button" aria-label="返回">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <b id="wkTitle">事件百科</b>
+      <span class="spacer"></span>
+      <button class="pill-btn close" id="wkClose" type="button" aria-label="关闭">✕</button>
+    </div>
+    <div class="wk-body" id="wkBody"></div>
   </div>
 
 </div>
@@ -939,16 +1303,22 @@
       countLive: (n, s) => `${n} 场 · ${s} 个服区`,
       off: '离线',
       settings: '设置',
-      lang: '语言', mine: '我的服区', hotkey: '呼出键',
+      lang: '语言', mine: '我的服区', hotkey: '唤起方式',
+      hotkeyOff: '当前用「空格+中键」唤起，点这个框改快捷键会自动切换过去',
       middleSpace: '空格+中键', hideOnBlur: '点外面收起',
       autoLaunch: '开机自启', autoCheckUpdate: '自动查更新',
       obTitle: '欢迎使用 ARC Raiders 情报窗',
       obBody: '<ul>'
-        + '<li><b>呼出 / 收起</b>：按 <kbd>Alt</kbd>+<kbd>Q</kbd>，或按住 <kbd>空格</kbd> 点鼠标<b>中键</b>。游戏内也能直接看到。</li>'
         + '<li><b>选期</b>：点「本轮」「下一期」切卡片；右侧一条条细线是后续各期，点一下切过去。</li>'
         + '<li><b>看详情</b>：鼠标停在任一期上，浮窗显示那一期你服区的事件。</li>'
-        + '<li><b>收起</b>：点窗口外任意位置，或再按一次呼出键。</li>'
+        + '<li><b>收起</b>：点窗口外任意位置，或再按一次唤起方式。</li>'
         + '</ul>',
+      obPickH: '选一个唤起方式',
+      obPickMidD: '按住空格点中键|游戏不冲突',
+      obPickHotD: '键盘快捷键|默认推荐',
+      obPickCusK: '自定义',
+      obPickCusD: '自己按组合键|装完再设',
+      obNote: '之后可在设置里随时改',
       obStart: '开始使用',
       updFound: '发现新版本',
       calib: '时间校正', opacity: '透明度', pin: '始终置顶', through: '点击穿透',
@@ -964,7 +1334,7 @@
       done: '完成', quit: '退出',
       setHShow: '显示', setHWin: '窗口', setHTime: '时间',
       srcGlobal: '国际服', srcCN: '国服二测',
-      hint: '<b>胶囊</b> 点本轮 / 下一轮切换卡片<i>·</i><b>服区</b> 5 个国际服 + 国服二测共 6 卡<i>·</i><b>我的服区</b> 只高亮不隐藏<br><b>呼出键</b> 全局显示 / 隐藏<i>·</i><b>时间校正</b> 与游戏内差几小时时对齐',
+      hint: '<b>胶囊</b> 点本轮 / 下一轮切换卡片<i>·</i><b>服区</b> 5 个国际服 + 国服二测共 6 卡<i>·</i><b>我的服区</b> 只高亮不隐藏<br><b>唤起方式</b> 三选一，同一时间只生效一种<i>·</i><b>时间校正</b> 与游戏内差几小时时对齐',
       srv: { asia:'东亚', na:'北美', eu:'欧洲', br:'巴西', oc:'大洋洲', cn:'国服二测' },
       maps: null  // 国服地图名由接口直接给出，国际服由主进程翻译
     },
@@ -991,16 +1361,22 @@
       countLive: (n, s) => `${n} live · ${s} servers`,
       off: 'Offline',
       settings: 'Settings',
-      lang: 'Language', mine: 'My server', hotkey: 'Hotkey',
+      lang: 'Language', mine: 'My server', hotkey: 'Wake with',
+      hotkeyOff: 'Currently wake with Space+Middle; setting a shortcut switches to it',
       middleSpace: 'Space+Middle', hideOnBlur: 'Hide on outside click',
       autoLaunch: 'Launch at startup', autoCheckUpdate: 'Auto check updates',
       obTitle: 'Welcome to ARC Raiders Intel',
       obBody: '<ul>'
-        + '<li><b>Show / hide</b>: press <kbd>Alt</kbd>+<kbd>Q</kbd>, or hold <kbd>Space</kbd> and click the <b>middle mouse button</b>. Visible in-game.</li>'
         + '<li><b>Pick a round</b>: tap "Time left" or "Next round"; the thin bars on the right are later rounds — tap one to jump.</li>'
         + '<li><b>Preview</b>: hover any round to see that round\'s events for your server.</li>'
-        + '<li><b>Hide</b>: click anywhere outside, or press the hotkey again.</li>'
+        + '<li><b>Hide</b>: click anywhere outside, or use your wake method again.</li>'
         + '</ul>',
+      obPickH: 'Pick how to wake it',
+      obPickMidD: 'Hold Space + middle|No game conflict',
+      obPickHotD: 'Keyboard shortcut|Recommended',
+      obPickCusK: 'Custom',
+      obPickCusD: 'Your own combo|Set after install',
+      obNote: 'You can change this later in Settings',
       obStart: 'Get started',
       updFound: 'New version',
       calib: 'Time offset', opacity: 'Opacity', pin: 'Always on top', through: 'Click-through',
@@ -1016,7 +1392,7 @@
       done: 'Done', quit: 'Quit',
       setHShow: 'Display', setHWin: 'Window', setHTime: 'Time',
       srcGlobal: 'Global', srcCN: 'China Beta',
-      hint: '<b>Chips</b> Tap This / Next to switch cards<i>·</i><b>Servers</b> 5 global + China Beta, 6 cards<i>·</i><b>My server</b> Highlights only<br><b>Hotkey</b> Global show / hide<i>·</i><b>Offset</b> Align with the in-game timer',
+      hint: '<b>Chips</b> Tap This / Next to switch cards<i>·</i><b>Servers</b> 5 global + China Beta, 6 cards<i>·</i><b>My server</b> Highlights only<br><b>Wake method</b> Pick one, only one is active<i>·</i><b>Offset</b> Align with the in-game timer',
       srv: { asia:'East Asia', na:'North America', eu:'Europe', br:'Brazil', oc:'Oceania', cn:'China Beta' },
       maps: null
     }
@@ -1508,7 +1884,11 @@
       const ico = '<svg viewBox="0 0 24 24" aria-hidden="true">'
         + '<path d="' + d + '" fill="none" stroke="currentColor" '
         + 'stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-      h += '<div class="ev">';
+      // 事件行可点：进事件百科详情
+      const hasWiki = !!(WIKI && WIKI.events && WIKI.events.length);
+      h += '<div class="ev' + (hasWiki ? ' clickable' : '') + '"'
+        + ' data-ev="' + esc(String(e.nameEn || e.name || '')) + '"'
+        + (hasWiki ? ' role="button" tabindex="0"' : '') + '>';
       h += '<span class="ev-icon">' + ico + '</span>';
       h += '<span class="ev-body">';
       h += '<div class="ev-name">' + esc(nameOf(e)) + '</div>';
@@ -1528,6 +1908,10 @@
     // 先归零再量，测量结果与当前 zoom 无关，避免反馈循环
     listEl.style.zoom = 1;
     listEl.style.removeProperty('--row-h');
+    listEl.querySelectorAll('.srv').forEach(c => {
+      c.style.removeProperty('--col-row-h');
+      c.style.removeProperty('--col-gap');
+    });
     void listEl.offsetWidth;
 
     const n = listEl.children.length;
@@ -1537,69 +1921,144 @@
 
     const MIN_COL = n > 1 ? 148 : 300;
     const gap = parseFloat(getComputedStyle(listEl).columnGap) || 8;
+    // needW 是「列宽取下限 148 时」的整排宽度，只用来算窄窗最小缩放。
     const needW = n * MIN_COL + (n - 1) * gap;
 
-    // 宽度往往先卡住缩放（6 列各 148 宽），所以先按宽度定缩放，
-    // 再把这个缩放反算回「行高能用的高度」——否则最小窗口下行高按原高度算，缩放一压就溢出。
-    const zW = Math.min(2.0, Math.max(0.55, W / needW));
-    const Hfit = H / zW;              // zoom 还原到 1 时的可用高度
+    // 列宽不该被 MIN_COL 钉死。老做法 zoom = W/needW 永远把列压回 148，
+    // 于是窗口越宽列越不变，只多出空白；行内文字一放大就被省略号截断
+    // （1400 窗口「ARC 护卫舰」被截成「ARC 护...」）。
+    // 现在让列本身随窗口变宽：列宽 = 可用宽 / 列数，内容尺寸由列宽比决定。
+    const colAvail = (W - (n - 1) * gap) / n;          // 每列实际可用宽
+    const colRatio = colAvail / MIN_COL;               // 相对最小列宽的倍数
+    // 缩放只用来在窄窗把整排压进去（<1 时收缩），宽窗不再强行放大到 148 的倍数
+    const zW = colRatio < 1 ? colRatio : 1;
+    const Hfit = H / Math.max(0.55, zW);
 
-    // 行高统一：把 Hfit 按最长那列的行数平分，写进 --row-h。
-    // 所有列共用这一个行高 → 行高一致、首行末行都对齐、卡底不留空当。
+    // 行高按「每列自己的行数」算：老做法用一个全局行高按最长那列（5 行）平分，
+    // 于是只有 4 行的列底部必然空出一整行的量（1400×700 实测空 132px、
+    // 1104×640 空 176px）。现在各列各自吃满自己的高度 → 卡内零留白。
+    // 「间距一致」靠统一 gap 保证（各行数不同的列之间，行距视觉相同）。
     const cardsAll = [...listEl.querySelectorAll('.srv')];
-    const rowsMax = Math.max(1, ...cardsAll.map(c => c.querySelectorAll('.ev').length));
-    const headEl = cardsAll[0] && cardsAll[0].querySelector('.srv-head');
+    if (!cardsAll.length) return;
+    const headEl = cardsAll[0].querySelector('.srv-head');
     const headH = headEl ? headEl.getBoundingClientRect().height : 26;
     const cardPad = 17;                                  // 上 9 + 下 8
-    const perRow = (Hfit - headH - cardPad - (rowsMax - 1) * 5) / rowsMax;
-    const rowH = Math.min(78, Math.max(24, perRow));
-    listEl.style.setProperty('--row-h', rowH.toFixed(1) + 'px');
-    void listEl.offsetHeight;
+    const rowCounts = cardsAll.map(c => c.querySelectorAll('.ev').length);
 
-    // 行高定了再量真实总高，缩放才不会溢出
-    let needH = 0;
-    listEl.querySelectorAll('.srv').forEach(card => {
-      const h = card.getBoundingClientRect().height;
-      if (h > needH) needH = h;
-    });
-    if (needH <= 0) return;
-
-    // 宽、高两个方向取更紧的那个（取 min 才不溢出），一次算定。
-    // 缩放区间 0.55 ~ 2.0：下限保可读，上限让窗口拉大时内容继续长大。
-    const byW = W / needW, byH = H / needH;
-    const z = Math.min(byW, byH);
-    const zz = Math.min(2.0, Math.max(0.55, z));
-    listEl.style.zoom = zz.toFixed(4);
-
-    // 收尾校准：缩放后真实高度若超出，按超出比例再收一次行高，任何窗口都不裁切
-    void listEl.offsetHeight;
-
-    // 第二轮：上面用 zW 反算的 Hfit 偏保守（宽高不匹配时最终缩放其实由高度定），
-    // 这里用真实落定的 zz 再算一次行高，把剩余空间吃干净——行高撑满、不溢出。
-    {
-      const realZ = parseFloat(listEl.style.zoom) || zz;
-      const fixed = headH + cardPad + (rowsMax - 1) * 5;
-      const avail2 = H / realZ;                        // 还原到 zoom=1 的可用高度
-      const row2 = Math.min(78, Math.max(24, (avail2 - fixed) / rowsMax));
-      if (row2 > rowH + 0.3) {
-        listEl.style.setProperty('--row-h', row2.toFixed(1) + 'px');
-        void listEl.offsetHeight;
-        const h2 = Math.max(...Array.from(listEl.querySelectorAll('.srv'))
-          .map(c => c.getBoundingClientRect().height));
-        // 撑高后若溢出，退回原值
-        if (h2 > H + 0.5) listEl.style.setProperty('--row-h', rowH.toFixed(1) + 'px');
+    // 行距统一：随行高微调，但夹在 4~10px，任何档位看起来都是"整齐的窄缝"
+    const gapFor = (rh) => Math.min(10, Math.max(4, rh * 0.09));
+    // 解 rowH*rows + gap*(rows-1) = availH（gap 依赖 rowH，迭代收敛）
+    const solveRow = (rows, availH) => {
+      let rh = (availH - 5 * Math.max(0, rows - 1)) / rows;
+      for (let i = 0; i < 4; i++) {
+        const g = gapFor(rh);
+        rh = (availH - g * Math.max(0, rows - 1)) / rows;
       }
-    }
+      return rh;
+    };
+    // 行高上限只防「一行占满整屏」的病态值，不限制正常放大。
+    const clampRow = (r) => Math.min(200, Math.max(26, r));
+    // 行内元素缩放：取「行高允许的倍数」和「列宽允许的倍数」中更小的那个。
+    // 关键：文字宽度受列宽限制，列宽不变时盲目放大只会截断。
+    // 46px 行高 = 1.0（原始设计尺寸），列宽 148px = 1.0。
+    const scaleFor = (rh) => Math.min(
+      Math.min(2.6, Math.max(0.72, rh / 46)),   // 行高给的放大余量
+      Math.max(0.82, colRatio)                  // 列宽给的放大余量（截断的真正上限）
+    );
+
+    const applyRows = (availH) => {
+      // 每列按自己的行数把高度吃满（行数少的列行更高），行内图标/文字同步放大。
+      const target = rowCounts.map(rows => clampRow(solveRow(rows, availH)));
+      cardsAll.forEach((c, i) => {
+        const rh = target[i];
+        c.style.setProperty('--col-row-h', rh.toFixed(1) + 'px');
+        c.style.setProperty('--col-gap', gapFor(rh).toFixed(1) + 'px');
+        c.style.setProperty('--col-scale', scaleFor(rh).toFixed(3));
+      });
+      listEl.style.setProperty('--row-h', Math.min(...target).toFixed(1) + 'px');
+    };
+
+    // 只按「行数最多的那一列」定行高，所有列共用 → 4 行和 5 行列高完全一致。
+    const rowsMax = Math.max(1, ...rowCounts);
+    const applyRowsUniform = (availH) => {
+      const rh = clampRow(solveRow(rowsMax, availH));
+      cardsAll.forEach(c => {
+        c.style.setProperty('--col-row-h', rh.toFixed(1) + 'px');
+        c.style.setProperty('--col-gap', gapFor(rh).toFixed(1) + 'px');
+        c.style.setProperty('--col-scale', scaleFor(rh).toFixed(3));
+      });
+      listEl.style.setProperty('--row-h', rh.toFixed(1) + 'px');
+      return rh;
+    };
+
+    // 真实溢出量：卡片高度被容器定死（flex），溢出发生在内部，量卡片高度查不出来。
+    // 必须直接量最后一行的底边 vs 卡片内可用的底边。
+    const worstOverflow = () => {
+      let worst = 0;
+      cardsAll.forEach(c => {
+        const evs = c.querySelectorAll('.ev');
+        if (!evs.length) return;
+        const evsBox = c.querySelector('.evs');
+        const cbox = c.getBoundingClientRect();
+        const evsBoxRect = evsBox.getBoundingClientRect();
+        const lastRect = evs[evs.length - 1].getBoundingClientRect();
+        const cs = getComputedStyle(c);
+        const padB = parseFloat(cs.paddingBottom) || 0;
+        const limit = cbox.bottom - padB;         // 卡内可用底边
+        const over = Math.max(lastRect.bottom - limit, evsBoxRect.bottom - limit);
+        if (over > worst) worst = over;
+      });
+      return worst;
+    };
+    // 文字被省略号截断的量（横向）：任何一项 >0 就说明放大过头了
+    const worstClip = () => {
+      let worst = 0;
+      listEl.querySelectorAll('.ev-name').forEach(el => {
+        const over = el.scrollWidth - el.clientWidth;
+        if (over > worst) worst = over;
+      });
+      return worst;
+    };
+
+    applyRows(Hfit - headH - cardPad);
     void listEl.offsetHeight;
-    for (let i = 0; i < 3; i++) {
-      const realH = Math.max(...Array.from(listEl.querySelectorAll('.srv'))
-        .map(c => c.getBoundingClientRect().height));
-      if (realH <= H + 0.5) break;
-      const cur = parseFloat(listEl.style.getPropertyValue('--row-h')) || rowH;
-      // 每收 1px 行高，总高降 1px（行高是唯一弹性项），按差额直接减
-      const next = Math.max(28, cur - (realH - H));
-      if (Math.abs(next - cur) < 0.2) break;
-      listEl.style.setProperty('--row-h', next.toFixed(1) + 'px');
+
+    // 窄窗才需要整排缩小；宽窗保持 1.0，让列自然变宽。
+    listEl.style.zoom = zW.toFixed(4);
+    void listEl.offsetHeight;
+
+    // 第二轮：用真实落定的缩放反算可用高度，把剩余空间吃干净。
+    {
+      const realZ = parseFloat(listEl.style.zoom) || zW;
+      const avail2 = H / realZ;
+      applyRows(avail2 - headH - cardPad);
+      void listEl.offsetHeight;
+    }
+
+    // 收尾一：纵向溢出 → 回压行高。
+    // 卡片高度由容器 flex 定死，溢出发生在内部，量卡片高度永远查不出来——必须量行。
+    for (let i = 0; i < 6; i++) {
+      const over = worstOverflow();
+      if (over <= 0.5) break;
+      const realZ = parseFloat(listEl.style.zoom) || zW;
+      const availNow = H / realZ - headH - cardPad;
+      // 溢出发生在 zoom=1 坐标；每行少 over/rows 就能正好收进去
+      applyRows(availNow - over / realZ - 1);
+      void listEl.offsetHeight;
+    }
+
+    // 收尾二：横向文字截断 → 把 --col-scale 压到不截断为止。
+    // 这一步保证宽窗里「ARC 护卫舰」这种长名字永远是完整显示。
+    for (let i = 0; i < 8 && worstClip() > 0; i++) {
+      let reduced = false;
+      cardsAll.forEach(c => {
+        const cur = parseFloat(getComputedStyle(c).getPropertyValue('--col-scale')) || 1;
+        const names = [...c.querySelectorAll('.ev-name')];
+        if (!names.some(el => el.scrollWidth > el.clientWidth + 0.5)) return;
+        c.style.setProperty('--col-scale', Math.max(0.8, cur - 0.04).toFixed(3));
+        reduced = true;
+      });
+      if (!reduced) break;
       void listEl.offsetHeight;
     }
   }
@@ -1612,7 +2071,6 @@
     $('lbLang').textContent = tx.lang;
     $('lbMine').textContent = tx.mine;
     $('lbHotkey').textContent = tx.hotkey;
-    $('lbMiddle').textContent = tx.middleSpace;
     $('lbBlur').textContent = tx.hideOnBlur;
     $('lbAutoRun').textContent = tx.autoLaunch;
     $('lbAutoUpd').textContent = tx.autoCheckUpdate;
@@ -1677,11 +2135,16 @@
     $('btnSet').classList.remove('on');
     $('chkPin').checked = !!s.pinned;
     $('chkThrough').checked = !!s.clickThrough;
-    $('chkMiddle').checked = !!s.middleSpace;
     $('chkBlur').checked = !!s.hideOnBlur;
     $('chkAutoRun').checked = !!s.autoLaunch;
     $('chkAutoUpd').checked = !!s.autoCheckUpdate;
-    $('inpHotkey').value = s.hotkey;
+    // 唤起方式三选一：分段控件显示当前模式，两个热键格各显示自己的键位
+    $('wakeHotBtn').textContent = s.hotkey;
+    $('wakeCustomBtn').textContent = s.customHotkey || '自定义';
+    document.querySelectorAll('#wakeSeg button').forEach(b => {
+      b.classList.toggle('on', b.dataset.wake === s.wakeMode);
+    });
+    $('inpHotkey').value = s.hotkey || '';
 
     if (typeof s.calibMin === 'number') calibMin = s.calibMin;
     $('rngCalib').value = calibMin;
@@ -1962,12 +2425,49 @@
   $('chkThrough').addEventListener('change', async (e) => {
     await window.ARC.setClickThrough(e.target.checked);
   });
-  $('chkMiddle').addEventListener('change', async (e) => {
-    state = await window.ARC.setMiddleSpace(e.target.checked);
-  });
   $('chkBlur').addEventListener('change', async (e) => {
     state = await window.ARC.setHideOnBlur(e.target.checked);
   });
+
+  // 唤起方式三选一：mid 直接生效；hot / custom 切过去后进入录入态，直接按组合键即写入
+  // （不用隐藏 input 接键：它拿不稳焦点，改成录入态下全局监听）
+  let wakeRecording = false;
+  let recTarget = 'hot';   // 录入写进哪一格：hot | custom
+  function segBtn(mode){ return mode === 'custom' ? $('wakeCustomBtn') : $('wakeHotBtn'); }
+  function setRecording(on, target){
+    wakeRecording = !!on;
+    if (target) recTarget = target;
+    $('wakeSeg').classList.toggle('rec', wakeRecording);
+    ['wakeHotBtn', 'wakeCustomBtn'].forEach(id => $(id).classList.remove('rec'));
+    if (wakeRecording) {
+      const b = segBtn(recTarget);
+      b.classList.add('rec');
+      b.textContent = '按键…';
+    } else if (state) {
+      $('wakeHotBtn').textContent = state.hotkey;
+      $('wakeCustomBtn').textContent = state.customHotkey || T().obPickCusK;
+    }
+  }
+  document.querySelectorAll('#wakeSeg button').forEach(b => {
+    b.addEventListener('click', async () => {
+      const mode = b.dataset.wake;
+      if (mode === 'mid') {
+        setRecording(false);
+        state = await window.ARC.setWakeMode('mid');
+        if (state) applyState(state);
+        return;
+      }
+      // 切到这一格并进入录入；custom 且还没设过键时先给个起点再录
+      state = await window.ARC.setWakeMode(mode);
+      if (state) applyState(state);
+      setRecording(true, mode);
+    });
+  });
+  // 点设置页别处 = 退出录入
+  $('settings').addEventListener('click', (e) => {
+    if (wakeRecording && !e.target.closest('#wakeSeg')) setRecording(false);
+  });
+
   $('chkAutoRun').addEventListener('change', async (e) => {
     state = await window.ARC.setAutoLaunch(e.target.checked);
   });
@@ -1975,7 +2475,10 @@
     state = await window.ARC.setAutoCheckUpdate(e.target.checked);
   });
 
-  $('inpHotkey').addEventListener('keydown', async (e) => {
+  // 录入态下直接按键即写新热键；没在录入就正常走页面
+  document.addEventListener('keydown', async (e) => {
+    if (!wakeRecording) return;
+    if (e.key === 'Escape') { setRecording(false); e.preventDefault(); return; }
     e.preventDefault();
     const mods = [];
     if (e.ctrlKey) mods.push('Control');
@@ -1994,13 +2497,16 @@
       else key = k.charAt(0).toUpperCase() + k.slice(1);
     }
     const accel = mods.length ? (mods.join('+') + '+' + key) : key;
-    const res = await window.ARC.setHotkey(accel);
+    const res = await window.ARC.setHotkey(accel, recTarget);
     if (!res.ok){
-      $('inpHotkey').value = state.hotkey + ' ✕';
-      setTimeout(() => { $('inpHotkey').value = state.hotkey; }, 1500);
+      const b = segBtn(recTarget);
+      const keep = b.textContent;
+      b.textContent = keep.replace('…', '') + ' ✕';
+      setTimeout(() => { if (state) applyState(state); }, 1500);
     } else {
       state = res.state;
-      $('inpHotkey').value = accel;
+      applyState(state);
+      setRecording(false);
     }
   });
 
@@ -2132,6 +2638,214 @@
 
   function stagnantReset(){ updPhase = 'idle'; }
 
+  // ---------- 事件百科详情 ----------
+  // 数据随包发布（src/wiki.json + src/img/*.webp），断网也能看。
+  // 入口：点任意事件行。全程在浮窗内部切换，不新建窗口、不改窗口尺寸。
+  let WIKI = null;          // { events:[], maps:{} }
+  let wikiLoading = null;
+  let wikiOpenKey = null;   // 当前展示的事件英文名
+
+  function ensureWiki(){
+    if (WIKI) return Promise.resolve(WIKI);
+    if (wikiLoading) return wikiLoading;
+    wikiLoading = (async () => {
+      try {
+        const w = await window.ARC.getWiki();
+        WIKI = w && w.ok ? w : { events: [], maps: {} };
+      } catch {
+        WIKI = { events: [], maps: {} };
+      }
+      return WIKI;
+    })();
+    return wikiLoading;
+  }
+
+  function findWikiEvent(key){
+    if (!WIKI || !WIKI.events) return null;
+    const k = String(key || '').trim().toLowerCase();
+    return WIKI.events.find(e =>
+      String(e.nameEn || '').trim().toLowerCase() === k ||
+      String(e.name || '').trim() === String(key || '').trim()
+    ) || null;
+  }
+
+  const WK_TX = {
+    zh: { title: '事件百科', hl: '事件特点', where: '出现地点', diff: '难度', unknown: '暂无这一条的资料', close: '关闭' },
+    en: { title: 'Event Info', hl: 'Highlights', where: 'Maps', diff: 'Difficulty', unknown: 'No entry for this event', close: 'Close' }
+  };
+  function wtx(){ return WK_TX[lang === 'en' ? 'en' : 'zh']; }
+
+  function diffBars(n){
+    const v = Math.max(0, Math.min(5, Number(n) || 0));
+    let h = '<span class="wk-diff">';
+    for (let i = 0; i < 5; i++) h += '<i class="' + (i < v ? 'on' : '') + '"></i>';
+    h += '</span><span class="wk-diff-lab">' + v + '/5</span>';
+    return h;
+  }
+
+  // 硬约束：详情页任何窗口尺寸都不出现滚动条、也不裁内容。
+  // 做法：量内容实际高度，超出可用高度就整体等比缩小（缩小 = 全部可见）。
+  // 注意量的是 .wk-flow 的 offsetHeight（不含 padding），可用高度用 clientHeight
+  // 减掉上下 padding，否则会差出下 padding 那一截、底部被切掉。
+  function fitWiki(){
+    const body = $('wkBody');
+    const flow = body && body.querySelector('.wk-flow');
+    if (!body || !flow) return;
+
+    flow.style.transform = '';
+    flow.style.transformOrigin = 'top left';
+    flow.style.width = '100%';
+    const wrap = flow.parentElement;
+    if (wrap && wrap !== body) wrap.style.height = '';
+
+    const cs = getComputedStyle(body);
+    const padT = parseFloat(cs.paddingTop) || 0;
+    const padB = parseFloat(cs.paddingBottom) || 0;
+    const avail = body.clientHeight - padT - padB;
+    const need = flow.scrollHeight;
+    if (avail <= 0 || !need) return;
+
+    if (need > avail) {
+      const k = Math.max(0.5, avail / need);
+      flow.style.width = (100 / k) + '%';
+      flow.style.transform = 'scale(' + k + ')';
+      if (wrap && wrap !== body) wrap.style.height = Math.ceil(need * k) + 'px';
+    }
+  }
+
+  async function openWiki(key){
+    const el = $('wiki');
+    if (!el) return;
+    await ensureWiki();
+
+    const ev = findWikiEvent(key);
+    wikiOpenKey = key;
+
+    const t = wtx();
+    const body = $('wkBody');
+    $('wkTitle').textContent = t.title;
+
+    if (!ev) {
+      body.className = 'wk-body';
+      body.innerHTML = '<div class="wk-desc">' + esc(t.unknown) + '</div>';
+    } else {
+      const nameShown = lang === 'zh' ? ev.name : (ev.nameEn || ev.name);
+      const nameSub = lang === 'zh' ? (ev.nameEn || '') : ev.name;
+
+      // 头部：中英文名 + 难度（宽窗时单列在左，窄窗时在最上）
+      let head = '<div class="wk-head">';
+      head += '<div class="wk-name">' + esc(nameShown) + '</div>';
+      if (nameSub) head += '<div class="wk-en">' + esc(nameSub) + '</div>';
+      head += '<div class="wk-meta">' + diffBars(ev.difficulty)
+        + '<span class="wk-diff-lab">' + esc(t.diff) + '</span></div>';
+      head += '</div>';
+
+      // 文字组：描述 / 特点 / 地点
+      let left = '';
+
+      if (ev.desc) left += '<div class="wk-desc">' + esc(ev.desc) + '</div>';
+
+      if (ev.highlights && ev.highlights.length) {
+        left += '<div class="wk-hl"><div class="wk-hl-t">' + esc(t.hl) + '</div>';
+        for (const s of ev.highlights) left += '<div class="wk-hl-row">' + esc(s) + '</div>';
+        left += '</div>';
+      }
+
+      const mapIds = ev.mapIds || [];
+      if (mapIds.length) {
+        left += '<div class="wk-maps"><div class="wk-hl-t">' + esc(t.where) + '</div><div class="wk-map-chips">';
+        for (const id of mapIds) {
+          const m = (WIKI.maps || {})[id];
+          const label = m ? m.name : id;
+          left += '<span class="wk-chip">' + esc(label) + '</span>';
+        }
+        left += '</div></div>';
+      }
+
+      let h = head;
+      // 有官方大图 → 铺满图卡；只有图标（官方无大图）→ 封面卡，不伪造大图。
+      if (ev.imageUrl) {
+        h += '<div class="wk-photo">'
+          + '<img class="wk-photo-img" src="' + esc(ev.image) + '" alt="' + esc(nameShown) + '" draggable="false">'
+          + '</div>';
+      } else if (ev.icon) {
+        h += '<div class="wk-photo"><div class="wk-cover" style="--cover-bg:url(' + '\'' + esc(ev.icon) + '\'' + ')">'
+          + '<img src="' + esc(ev.icon) + '" alt="" aria-hidden="true" draggable="false">'
+          + '<div class="wk-cover-txt">'
+          + '<div class="wk-cover-name">' + esc(nameShown) + '</div>'
+          + (nameSub ? '<div class="wk-cover-en">' + esc(nameSub) + '</div>' : '')
+          + '</div></div></div>';
+      }
+      h += '<div class="wk-col-l">' + left + '</div>';
+
+      body.className = 'wk-body';
+      body.innerHTML = '<div class="wk-wrap"><div class="wk-flow">' + h + '</div></div>';
+
+      // 宽窗（≥900）走左右分栏；窄窗保持单列上下堆叠，图在文字上方。
+      // 分栏类加在 .wk-flow 上（grid 子项必须是 head/col-l/img 的直接父级）。
+      const flowEl = body.querySelector('.wk-flow');
+      if (window.innerWidth >= 900 && flowEl) flowEl.classList.add('grid');
+    }
+
+    body.scrollTop = 0;
+    el.classList.add('open');
+    // 下一帧加 .in，触发淡入（不加动画库、不改尺寸）
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      el.classList.add('in');
+      fitWiki();
+    }));
+    body.focus?.();
+  }
+
+  function closeWiki(){
+    const el = $('wiki');
+    if (!el) return;
+    wikiOpenKey = null;
+    el.classList.remove('in');
+    setTimeout(() => el.classList.remove('open'), 130);
+  }
+
+  // 事件行点击 → 打开百科
+  document.addEventListener('click', async (e) => {
+    const row = e.target && e.target.closest ? e.target.closest('.ev.clickable') : null;
+    if (!row) return;
+    const key = row.getAttribute('data-ev') || '';
+    if (!key) return;
+    openWiki(key);
+  });
+  // 键盘可达
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && $('wiki')?.classList.contains('open')) { closeWiki(); return; }
+    if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.classList?.contains('ev')) {
+      const key = e.target.getAttribute('data-ev') || '';
+      if (key) { e.preventDefault(); openWiki(key); }
+    }
+  });
+  $('wkBack')?.addEventListener('click', closeWiki);
+  $('wkClose')?.addEventListener('click', closeWiki);
+
+  // 窗口尺寸变化时重新贴合（拖大拖小都不出现滚动条）
+  let wkResizeTimer = null;
+  window.addEventListener('resize', () => {
+    clearTimeout(wkResizeTimer);
+    wkResizeTimer = setTimeout(() => {
+      if (!$('wiki')?.classList.contains('open')) return;
+      // 宽度跨过 900 时切换分栏（类加在 .wk-flow 上）
+      const flow = document.querySelector('#wkBody .wk-flow');
+      if (flow) {
+        if (window.innerWidth >= 900) flow.classList.add('grid');
+        else flow.classList.remove('grid');
+      }
+      fitWiki();
+    }, 120);
+  });
+
+  // 预热：启动后后台把百科读进内存，点进去不转圈
+  setTimeout(() => { ensureWiki(); }, 3000);
+
+  window.__arcWiki = openWiki;      // 调试用
+  window.__arcWikiClose = closeWiki;
+
   // ---------- 首次启动引导 ----------
   function showOnboard(){
     const el = $('onboard');
@@ -2139,13 +2853,37 @@
     const tx = T();
     el.querySelector('#obTitle').textContent = tx.obTitle;
     el.querySelector('#obBody').innerHTML = tx.obBody;
-    el.querySelector('#obNext').textContent = tx.obStart;
+    el.querySelector('#obPickH').textContent = tx.obPickH;
+    // 说明用「|」分隔两行，保证三张卡等高、观感一致
+    el.querySelector('#obPickMidD').innerHTML = String(tx.obPickMidD).split('|').map(esc).join('<br>');
+    el.querySelector('#obPickHotD').innerHTML = String(tx.obPickHotD).split('|').map(esc).join('<br>');
+    el.querySelector('#obPickCusD').innerHTML = String(tx.obPickCusD).split('|').map(esc).join('<br>');
+    el.querySelector('#obPickCusK').textContent = tx.obPickCusK;
+    el.querySelector('#obNote').textContent = tx.obNote;
+    // 当前生效的那一项先点亮，用户一眼看出现在是哪种
+    const curMode = (state && state.wakeMode) || 'mid';
+    el.querySelector('#obPickMid').classList.toggle('on', curMode === 'mid');
+    el.querySelector('#obPickHot').classList.toggle('on', curMode === 'hot');
+    el.querySelector('#obPickCustom').classList.toggle('on', curMode === 'custom');
+    // 快捷键候选按当前实际值显示（可能是回退后的键）
+    const hot = (state && state.hotkey) || 'Alt+Q';
+    el.querySelector('#obPickHotK').textContent = hot.split('+').join(' + ');
     el.classList.add('show');
   }
-  $('obNext')?.addEventListener('click', async () => {
+  async function finishOnboard(mode){
     $('onboard').classList.remove('show');
+    const s = await window.ARC.setWakeMode(mode);
+    if (s) applyState(s);
     await window.ARC.setOnboarded(true);
-  });
+    // 选了自定义：引导关掉后直接进设置页，让用户当场按一个组合
+    if (mode === 'custom') {
+      openSet(true);
+      setTimeout(() => { setRecording(true, 'custom'); }, 420);
+    }
+  }
+  $('obPickMid')?.addEventListener('click', () => finishOnboard('mid'));
+  $('obPickHot')?.addEventListener('click', () => finishOnboard('hot'));
+  $('obPickCustom')?.addEventListener('click', () => finishOnboard('custom'));
 
   // 调试入口：手动触发更新提示条（只在远程调试时用）
   window.__arcToast = showUpdateToast;

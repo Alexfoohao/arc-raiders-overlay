@@ -95,9 +95,38 @@ ARC Frigate=ARC护卫舰 / Bird City=鸟城 / Close Scrutiny=仔细搜查 / Cold
 
 ---
 
-## 六、快捷键
+## 六、唤起方式（三选一，1.5.0 起）
 
-默认 `Alt+A`，本机被占用，程序**自动回退**：`Alt+Shift+A` → `Control+Alt+A` → `Alt+Z` → `F8`。回退结果记在配置里，设置面板能改。
+**三种方式互斥，同一时间只有一种生效**——用户 2026-12-04 明确要求三选一，不要多套并存：
+
+| 模式 | 配置 `wakeMode` | 实际注册的键 | 显示名 |
+|---|---|---|---|
+| 空格+中键（默认） | `'mid'` | 不注册全局热键；中键走鼠标钩子 | `空格+中键` |
+| 键盘快捷键 | `'hot'` | `config.hotkey`（默认 `Alt+Q`） | 键位本身 |
+| 自定义 | `'custom'` | `config.customHotkey` | 键位本身 |
+
+- 切换入口：`applyWakeMode()`（`main.js`）。mid 先 `unregisterAll()` 再广播；hot/custom 注册各自的键，失败走回退链。
+- `activeAccel()` 统一算当前生效键；`wakeLabel()` 统一算显示名。托盘菜单和设置页都走这两个函数，不要再各自判断。
+- 回退链：`Alt+Q` → `Control+Alt+Q` → `Alt+Z` → `F8`（都避开 `Alt+Shift`，那是 Windows 输入法切换组合）。
+- 旧配置迁移：`HOTKEY_MIGRATE` 把 `Alt+Shift+A` → `Alt+Q`、`Control+Alt+A` → `Control+Alt+Q`。
+- **`middleSpace` 布尔字段已废弃**：读到旧配置时按「真→mid、假→hot」折算进 `wakeMode`，然后从配置里删掉。代码里只剩迁移段引用它，别处一律用 `wakeMode`。
+- 设置页：`#wakeSeg` 三段按钮（`data-wake` = `mid` / `hot` / `custom`）。点 hot 或 custom 会进入**录入态**，按钮变「按键…」并闪烁，此时在页面任意位置按下组合键即写入，自动退出；按 `Esc` 或点别处也退出。录入走全局 `keydown` 监听，**不依赖隐藏 input 的焦点**（隐藏元素 `focus()` 拿不稳）。两个热键格用虚线边提示「点进去能改键」，选中那格转实线。
+- 首次引导：`#obChoices` 三张卡三选一，下方写「之后可在设置里随时改」。选 hot/custom 直接生效；选 custom 会关掉引导后自动打开设置页并进入录入态，让用户当场按一个组合。
+- 首次选 custom 且从未设过键时，`set-wake-mode` 会把 `hotkey` 拷进 `customHotkey` 当起点，避免空值。
+- IPC：`set-wake-mode(mode)`、`set-hotkey(accel, mode)`（`mode` 决定写进 `hotkey` 还是 `customHotkey`）。
+
+**实测（2026-12-04，真实 `keybd_event` + CDP 双路验证）**：
+
+| 模式 | 按 Alt+Q | 按 Ctrl+Alt+J | 结论 |
+|---|---|---|---|
+| mid | 无反应 | 无反应 | 热键确实没注册 |
+| hot | 收起→弹出 | 无反应 | 只有默认键生效 |
+| custom | 无反应 | 收起→弹出 | 只有自定义键生效 |
+
+- 录入态下按 `Ctrl+Alt+J` → `customHotkey` 变成 `Control+Alt+J`，「按键…」恢复成键位文字
+- 设置页四个尺寸（620×380 / 700×600 / 900×512 / 1400×700）零滚动，三段按钮均无截断
+- 首次引导 620×380：卡片高 268 ≤ 可用 344，三卡均 111×62 等高，无滚动
+- 首页 + 百科页四尺寸回归：6 列无溢出、名字零截断、百科正文无滚动
 
 ---
 
@@ -129,8 +158,8 @@ npm run dist
 
 `C:\Users\Administrator\AppData\Roaming\ARC Raiders Overlay\config.json`
 
-字段：`hotkey` / `region` / `lang` / `calibMin` / `source` / `x` / `y` / `width` / `height` / `opacity` / `pinned` / `clickThrough` / `autoLaunch` / `autoCheckUpdate` / `hideOnBlur` / `middleSpace` / `onboarded`。
-1.3.1 的默认值：`autoLaunch:false`、`autoCheckUpdate:true`、`hideOnBlur:true`、`middleSpace:true`、`onboarded:false`。
+字段：`hotkey` / `customHotkey` / `wakeMode` / `region` / `lang` / `calibMin` / `source` / `x` / `y` / `width` / `height` / `opacity` / `pinned` / `clickThrough` / `autoLaunch` / `autoCheckUpdate` / `hideOnBlur` / `onboarded`。
+1.5.0 的默认值：`wakeMode:'mid'`、`hotkey:'Alt+Q'`、`customHotkey:''`、`autoLaunch:false`、`autoCheckUpdate:true`、`hideOnBlur:true`、`onboarded:false`。`middleSpace` 已废弃，读到会自动折算并删除。
 当前默认窗口 **900 × 510**。
 
 ---
