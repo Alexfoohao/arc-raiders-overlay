@@ -24,13 +24,33 @@ contextBridge.exposeInMainWorld('ARC', {
   relaunch: () => ipcRenderer.invoke('relaunch-app'),
   getVersion: () => ipcRenderer.invoke('get-version'),
   getWiki: () => ipcRenderer.invoke('get-wiki'),
+  getMarkers: (region) => ipcRenderer.invoke('get-markers', region),
+  getMarkNames: () => ipcRenderer.invoke('get-mark-names'),
+  getArcLeads: () => ipcRenderer.invoke('get-arc-leads'),
+  getMarkerOdds: () => ipcRenderer.invoke('get-marker-odds'),
+  getMapLayers: (mapId) => ipcRenderer.invoke('get-map-layers', mapId),
+  getItemNames: () => ipcRenderer.invoke('get-item-names'),
+  getItemLibrary: () => ipcRenderer.invoke('get-item-library'),
   setSettingsOpen: (v) => ipcRenderer.invoke('set-settings-open', v),
   setAutoLaunch: (v) => ipcRenderer.invoke('set-auto-launch', v),
   setAutoCheckUpdate: (v) => ipcRenderer.invoke('set-auto-check-update', v),
   setHideOnBlur: (v) => ipcRenderer.invoke('set-hide-on-blur', v),
   setWakeMode: (m) => ipcRenderer.invoke('set-wake-mode', m),
+  setFullscreenAssist: (v) => ipcRenderer.invoke('set-fullscreen-assist', v),
+  getFsStatus: () => ipcRenderer.invoke('get-fs-status'),
+  runFsAssist: () => ipcRenderer.invoke('run-fs-assist'),
   setOnboarded: (v) => ipcRenderer.invoke('set-onboarded', v),
   getCursor: () => ipcRenderer.invoke('get-cursor'),
+  // 上报卡片本体在屏幕上的矩形（主进程据此判断点是否落在卡片内）
+  setCardRect: (r) => ipcRenderer.invoke('card-rect', r),
+  saveCardPos: (r) => ipcRenderer.invoke('card-rect', r),
+  // 上报临时弹窗（二级筛选面板、地图选择菜单）的屏幕矩形。
+  // 这些面板是 fixed 定位、可能伸出卡片外，主进程判断「点窗外收起」时
+  // 必须把它们算进来，否则点面板就被当成点外面，整个窗口直接收掉。
+  setPopupRects: (list) => ipcRenderer.invoke('popup-rects', list),
+  // 自测用：读回卡片矩形 / 按屏幕坐标跑命中判断
+  __debugCardRect: () => ipcRenderer.invoke('debug-card-rect'),
+  __debugHitTest: (x, y) => ipcRenderer.invoke('debug-hit-test', x, y),
   __debugSetSize: (w, h) => ipcRenderer.invoke('__debug-set-size', w, h),
   __debugHook: () => ipcRenderer.invoke('__debug-hook'),
   __debugToggle: () => ipcRenderer.invoke('__debug-toggle'),
@@ -42,6 +62,7 @@ contextBridge.exposeInMainWorld('ARC', {
   onState: (cb) => ipcRenderer.on('state', (_e, d) => cb(d)),
   onTick: (cb) => ipcRenderer.on('tick', (_e, d) => cb(d)),
   onRefreshNow: (cb) => ipcRenderer.on('refresh-now', () => cb()),
+  onDebugCardSize: (cb) => ipcRenderer.on('debug-card-size', (_e, d) => cb(d)),
   onUpdateAvailable: (cb) => ipcRenderer.on('update-available', (_e, d) => cb(d)),
   onUpdateProgress: (cb) => ipcRenderer.on('update-progress', (_e, d) => cb(d))
 });

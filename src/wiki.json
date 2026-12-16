@@ -425,12 +425,13 @@
    "image": "img/map-thebluegate.webp"
   },
   "FrozenTrail": {
-   "name": "霜痕小径",
+   "name": "彭多拉山口",
    "desc": "锈带之外的一片冰封山区，山脚下是被遗弃的意大利村落、工厂、研究设施和一座天文台。冰冷的高山空气把这里封在诡异的寂静里，垂直落差极大，地上地下都藏着东西。此处也是「帝王」坠落之地，罕见技术就封在它体内。",
    "imageUrl": "https://img-cdn.arc.qq.com/arc-wiki/assets/2f2f9a6edb8b4586ce25851f6fd0f4d7.webp",
    "difficulty": 4,
    "image": "img/map-frozentrail.webp",
-   "official": "Pendola Pass / 彭多拉山口"
+   "official": "Pendola Pass / 彭多拉山口",
+   "alias": "霜痕小径"
   },
   "UnknownDestination": {
    "name": "裂潮镇",
