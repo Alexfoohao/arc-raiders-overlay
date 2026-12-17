@@ -341,6 +341,39 @@ Invoke-RestMethod -Uri "https://uploads.github.com/repos/Alexfoohao/arc-raiders-
    **正解**：` .set-row > label:not(.switch){flex:0 0 58px}` —— 只给文字标签限宽。
 2. **设置页不允许滚动，内容就必须塞进最小窗口。** `overflow:hidden` 后内容超出会被直接裁掉，不会再给你滚动条提醒。所以行高、字号、说明文字行数都要按 **620×380** 反推，改大任何一项都要重新量 `scrollHeight - clientHeight` 是否为 0。
 
+## 十三之二、四角暗角的根因（1.5.0 已修，绝对不要再加回来）
+
+**现象**：浮窗四角外侧有一圈发灰的渐变，底部两角最重，截图能看出圆角外还有一层阴影。
+
+**根因**：窗口是 `transparent:true` + `hasShadow:false` 的无边框窗口。`.shell` 上任何**外溢**的 `box-shadow`（旧版是 `box-shadow:0 24px 70px rgba(0,0,0,.20)` 加 `border:1px solid rgba(0,0,0,.06)`）都会画在窗口的透明像素里。圆角外侧是那片阴影路径最薄、最贴近透明像素的地方，所以四个角先暗下来。
+
+**正解**（当前 `src/index.html` 的 `.shell` 就是这样，别改）：
+```css
+.shell{
+  border-radius:var(--r-xl);
+  overflow:hidden;
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.06);   /* 只允许 inset */
+}
+```
+`.shell` 上不许出现：`border`、`outline`、任何非 inset 的 `box-shadow`。inset 只往元素内部画，永远不越过圆角边界。
+
+**实测对照**（CDP 截图，读四角沿对角线的 alpha）：
+
+| 版本 | 左上 A | 右上 A | 左下 A | 右下 A |
+|---|---|---|---|---|
+| 1.4.3（旧外阴影） | 6→8 | 7→8 | 19→23 | 19→23 |
+| 1.5.0（只有 inset） | **0** | **0** | **0** | **0** |
+
+1.4.3 那些非 0 的 alpha 就是用户看到的暗角。1.5.0 四角全 0 = 完全透明。
+
+**顺带修掉的隐患**：`src/` 里曾留着 `index.html.bak-20261203-131353`（旧外阴影样式）和 `wiki.json.bak`，打包时被一起塞进 asar。虽然运行时不加载，但会让人在包里搜到旧样式、误判「没修好」。`package.json` 的 `build.files` 已加排除：
+```json
+"!src/**/*.bak", "!src/**/*.bak-*", "!src/**/*.orig*", "!src/**/.expr-*"
+```
+实测：新包 127 个条目，含 bak/orig 的 = 0。
+
+**验证方法**：`.probe.ps1 -file <截图.png> -label <名字>`，读四角 alpha，全 0 才算过。
+
 ## 十四、验证脚本
 
 - `.cdp-eval.mjs`：在运行中的窗口里求值任意表达式（`node .cdp-eval.mjs "<js>"`）。比 `.cdp-probe.mjs` 好用，输出是纯 JSON。

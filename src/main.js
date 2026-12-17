@@ -1469,6 +1469,31 @@ ipcMain.handle('get-item-names', () => {
   }
 });
 
+// 区域卡里容器/植物的简中名（67 容器 + 14 植物，逐个取自 arctracker.io/zh-CN/containers/<slug>）
+// 上游 zones.json 的 containers/plants 只给英文 slug，没有语言字段；
+// 这张表是逐条实测抓来的官方简中名，抓不到的条目不在表里，界面会如实标「待补」。
+// 生成脚本：_v7test/q-gen-zone-item-cn.js
+const ZONE_ITEM_CN_PATH = path.join(__dirname, 'zone-item-cn.json');
+let zoneItemCnCache = null;
+
+ipcMain.handle('get-zone-item-cn', () => {
+  try {
+    if (zoneItemCnCache) return zoneItemCnCache;
+    const j = JSON.parse(fs.readFileSync(ZONE_ITEM_CN_PATH, 'utf8'));
+    zoneItemCnCache = {
+      ok: true,
+      containers: j.containers || {},
+      plants: j.plants || {},
+      missing: j.missing || { containers: [], plants: [] },
+      fetchedAt: j.fetchedAt || null,
+      source: j.source || null
+    };
+    return zoneItemCnCache;
+  } catch (e) {
+    return { ok: false, err: String((e && e.message) || e), containers: {}, plants: {}, missing: { containers: [], plants: [] } };
+  }
+});
+
 // 物品库百科（1005 条，字段已裁剪：id/n/e/r/t/v/w/s/d/f/rc/ry/sv/cb）
 // 原始 api-items.json 是 4.2 MB，这里用离线生成的 245 KB 版本随包发布。
 const ITEM_LIB_PATH = path.join(__dirname, 'item-library.json');

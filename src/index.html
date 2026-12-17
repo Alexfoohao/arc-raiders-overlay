@@ -227,19 +227,16 @@
 
   .dayf{
     display:flex;gap:4px;align-items:stretch;
-    /* 后续期阶梯：以前是 flex:0 0 auto，只能拿到内容宽度（实测窗口 1372px 时
-       只分到 92px，连 7 格都摆不满，24 档轮换表根本画不出来）。
-       接口的 fullRotation 给的是完整 24 小时表，阶梯必须吃掉剩余的全部横向空间。 */
-    flex:1 1 auto;
-    min-width:0;
-    padding:0;
-    overflow:hidden;
+    /* 【2026-12-17 修回归】1.6.0 把这里从 flex:0 0 auto 改成了 flex:1 1 auto，
+       并把 .dayf .seg 从定宽 8px 改成 flex:1 1 0 + max-width:12px，
+       结果每一档都被 flex 均分、宽度随窗口宽度浮动，顶部档宽与历史基准不一致
+       （用户报的「事件页面的顶部每一阶段的宽度被调了」）。
+       现按 1.5.1（c3675fb）原样恢复：容器按内容宽度排，不参与拉伸。 */
+    flex:0 0 auto;
   }
-  /* 后续期：每期都是一条竖条。宽度不再写死 8px —— 由 JS 按剩余宽度
-     把 24 档轮换表全部摆进这一行（满档时自动变窄，最少 4px，最多 12px，
-     摆不下就退化成「每天 24 格压缩」，不允许换行、不允许横向滚动）。 */
+  /* 后续期：每期都是一条等宽细线，宽度固定 8px（恢复 1.5.1 基准） */
   .dayf .seg{
-    flex:1 1 0;width:auto;min-width:4px;max-width:12px;
+    flex:0 0 8px;width:8px;min-width:8px;
     border:0;border-radius:4px;
     background:var(--paper);
     cursor:pointer;padding:0;
@@ -1429,7 +1426,7 @@
   .map-tip .mt-sub{
     margin-top:3px;
     font-size:9.5px;font-weight:650;
-    color:rgba(13,13,13,.52);
+    color:rgba(13,13,13,.57);
     letter-spacing:.01em;
     white-space:nowrap;
   }
@@ -1505,7 +1502,7 @@
   .map-tip .mt-area-h{
     margin-top:4px;
     font-size:8.5px;font-weight:700;
-    color:rgba(13,13,13,.45);
+    color:rgba(13,13,13,.62);
     white-space:nowrap;
   }
   .map-tip .mt-area{
@@ -1547,6 +1544,60 @@
     color:rgba(13,13,13,.4);
     white-space:nowrap;
   }
+  /* ── 官方区域卡（zones）────────────────────────────────────────────────
+     一行 tier 标签 + 事件条件 chip + 容器/植物小标签流。
+     宽度跟着 :has(.mt-zone-list) 放宽，但最大仍限在 236px，
+     保证卡不会撑出浮窗、也不会把地图顶掉。 */
+  .map-tip:has(.mt-zone-list){
+    min-width:188px;
+    max-width:236px;
+    white-space:normal;
+  }
+  /* 事件条件 chip：richer 与 only 必须不靠颜色也能分清。
+     richer = 实线上边框 + 「加成」二字；only = 虚线上边框 + 「仅限」二字。
+     用的是同一套纸色底上的深色字，对比度不低于 4.5。 */
+  /* 两种状态靠「形状 + 结构」区分，不靠色相：
+     richer = 2px 实线上边 + 浅底；only = 3px 粗左边 + 更重底 + 实线边。
+     2026-12-16 UI 审查实测：原来 only 用 1px dashed，dpr 1.5 下边框只有
+     1 物理像素、dash/gap 各约 3 物理像素，读不出虚线；两状态底色互比仅 1.06。
+     故改为实线 + 左边条加粗 + 底色加深，色弱用户也能靠形状分辨。 */
+  .map-tip .mt-zone-chips{
+    margin-top:4px;
+    display:flex;flex-wrap:wrap;gap:3px;
+  }
+  .map-tip .mt-chip{
+    display:inline-flex;align-items:center;gap:3px;
+    font-size:8px;font-weight:700;line-height:1.15;
+    padding:2px 4px;border-radius:3px;
+    background:rgba(13,13,13,.06);
+    color:rgba(13,13,13,.78);
+    border:1px solid rgba(13,13,13,.22);
+    border-top-width:2px;
+  }
+  .map-tip .mt-chip em{
+    font-style:normal;font-size:7.5px;font-weight:800;
+    color:rgba(150,86,10,.95);
+  }
+  /* only：粗左边条 + 反色底 + 实线边，与 richer 一眼可分 */
+  .map-tip .mt-chip.only{
+    background:rgba(150,86,10,.20);
+    border:1px solid rgba(150,86,10,.75);
+    border-left-width:3px;
+    color:rgba(110,62,6,.95);
+  }
+  .map-tip .mt-chip.only em{ color:rgba(110,62,6,.95); }
+  /* 容器/植物清单：小标签流，一屏内不滚 */
+  .map-tip .mt-zone-list{
+    margin-top:2px;
+    display:flex;flex-wrap:wrap;gap:2px;
+  }
+  .map-tip .mt-zone-it{
+    font-size:8.5px;line-height:1.25;font-weight:600;
+    padding:1.5px 4px;border-radius:3px;
+    background:rgba(13,13,13,.055);
+    color:rgba(13,13,13,.72);
+    white-space:nowrap;
+  }
   /* 区域卡里的物品行可点：一点就开「按物品反查」并搜这个物品。
      .map-tip 整体是 pointer-events:none（否则会挡住地图拖动），
      这里只把物品行重新放出来，别的区域仍然穿透。 */
@@ -1580,6 +1631,176 @@
     font-family:var(--mono);font-size:7.5px;letter-spacing:.01em;
     white-space:nowrap;
     pointer-events:none;
+  }
+  /* ── 区域排序面板 ────────────────────────────────────────────────
+     阈值全部照抄 ARC·UI·设计《区域排序面板规格-2026-12-17.md》第 8 节常量表，不自拍。
+     三条被规格纠正的关键点：
+       ① 面板底是浅纸色 rgba(250,249,246,.94)，不是深色 —— 我原先写成深色底，
+          t1 紫 / t2 蓝 在深底上偏暗，与地图上的观感对不上。
+       ② t0 近白（#e9ebe9）在纸底上填充 CR 只有 1.14，几乎看不见，必须靠 1px 深描边
+          rgba(13,13,13,.55)（CR 4.24）兜底；但 4.24 > t4 的 3.20，所以描边只围 3px
+          宽色条、不围整行，且 t0 行名字用 .72（t4 用 .88），面积差约 30 倍压住反转。
+       ③ 面板挂 .map-main 内、右 8px / 底 8px，z-index:8（> 画布 1~4，< .map-head 的 12）。
+     宽度/行高四档直接复用 .shell 现成的容器查询断点（container-name:card），不新增 @media。 */
+  .zone-panel{
+    position:absolute;
+    right:8px;bottom:8px;
+    z-index:8;
+    width:208px;
+    display:none;
+    flex-direction:column;
+    border-radius:9px;
+    background:rgba(250,249,246,.94);
+    box-shadow:0 6px 20px rgba(13,13,13,.20), inset 0 0 0 1px rgba(13,13,13,.10);
+    -webkit-app-region:no-drag;
+    overflow:hidden;
+    pointer-events:auto;
+    backdrop-filter:blur(6px);
+  }
+  .zone-panel.show{display:flex;}
+  /* 表头 34px（不许滚）：标题 + 条数 + 关闭 */
+  .zone-panel .zp-h{
+    flex:0 0 auto;
+    height:34px;
+    display:flex;align-items:center;gap:5px;
+    padding:0 6px 0 9px;
+    border-bottom:1px solid rgba(13,13,13,.10);
+  }
+  .zone-panel .zp-title{
+    font-family:var(--font);font-size:11px;font-weight:750;
+    color:rgba(13,13,13,.88);letter-spacing:.02em;
+  }
+  .zone-panel .zp-cnt{
+    font-family:var(--mono);font-size:8.5px;
+    color:rgba(13,13,13,.45);
+  }
+  .zone-panel .zp-x{
+    flex:0 0 auto;
+    width:17px;height:17px;padding:0;
+    border:0;border-radius:5px;
+    background:transparent;color:rgba(13,13,13,.42);
+    font-family:var(--mono);font-size:13px;line-height:1;
+    cursor:pointer;
+  }
+  .zone-panel .zp-x:hover{background:rgba(13,13,13,.09);color:var(--ink);}
+  /* 列表：内部滚动（与 .lib-grid 同等待遇），滚动条细窄不抢眼 */
+  .zone-panel .zp-body{
+    flex:1 1 auto;min-height:0;
+    overflow-y:auto;overflow-x:hidden;
+    overscroll-behavior:contain;
+  }
+  .zone-panel .zp-body::-webkit-scrollbar{width:5px;}
+  .zone-panel .zp-body::-webkit-scrollbar-thumb{
+    background:rgba(13,13,13,.22);border-radius:3px;
+  }
+  .zone-panel .zp-body::-webkit-scrollbar-thumb:hover{background:rgba(13,13,13,.42);}
+  .zone-panel .zp-body::-webkit-scrollbar-track{background:transparent;}
+  /* 分组小标题：等级名 + 该档条数，轻一档、不跟行抢 */
+  .zone-panel .zp-g{
+    display:flex;align-items:center;gap:5px;
+    height:18px;
+    padding:0 9px;
+    font-family:var(--font);font-size:9px;font-weight:750;
+    color:rgba(13,13,13,.45);
+    letter-spacing:.02em;
+  }
+  .zone-panel .zp-g b{
+    font-family:var(--mono);font-size:8px;font-weight:600;
+    color:rgba(13,13,13,.30);
+  }
+  /* 一行 = 一条区域，三列布局：左 3px tier 色条 + 名字/等级 + 右格数。
+     gap:0 + border-bottom（不设行间 gap）—— 密排清单，不是卡片流。 */
+  .zone-panel .zp-row{
+    position:relative;
+    display:flex;align-items:baseline;gap:5px;
+    width:100%;
+    height:24px;
+    padding:4px 10px 4px 15px;
+    border:0;
+    border-bottom:1px solid rgba(13,13,13,.06);
+    border-radius:0;
+    background:transparent;
+    text-align:left;
+    cursor:pointer;
+    -webkit-app-region:no-drag;
+  }
+  .zone-panel .zp-row:last-child{border-bottom:0;}
+  .zone-panel .zp-row:hover{background:rgba(13,13,13,.05);}
+  /* 选中态：行底黄 + 左侧黄条盖住 tier 色（规格 6.3） */
+  .zone-panel .zp-row.on{background:rgba(255,188,19,.55);}
+  .zone-panel .zp-row.on .zp-b{background:var(--yellow) !important;}
+  /* 左侧 tier 色条：3px 宽、上下各缩 2px，像「标记」不像「块」 */
+  .zone-panel .zp-row .zp-b{
+    position:absolute;
+    left:6px;top:2px;bottom:2px;
+    width:3px;border-radius:2px;
+    background:rgb(var(--zp-c));
+  }
+  /* t0 近白必须靠深描边兜底：1px 只围 3px 色条，不围整行（面积差约 30 倍压住反转） */
+  .zone-panel .zp-row .zp-b.hollow{
+    background:transparent !important;
+    box-shadow:inset 0 0 0 1px rgba(13,13,13,.55);
+  }
+  .zone-panel .zp-row .zp-n{
+    flex:1 1 auto;min-width:0;
+    font-family:var(--font);font-size:13px;font-weight:600;line-height:1.25;
+    color:rgba(13,13,13,.88);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  /* t0 行名字弱一档（.72），四级用 .88 —— 与描边配合压住「未分级更抢眼」 */
+  .zone-panel .zp-row.t0 .zp-n{color:rgba(13,13,13,.72);}
+  /* tier 标：紧跟名字、同一行、基线对齐（不是居中，否则像上标错误） */
+  .zone-panel .zp-row .zp-t{
+    flex:0 0 auto;
+    font-family:var(--font);font-size:10px;font-weight:700;
+    color:rgba(13,13,13,.52);
+  }
+  /* 事件条件标：加成 / 仅限，靠字形与边框区分不靠颜色 */
+  .zone-panel .zp-row .zp-e{
+    flex:0 0 auto;
+    font-family:var(--font);font-size:8px;font-weight:750;
+    padding:0 3px;border-radius:3px;
+    background:rgba(13,13,13,.10);
+    color:rgba(13,13,13,.66);
+  }
+  .zone-panel .zp-row .zp-e.only{
+    background:transparent;
+    box-shadow:inset 0 0 0 1px rgba(13,13,13,.34);
+    color:rgba(13,13,13,.58);
+  }
+  /* 格数：右对齐、等宽，保证 1 / 16 / 202 格右边缘对齐 */
+  .zone-panel .zp-row .zp-c{
+    flex:0 0 auto;
+    font-family:var(--mono);font-size:9px;font-weight:400;
+    color:rgba(13,13,13,.45);
+    text-align:right;
+  }
+  /* 无数据占位：三种空态文案分开（规格 7.1），不合并成一句「无数据」 */
+  .zone-panel .zp-nil{
+    padding:14px 12px;
+    font-family:var(--font);font-size:11px;line-height:1.55;
+    color:rgba(13,13,13,.55);
+  }
+  .zone-panel .zp-nil em{
+    display:block;font-style:normal;font-weight:700;font-size:12px;
+    color:rgba(13,13,13,.72);margin-bottom:3px;
+  }
+  /* 四档断点：直接复用 .shell 的容器查询（container-name:card），不新增 @media */
+  @container card (max-width:1080px){ .zone-panel{width:176px;} }
+  @container card (max-width:820px){
+    .zone-panel{width:152px;}
+    .zone-panel .zp-row{height:21px;padding:2px 8px 2px 14px;gap:6px;}
+    .zone-panel .zp-row .zp-n{font-size:12px;}
+    .zone-panel .zp-row .zp-t{font-size:9.5px;}
+    .zone-panel .zp-row .zp-c{font-size:8.5px;}
+  }
+  @container card (max-width:620px){
+    .zone-panel{width:136px;}
+    .zone-panel .zp-row{height:20px;padding:2px 8px 2px 14px;gap:5px;}
+    .zone-panel .zp-row .zp-n{font-size:11px;}
+    .zone-panel .zp-row .zp-t{font-size:9px;}
+    .zone-panel .zp-row .zp-c{font-size:8px;}
+    .zone-panel .zp-g{padding:0 8px;}
   }
   /* 底栏的「来源」小字按閽?*/
   .foot-link{
@@ -2166,6 +2387,18 @@
     z-index:1;
   }
   .map-markers{position:absolute;inset:0;pointer-events:none;}
+  /* 区域层（官方 zones）：画在底图之上、点位之下（z2），实测点位图标是屏幕上
+     最需要看清的东西，区域块只当背景色块，绝不能压住它。
+     与热区层（z4）互不影响：两层各自一张 canvas，各自开关。
+     默认关闭时不画任何东西，开关状态不影响任何交互（pointer-events:none）。 */
+  .map-zone-canvas{
+    position:absolute;left:0;top:0;
+    pointer-events:none;
+    z-index:2;
+    opacity:0;
+    transition:opacity .18s ease;
+  }
+  .map-zone-canvas.on{opacity:1;}
   /* 热区图层：按用户要求盖在点位之上（z4 > 点位 z3 < 底图 z1）。
      pointer-events:none，不挡点位悬停与地图平移；色格半透明，点位仍透得出来。
      默认关闭时不画任何东西（canvas 全透明），开关状态不影响任何交互。 */
@@ -2725,6 +2958,7 @@
               <button class="pill-btn mv" id="mapFit" type="button" title="看全整张地图">全图</button>
               <button class="pill-btn mv" id="mapHome" type="button" title="回到点位密集区">聚点</button>
               <button class="pill-btn mv" id="mapItem" type="button" title="按物品反查：这玩意哪张图、哪个区出">物品</button>
+              <button class="pill-btn mv" id="mapZoneList" type="button" title="按等级列出这张图全部区域，点行定位">区域表</button>
               <button class="pill-btn mv" id="mapSrc" type="button" title="底图与点位来源">来源</button>
             </div>
           </div>
@@ -2738,9 +2972,21 @@
                 <div class="map-markers" id="mapMarks"></div>
               </div>
               <canvas class="map-base-canvas" id="mapBaseCanvas"></canvas>
+              <canvas class="map-zone-canvas" id="mapZoneCanvas"></canvas>
               <canvas class="map-heat-canvas" id="mapHeatCanvas"></canvas>
               <canvas class="map-dot-canvas" id="mapDotCanvas"></canvas>
               <div class="map-tip" id="mapTip" aria-hidden="true"></div>
+              <!-- 区域排序面板：按 tier 列出当前图全部区域（含未分级），点行定位并出明细卡。
+                   浮在地图右下、不进外层流，因此不产生外层滚动。由 mapZoneList 按钮开关。 -->
+              <div class="zone-panel" id="zonePanel" aria-hidden="true">
+                <div class="zp-h">
+                  <span class="zp-title">区域</span>
+                  <span class="zp-cnt" id="zonePanelCnt"></span>
+                  <span class="spacer"></span>
+                  <button class="zp-x" id="zonePanelX" type="button" title="收起区域面板">×</button>
+                </div>
+                <div class="zp-body" id="zonePanelBody"></div>
+              </div>
               <span class="map-credit" id="mapCredit">底图 arctracker.io</span>
             </div>
           </div>
@@ -5388,17 +5634,45 @@ dot:      'M12 5v14M5 12h14'
     else releaseMapMem();
   }
 
-  // 滚轮：在 body 上监听（capture），面板内可滚区域除澶?
-  function canScrollInside(el){
+  // 滚轮：在 body 上监听（capture），面板内可滚区域除外
+  // 【2026-12-17 修回归】原来只判「能不能滚」，能滚就直接 return，
+  // 于是物品面板（.lib-grid / .lib-det）一打开，滚轮全被它吃掉，
+  // 板块永远切不过去 —— 用户报的「进入物品哑膜后，上下板块滑动失效」就是这个。
+  // 现在改成判「这一滚还能不能在它里面继续滚」：只有真的还能往里滚时才让给它，
+  // 已经滚到底/到顶了就把它让回给板块切换。内部滚动完全保留。
+  function canScrollInside(el, deltaY){
     let n = el;
+    const down = deltaY > 0;
     while (n && n !== document.body){
       if (n.scrollHeight > n.clientHeight + 2){
         const ov = getComputedStyle(n).overflowY;
-        if (ov === 'auto' || ov === 'scroll') return true;
+        if (ov === 'auto' || ov === 'scroll'){
+          const top = n.scrollTop;
+          const max = n.scrollHeight - n.clientHeight;
+          // 还能往这一滚的方向继续走，才算「里面吃得下」
+          if (down ? (top < max - 1) : (top > 1)) return true;
+        }
       }
       n = n.parentElement;
     }
     return false;
+  }
+
+  // 内部可滚容器到边界后，把这一滚交回板块切换：
+  // 沿祖先链找出所有真能滚的容器，把它们一起滚到底/到顶，
+  // 再让外层走切板块逻辑（否则滚轮会「空转」，看着像没响应）。
+  function drainScrollInside(el, deltaY){
+    let n = el;
+    const down = deltaY > 0;
+    while (n && n !== document.body){
+      if (n.scrollHeight > n.clientHeight + 2){
+        const ov = getComputedStyle(n).overflowY;
+        if (ov === 'auto' || ov === 'scroll'){
+          n.scrollTop = down ? (n.scrollHeight - n.clientHeight) : 0;
+        }
+      }
+      n = n.parentElement;
+    }
   }
 
   window.addEventListener('wheel', (e) => {
@@ -5409,9 +5683,15 @@ dot:      'M12 5v14M5 12h14'
     const now = Date.now();
     if (now < deckLockUntil) return;
     if (Math.abs(e.deltaY) < 6) return;
-    // 二级列表（植鐗?任务那种展开框）自己可以滚，滚它不该切板鍧?
+    // 二级列表（植物/任务那种展开框）自己可以滚，滚它不该切板块
     if (e.target.closest && e.target.closest('.ms-sub')) return;
-    if (canScrollInside(e.target)) return;
+    // 物品库（整屏浮层）：滚在列表/详情里就归它；滚在别的空白处不动，免得误收起。
+    // 只有在列表或详情已经到边界、还想继续滚时才往下走，收起物品库并切板块。
+    const libOpen = $('libPanel')?.classList.contains('open');
+    // 内部还能继续滚就交给内部；已经到边界了，先把它滚到底再切板块
+    if (canScrollInside(e.target, e.deltaY)) return;
+    if (libOpen && !(e.target.closest && e.target.closest('#libList, #libDet'))) return;
+    drainScrollInside(e.target, e.deltaY);
     // 只有鼠标真的落在「地图缩放区」内才交给缩放；工具条、筛选条、指示条。?    // 板块空白处一律切板块——这就是用户要的「非地图缩放区域滚轮切板鍧椼€嶃€?
     if (deckIdx === 1 && e.target.closest && e.target.closest('#mapView')) return;
 
@@ -5420,6 +5700,9 @@ dot:      'M12 5v14M5 12h14'
     if (next < 0 || next > DECK_MAX) return;
     e.preventDefault();
     deckLockUntil = now + 420;
+    // 物品库是铺满整窗的浮层（.lib inset:0）：不收起它，板块在底下切了也看不见，
+    // 用户看到的就是「上下板块滑动失效」。所以这里先收起物品库，再切板块。
+    if ($('libPanel')?.classList.contains('open')) closeLib();
     deckGo(next);
   }, { passive: false, capture: true });
 
@@ -5666,6 +5949,9 @@ dot:      'M12 5v14M5 12h14'
     // 换图：先把当前事件记下来，界面顶部要标出「你正在看哪个事件」
     mapState.eventName = nameOf(e);
     mapState.eventMapKey = e.nameEn || e.name || '';
+    // 区域层的事件激活态：标题或中文名都试着换成 chips 用的 slug，
+    // 认不出（这事件不在 83 条区域的条件里）就空着，区域层不进激活态。
+    mapState.eventSlug = zoneSlugOf(e.nameEn || '') || zoneSlugOf(e.name || '');
     // 筛点：只留该事件的关注组，其余整组关掉
     const focus = eventFocus(e);
     applyEventFocus(focus);
@@ -5700,6 +5986,7 @@ dot:      'M12 5v14M5 12h14'
   function clearEventFocus(){
     mapState.eventName = '';
     mapState.eventMapKey = '';
+    mapState.eventSlug = '';        // 区域层同时退出事件激活态
     mapState.subAllow = null;
     mapState.hidden.clear();
     mapState.subHidden.clear();
@@ -5708,6 +5995,7 @@ dot:      'M12 5v14M5 12h14'
     initHiddenGroups();
     buildMapSide();
     updateEventBadge();
+    scheduleDotPaint();             // 区域层要重画回原样
   }
 
   // 地图顶栏右侧的事件标签：看得出「现在这张图是按哪个事件筛的」
@@ -5765,6 +6053,10 @@ dot:      'M12 5v14M5 12h14'
     // 当前地图是按哪个事件筛的（空 = 用户自己筛的）
     eventName: '',
     eventMapKey: '',
+    // 当前事件在 zones.chips 里的 slug（electromagnetic-storm 这种）。
+    // 空 = 没按事件筛，区域层不进「事件激活态」，画面与原来完全一致。
+    // 用户 2026-12-17 要求：28 条 chip 不能只当文字标签，要驱动画布。
+    eventSlug: '',
     // 事件筛点的型号白名单：{ 组key: [型号小写, ...] }。空 = 不按型号筛
     subAllow: null,
     // ARC 型号名表（arc-leads.json 的 maps）：{ "<mapId>": { "x,y,subtype": [lead...] } }
@@ -5780,12 +6072,23 @@ dot:      'M12 5v14M5 12h14'
     mapLayersFor: 0,
     // 物品中文名与元数据（item-names.json，205 个）
     itemNames: null,
+    // 区域卡里容器/植物的简中名（zone-item-cn.json，67 容器 + 14 植物）
+    // 上游 zones.json 只给英文 slug，这张表是逐条抓的官方简中，抓不到的会标「待补」
+    zoneItemCn: null,
     // 当前鼠标落在哪个战利品区域（避免每次 pointermove 都重算物品清单）
     areaHit: null,
     // 「热区」开关：默认关闭。开启后在地图上层（点位之下）画官方热度格
     // 与战利品区域轮廓色块；关闭时画布清空、完全恢复原样。
     // 这张画布 pointer-events:none，所以开关状态不影响点位悬停与点击。
     heatOn: false,
+    // 「区域」开关（官方 zones 层）：默认关闭。开启后在 z2 层按 tier 上色画区域块，
+    // 关闭时画布缩成 1×1、完全恢复原样。与 heatOn 各自独立。
+    zoneOn: false,
+    // 当前鼠标落在哪个官方区域（避免每次 pointermove 都重算卡内容）
+    zoneHit: null,
+    // 本次按下是否还算「点击」：pointerdown 记起点，pointermove 超过 4px 就判为拖动。
+    // 区域卡走点击触发（区域内点位太密，悬停只能出点位卡），靠这个字段区分点击与拖动。
+    mapClick: null,
   };
 
   async function initMap(){
@@ -5979,6 +6282,183 @@ dot:      'M12 5v14M5 12h14'
     return inside;
   }
 
+  /* ---------- 官方区域层（zones）----------
+     数据：src/map-<slug>.json 的 zones 段，官方原样，键为 map / cutoffsPct / zones。
+     真正的区域数组是 zones.zones，单条字段：
+       id, name{20 语言}, kind, tier(1..4|null), small, floor, chips[], cells[], containers[], plants[]
+
+      ★ 全 83 条都没有 polygon/outline/bounds，区域形状只能由 cells 格网推出来。
+        cells 里存的是格号，格号 = row * cols + col（heat.unit 原文：
+        "cell index = row * cols + col, rows from lat0 and columns from lng0"），
+        一格覆盖 [lat0+row*size, +size) × [lng0+col*size, +size)。
+
+      ★ 换算绝不新写一套：直接复用 heatCellCorners()，它做的正是
+        存储坐标 → GLOBAL_AFFINE → k=imgH/分母 → 逻辑像素矩形，
+        热区层用它画出来与点位严丝合缝，区域层用同一函数就不会有第二套映射。
+
+      ★ 换算正确性已用 areas 的官方轮廓做过交叉验证（2026-12-16）：
+        拿同名 areas 的 outline 外接框当基准（轮廓换算走 outlineToPixels，
+        已被 q-layers-denom.js 实测过 1024 口径中位距 6.7~14.1px），
+        7 图 83 条里 79 条落在轮廓外接框内（容差 30 存储单位）；
+        4 条越界的真实原因均已查明且与公式无关：
+          · blue-gate 的 Industrial 与 Security 两条 areas 轮廓完全相同
+            （lat[229.7,765.5] lng[225.5,733.0]），是 areas 侧粒度粗
+          · the-spaceport/LaunchTowerTunnels 是地下隧道，格网 12x13 格 vs 轮廓只 11x10 格
+          · dam-battleground/Hydrodomes 格网 13x7 格略超轮廓
+        同图同名中心差：Administration -5.2/2.1、WaterControl -3.3/1.8、
+        ResearchCenter 9.4/2.3 —— 全部小于一格（大坝 size=12.1）。
+
+     区域块与 areas 轮廓是两件事：areas 是「战利品撒点区域」（带物品份额），
+     zones 是「官方区域分级」（带 tier 与容器/植物清单）。两者 id 同名但用途不同，
+     界面上各自独立开关，互不干扰。 */
+  function buildZoneLayer(zonesRaw, heat, mapId){
+    if (!zonesRaw || !zonesRaw.zones || !Array.isArray(zonesRaw.zones)) return null;
+    if (!heat || !heat.size || !heat.cols) return null;
+
+    const sz = heat.size, cols = heat.cols;
+    const list = [];
+    for (const z of zonesRaw.zones){
+      const cells = Array.isArray(z.cells) ? z.cells : [];
+      if (!cells.length) continue;   // 没有格号就画不出形状，不假装有
+      // 每格换算成像素矩形，同时累计包围盒（供命中粗筛与取景）
+      const rects = [];
+      let x0 = 1e12, y0 = 1e12, x1 = -1e12, y1 = -1e12;
+      for (const ci of cells){
+        const row = Math.floor(ci / cols), col = ci % cols;
+        if (row < 0 || col < 0 || col >= cols) continue;
+        const lat = heat.lat0 + row * sz;
+        const lng = heat.lng0 + col * sz;
+        const c = heatCellCorners(lat, lng, sz, mapId);
+        if (!c || !(c.w > 0) || !(c.h > 0)) continue;
+        rects.push(c);
+        if (c.x < x0) x0 = c.x;
+        if (c.y < y0) y0 = c.y;
+        if (c.x + c.w > x1) x1 = c.x + c.w;
+        if (c.y + c.h > y1) y1 = c.y + c.h;
+      }
+      if (!rects.length) continue;
+      list.push({
+        id: z.id,
+        // 界面一律显示 zh-CN；缺了就退回 id 尾段，不留空白
+        cn: (z.name && z.name['zh-CN']) || String(z.id).split('/').pop(),
+        en: (z.name && z.name.en) || String(z.id).split('/').pop(),
+        kind: z.kind || '',
+        tier: (typeof z.tier === 'number') ? z.tier : null,
+        small: !!z.small,
+        floor: z.floor || null,
+        chips: Array.isArray(z.chips) ? z.chips : [],
+        containers: Array.isArray(z.containers) ? z.containers : [],
+        plants: Array.isArray(z.plants) ? z.plants : [],
+        cells: cells.length,
+        cells0: cells,      // 原始格号，仅供位置实测反算行列，界面不读
+        rects,
+        bbox: [x0, y0, x1, y1],
+        bboxArea: (x1 - x0) * (y1 - y0),
+      });
+    }
+    if (!list.length) return null;
+    // 小区域优先命中（与 areas 同一套逻辑：点重叠处取最贴合的那块）
+    const byBox = list.slice().sort((p, q) => p.bboxArea - q.bboxArea);
+    return {
+      map: zonesRaw.map || '',
+      cutoffsPct: Array.isArray(zonesRaw.cutoffsPct) ? zonesRaw.cutoffsPct : null,
+      list,
+      hitOrder: byBox,
+      size: sz, lat0: heat.lat0, lng0: heat.lng0, rows: heat.rows, cols: heat.cols,
+    };
+  }
+
+  // tier → 颜色。刻意避开 areas 轮廓用的橙 (226,88,40)，
+  // 也避开热区那两条（lootZones 橙红 / building 青 / nature 绿），
+  // 这样区域层与它们同时开着，用户仍能一眼分清哪个是哪个。
+  // 1 级最富 → 紫；2 → 蓝；3 → 青绿；4 → 灰蓝；未分级 → 中性灰。
+  // 五色按 L* 单调阶梯重排（2026-12-16 UI 审查）：
+  // tier4 与未分级原本 30% 叠纸底后 ΔE 只有 2.91，blue-gate 一张图里两者并存，
+  // 填充面分不出来。改成约束搜索出来的这组：10 对里最低 ΔE=7.96、ΔL*=10.3。
+  // 色相锁死不变：1 紫 / 2 蓝 / 3 青绿 / 4 灰蓝 / 未分级 近白中性。
+  // 2026-12-16 复审更正：真实底图是暗色卫星地形图（7 图均亮 46~120），不是纸色底。
+  // 合成到底图上后 CR 单调递增 t1 1.10 < t2 1.22 < t3 1.31 < t4 1.54，
+  // 与战利品等级同序（越高越显眼），保持不动；未分级原本 CR 2.37 成了最亮的一块，
+  // 已改成空心（填充 .06 + 中灰描边），见 drawZones。
+  const ZONE_TIER_RGB = {
+    1: '109,32,192',   // #6d20c0 紫
+    2: '22,86,215',    // #1656d7 蓝
+    3: '40,121,111',   // #28796f 青绿
+    4: '127,140,170',  // #7f8caa 灰蓝
+    0: '233,235,233',  // #e9ebe9 未分级（近白中性，与 tier4 拉开亮度）
+  };
+  function zoneTierRgb(t){ return ZONE_TIER_RGB[t == null ? 0 : t] || ZONE_TIER_RGB[0]; }
+  function zoneTierLabel(t){
+    if (t === 1) return '1 级';
+    if (t === 2) return '2 级';
+    if (t === 3) return '3 级';
+    if (t === 4) return '4 级';
+    return '未分级';
+  }
+
+  // ── 事件激活态（chips 驱动区域层）────────────────────────────────────
+  // 用户 2026-12-17：28 条 chip 不能只当悬浮卡里的文字标签，事件一开就要能
+  // 在地图上直接看出「哪几片变富」。数据来源是 map-*.json 里 zones[].chips
+  // （{ event: slug, kind: 'richer' | 'only' }），全本地、零网络依赖、不碰坐标。
+  //
+  // 两态不许只靠颜色分开（色弱也得一眼看清），所以差别同时落在三处：
+  //   richer：白色斜纹（纹理有无）+ 实线描边加粗
+  //   only  ：无斜纹 + 虚线描边加粗（线条断不断 + 粗细）
+  // 三处差异分别落在纹理、断续、粗细，色弱/色盲/灰度下都还在。
+  // 事件没激活（mapState.eventSlug 为空）时两态都不进，画面与原来逐像素一致。
+  //
+  // 阈值全部照抄 ARC·UI·设计《事件激活态规格-2026-12-17.md》第 5 节，不自拍。
+  // 那条规格改掉了我三处错：① 斜纹逐格重画导致覆盖 94.1% 等于涂实心；②
+  // Math.max 把 tier0 抬到 .30 又把「未分级比 4 级还亮」的语义反转带回来；
+  // ③ 靠提填充亮度做 richer 只有 ΔE 1.84 且压低点位对比度。所以现在填充冻结、
+  // 提亮全交给斜纹与描边。
+  const ZONE_EV_STYLE = {
+    // 填充：两态都冻结，不许随事件态变（tier0 走自己的 0.06，见 drawZones）
+    richerFillAlpha: 0.30,   // 与未激活档一致
+    onlyFillAlpha: 0.30,     // 同上；tier0 必须仍走 0.06
+    // 描边
+    richerStrokeAlpha: 1.00,
+    onlyStrokeAlpha: 0.95,
+    richerLineWidth: 2.4,    // 未激活 1.2 → 2.4（物理 1.8 → 3.6px）
+    onlyLineWidth: 2.4,
+    onlyDash: [7, 4],        // 实段/线宽 2.92；[5,3] 只有 2.08，读不出虚线
+    // 斜纹：必须整块 bbox 铺一遍。逐格重画会让一个 8.4px 格被 6 条线扫过、
+    // 邻格再各画一遍，实测平均 alpha 0.748 / 覆盖 94.1%，等于把区域涂成实心。
+    hatchAngle: -Math.PI / 4,
+    hatchGap: 8,             // CSS px → 12 物理px
+    hatchWidth: 1.6,         // CSS px → 2.4 物理px（物理 ≥2.0 才在 150% 屏成线）
+    hatchAlpha: 0.45,
+    hatchColor: '255,255,255', // 必须白：tier 同色 ΔE 只有 1.13~2.22，等于没画
+  };
+  // 事件激活态在本次绘制里落到了哪几条区域 —— 自测直接读这个对账，不靠看图
+  let zoneEvStats = { slug: '', richer: [], only: [] };
+
+  // 屏幕坐标 → 命中的官方区域（zones）。只在国际服、且当前图有 zones 且区域层开着时才可能命中。
+  // 命中判定：包围盒粗筛 → 逐个格子矩形精确判（格网本身就是矩形，不需要光线法）。
+  function zoneAt(imgX, imgY){
+    const L = mapState.mapLayers;
+    if (mapState.region !== 'global' || !L || !L.zones) return null;
+    if (!mapState.zoneOn) return null;      // 层关着就不该能点到看不见的东西
+    const floor = mapState.floor;
+    for (const z of L.zones.hitOrder){
+      if (z.floor && floor !== 'all' && z.floor !== floor) continue;
+      const b = z.bbox;
+      if (imgX < b[0] || imgX > b[2] || imgY < b[1] || imgY > b[3]) continue;
+      for (const c of z.rects){
+        if (imgX >= c.x && imgX <= c.x + c.w && imgY >= c.y && imgY <= c.y + c.h) return z;
+      }
+    }
+    return null;
+  }
+
+  // 视口坐标 → 区域
+  function zoneAtView(px, py){
+    if (mapState.region !== 'global' || !mapState.mapLayers || !mapState.mapLayers.zones) return null;
+    const { x, y, k } = mapState.view;
+    if (!k) return null;
+    return zoneAt((px - x) / k, (py - y) / k);
+  }
+
   async function loadMapLayers(mapId){
     // 国服：整套图层不出，并清空手里的
     if (mapState.region !== 'global'){
@@ -6005,6 +6485,14 @@ dot:      'M12 5v14M5 12h14'
         if (nm && nm.ok !== false) mapState.itemNames = nm;
       } catch { /* 没有名字表就退回原始 id，但不该发生 */ }
     }
+    // 区域卡里容器/植物的简中名（67 容器 + 14 植物，一次读全，全图共用）
+    // 上游 zones.json 只给 slug，这张表是逐条从 arctracker.io/zh-CN 抓的官方简中。
+    if (!mapState.zoneItemCn && window.ARC.getZoneItemCn){
+      try {
+        const zc = await window.ARC.getZoneItemCn();
+        if (zc && zc.ok !== false) mapState.zoneItemCn = zc;
+      } catch { /* 没有表就显示「待补」，不编中文名 */ }
+    }
     // 轮廓换成像素坐标并算好包围盒；面积最小的先命中（最贴合的那块）
     const areas = (j.areas || []).map((a) => {
       const rings = a.outline && a.outline.length ? outlineToPixels(a.outline, mapId) : [];
@@ -6017,7 +6505,8 @@ dot:      'M12 5v14M5 12h14'
     }).filter((a) => a.items.length);
     areas.sort((x, y) => x.bboxArea - y.bboxArea);
 
-    mapState.mapLayers = { map: j.map || '', areas, byId: {}, heat: j.heat || null };
+    mapState.mapLayers = { map: j.map || '', areas, byId: {}, heat: j.heat || null,
+                            zones: buildZoneLayer(j.zones, j.heat, mapId) };
     for (const a of areas) mapState.mapLayers.byId[a.id] = a;
     mapState.mapLayersFor = mapId;
     mapState.areaHit = null;
@@ -6135,6 +6624,7 @@ dot:      'M12 5v14M5 12h14'
       // 图层异步读盘比 buildMapSide 首帧晚：首帧 hasHeat=false 没建热区按钮，
       // 这里数据到位后补挂，否则国际服七张图都看不到「热区」开关。
       ensureHeatToggle();
+      ensureZoneToggle();
       if (v && v.clientWidth) paintMapView();
     }).catch(() => {});
     // 底图是异步解码的。如果用户在 1~2 秒里已经开始缩放/拖动，加载完成时不能
@@ -6439,8 +6929,60 @@ dot:      'M12 5v14M5 12h14'
   // 底图 + 点位一起画：都在视口层?canvas 上，共用一?rAF。?
   function paintMapView(){
     drawBase();
+    drawZones();
     drawHeat();
     drawMarkers();
+    // 面板与图层状态的联动（关层收起 / 开层恢复）必须在这里做，不能只在
+    // drawZones 的关闭分支里做 —— 那样只有「关」这一侧生效，开回来永远不恢复。
+    syncZonePanelWithLayer();
+    // 区域面板挂在重画链尾：换图 / 换楼层 / 换服区 / 开关区域层都会走到这里，
+    // 面板内容因此自动跟当前图对齐，不会漏掉某条分支导致显示上一张图的区域。
+    if (zonePanelShown()) buildZonePanel();
+  }
+
+  // 面板是否开着（渲染前判一下，关着就不必重建 DOM）
+  function zonePanelShown(){
+    const p = $('zonePanel');
+    return !!(p && p.classList.contains('show'));
+  }
+
+  // 区域层关掉时面板必须跟着收起（规格验证清单 21）：否则会留下一个
+  // 「地图上没有区域色块、面板里却列着 23 条区域」的自相矛盾状态。
+  // 关层只「暂时收起」，记住用户原本开着面板这个意图（zonePanelWanted），
+  // 层重新打开时自动恢复，不必让用户再点一次「区域表」。
+  function syncZonePanelWithLayer(){
+    const p = $('zonePanel');
+    if (!p) return;
+    const isShown = p.classList.contains('show');
+
+    // 情形 A（规格 7.1）：国服视图。面板**要保持显示**并给出「区域层仅国际服可用」，
+    // 直接收起来等于把原因也藏了，用户只会以为插件坏了。
+    // 这里的空态文案由 buildZonePanel 按 region 分支渲染。
+    if (mapState.region !== 'global'){
+      if (!isShown && zonePanelWanted){
+        p.classList.add('show');
+        p.setAttribute('aria-hidden', 'false');
+        buildZonePanel();
+      }
+      return;
+    }
+
+    // 用户主动关掉区域层：面板收起，但记住意图，开回来时自动恢复。
+    if (!mapState.zoneOn){
+      if (isShown){
+        zonePanelWanted = true;
+        p.classList.remove('show');
+        p.setAttribute('aria-hidden', 'true');
+      }
+      return;
+    }
+
+    // 层可用且开：按用户意图恢复（幂等）
+    if (zonePanelWanted && !isShown){
+      p.classList.add('show');
+      p.setAttribute('aria-hidden', 'false');
+      buildZonePanel();
+    }
   }
 
   // ── 热区图层 ──────────────────────────────────────────────────────────
@@ -6486,6 +7028,191 @@ dot:      'M12 5v14M5 12h14'
   }
 
   let heatStats = null;   // 供验收钩子读：本帧画了多少格、值域多少
+  let zoneStats = null;   // 同上，区域层
+
+  // ── 区域层绘制（官方 zones）─────────────────────────────────────────────
+  // 画法：每条区域把它的每个格子按 tier 上色填实（格子之间留缝用 +0.6 消），
+  // 再沿区域外缘描一圈同色实线，让边界在没有颜色的接缝处也能看清。
+  // 刻意不做成「一个统一填充的多边形」：官方只给格号不给轮廓，
+  // 自己连轮廓会把不规则的区域糊成一大块，反而误导人。
+  function drawZones(){
+    const view = $('mapView');
+    const cv = $('mapZoneCanvas');
+    if (!view || !cv) return;
+    const vw = view.clientWidth, vh = view.clientHeight;
+    if (!vw || !vh) return;
+
+    // 关掉时：画布清干净、透明、尺寸不占位（与热区层同一套复原法）
+    if (!mapState.zoneOn || mapState.region !== 'global'){
+      cv.classList.remove('on');
+      if (cv.width !== 1 || cv.height !== 1){
+        cv.width = 1; cv.height = 1;
+        cv.style.width = '0px'; cv.style.height = '0px';
+      }
+      zoneStats = { on: false, zones: 0 };
+      syncZonePanelWithLayer();      // 面板不能留在地图上唱空城计
+      return;
+    }
+
+    const L = mapState.mapLayers;
+    const Z = L && L.zones;
+    if (!Z || !Z.list.length){
+      cv.classList.remove('on');
+      if (cv.width !== 1 || cv.height !== 1){ cv.width = 1; cv.height = 1;
+        cv.style.width = '0px'; cv.style.height = '0px'; }
+      zoneStats = { on: true, zones: 0, noData: true };
+      return;
+    }
+
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const pw = Math.round(vw * dpr), ph = Math.round(vh * dpr);
+    if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph; }
+    cv.style.width = vw + 'px';
+    cv.style.height = vh + 'px';
+    cv.classList.add('on');
+
+    const g = cv.getContext('2d');
+    if (!g) return;
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, vw, vh);
+
+    const { x, y, k } = mapState.view;
+    const floor = mapState.floor;   // top / bottom / all
+
+    zoneStats = { on: true, zones: 0, cells: 0, floor, tiers: { 1:0, 2:0, 3:0, 4:0, 0:0 },
+                  noData: false, cutoffsPct: Z.cutoffsPct };
+
+    // 事件激活态：只有「按事件筛了 + 区域层开着 + 国际服」才进。
+    // slug 为空时下面每个 z 的 kind 必然是 ''，绘制路径与原来完全相同。
+    const evSlug = mapState.eventSlug || '';
+    zoneEvStats = { slug: evSlug, richer: [], only: [] };
+    const ST = ZONE_EV_STYLE;
+
+    g.globalCompositeOperation = 'source-over';
+    g.lineWidth = 1.2;
+
+    for (const z of Z.list){
+      // 楼层过滤：区域若标了 floor 就跟着地表/地下切换走；
+      // floor 为 null 的（83 条里除极少数都是）视为全楼层通用，任何楼层都显示。
+      if (z.floor && floor !== 'all' && z.floor !== floor) continue;
+
+      const rgb = zoneTierRgb(z.tier);
+      const key = z.tier == null ? 0 : z.tier;
+      // 这条区域在当前事件里是什么身份（'' / 'richer' / 'only'）
+      const evKind = chipKindOf(z, evSlug);
+      // 统计按语义记（不含视口裁剪）：事件一开，命中的区域不管滚到哪里都算命中，
+      // 自测据此与 chips 原文对账，不会被「当前视野没框到」干扰。
+      if (evKind === 'richer') zoneEvStats.richer.push(z.id);
+      else if (evKind === 'only') zoneEvStats.only.push(z.id);
+
+      // 视口外整块跳过：先用包围盒粗筛
+      const bx = x + z.bbox[0] * k, by = y + z.bbox[1] * k;
+      const bw = (z.bbox[2] - z.bbox[0]) * k, bh = (z.bbox[3] - z.bbox[1]) * k;
+      if (bx > vw || by > vh || bx + bw < 0 || by + bh < 0) continue;
+
+      // 填充：逐格实色（同一条区域格与格之间不留缝）
+      // 未分级(tier0)走「空心」：真实底图是暗色卫星地形图（7 图均亮 46~120），
+      // 它原来的近白填充 .30 叠上去合成 rgb(104,109,112)、对比底图 CR 2.37，
+      // 成了全场最亮最抢眼的一块，比 4 级还突出，语义完全反了。
+      // 改成极淡填充 + 中灰描边，用「有轮廓、无实块」与四级区分，不再靠亮度。
+      //
+      // 事件激活态（用户 2026-12-17：chips 要驱动画布）：
+      //   填充两态都冻结 —— richer 不靠提亮（实测 ΔE 只有 1.84，还压低点位对比度），
+      //   提亮全交给斜纹与描边。tier0 永远 .06，绝不能被 Math.max 抬到 .30，
+      //   否则「未分级比 4 级还亮」的语义反转（12-16 修掉的）又回来了。
+      const fillAlpha = (key === 0) ? 0.06 : 0.30;
+      g.fillStyle = 'rgba(' + rgb + ',' + fillAlpha.toFixed(3) + ')';
+      for (const c of z.rects){
+        const sx = x + c.x * k, sy = y + c.y * k;
+        const sw = c.w * k, sh = c.h * k;
+        if (sx > vw || sy > vh || sx + sw < 0 || sy + sh < 0) continue;
+        g.fillRect(sx, sy, sw + 0.6, sh + 0.6);
+      }
+
+      // richer 的斜纹层：白色 −45° 斜纹，**整块 bbox 只铺一遍**。
+      // 规格 1.1 / 硬伤 1 实测过：逐格重画（每个格子自己 beginPath + off 扫 ±len）
+      // 会让一个 8.4px 的格子被 6 条线扫过、相邻格子再各重画一遍，
+      // 平均 alpha 0.748、覆盖 ≥0.10 的面积 94.1%、420 条 stroke ——
+      // 那不是纹理，是把区域涂成实心 tier 色（CR 1.04~1.26）。
+      // 所以：clip 用格子并集，线在 bbox 上连续扫一遍，len 取 bbox 对角线。
+      if (evKind === 'richer'){
+        g.save();
+        g.beginPath();
+        for (const c of z.rects){
+          const sx = x + c.x * k, sy = y + c.y * k;
+          const sw = c.w * k, sh = c.h * k;
+          if (sx > vw || sy > vh || sx + sw < 0 || sy + sh < 0) continue;
+          g.rect(sx, sy, sw + 0.6, sh + 0.6);
+        }
+        g.clip();
+        g.lineWidth = ST.hatchWidth;
+        g.strokeStyle = 'rgba(' + ST.hatchColor + ',' + ST.hatchAlpha + ')';
+        const hbx = x + z.bbox[0] * k, hby = y + z.bbox[1] * k;
+        const hbw = (z.bbox[2] - z.bbox[0]) * k, hbh = (z.bbox[3] - z.bbox[1]) * k;
+        const diag = Math.hypot(hbw, hbh);
+        g.beginPath();
+        // 起点放在 bbox 左下角往左下各扩 diag，保证整块被扫满；
+        // 方向向 -45°（右上）走 diag 长，正好穿过 bbox 对角线。
+        for (let off = -diag; off <= diag; off += ST.hatchGap){
+          const ox = hbx + off, oy = hby + hbh;
+          g.moveTo(ox, oy);
+          g.lineTo(ox + Math.SQRT1_2 * diag, oy - Math.SQRT1_2 * diag);
+        }
+        g.stroke();
+        g.restore();
+        g.lineWidth = 1.2;
+      }
+
+      // 描边：沿每个格子的四条边画，只画「邻格不同属」的那些边（外缘），
+      // 内部接缝不描，否则区域内部全是网格线，看着像表格不像地图。
+      // 邻格判定用集合查表（键=四舍五入后的像素左上角），
+      // 不用 some() 逐格遍历 —— 大区域 69 格会变成 69² 次比较。
+      // 描边色：未分级(tier0)改为空心后，轮廓就是它唯一的识别依据，
+      // 所以用中灰 rgba(150,156,164,.80) 明确描边；其余四级照旧用自己颜色的高不透明度。
+      //
+      // 事件激活态的第二层识别（不只靠颜色，色弱也要能分）：
+      //   richer → 实线 + 加粗（配合填充提亮与斜纹）
+      //   only   → 虚线 + 加粗（填充不动，靠虚线与「有断续」区分）
+      // 未激活时走原来的 strokeStyle / lineWidth 1.2，逐像素不变。
+      if (evKind === 'richer' || evKind === 'only'){
+        const a = (evKind === 'richer') ? ST.richerStrokeAlpha : ST.onlyStrokeAlpha;
+        g.strokeStyle = (key === 0) ? ('rgba(150,156,164,' + a + ')') : ('rgba(' + rgb + ',' + a + ')');
+        g.lineWidth = (evKind === 'richer') ? ST.richerLineWidth : ST.onlyLineWidth;
+        g.setLineDash((evKind === 'only') ? ST.onlyDash : []);
+      } else {
+        g.strokeStyle = (key === 0) ? 'rgba(150,156,164,.80)' : ('rgba(' + rgb + ',.92)');
+        g.lineWidth = 1.2;
+        g.setLineDash([]);
+      }
+      g.beginPath();
+      const seen = new Set();
+      const pk = (px, py) => Math.round(px * 2) + ',' + Math.round(py * 2);
+      for (const c of z.rects){
+        seen.add(pk(x + c.x * k, y + c.y * k));
+      }
+      for (const c of z.rects){
+        const sx = x + c.x * k, sy = y + c.y * k;
+        const sw = c.w * k, sh = c.h * k;
+        if (sx > vw || sy > vh || sx + sw < 0 || sy + sh < 0) continue;
+        if (!seen.has(pk(sx, sy - sh))) { g.moveTo(sx, sy); g.lineTo(sx + sw, sy); }               // 上
+        if (!seen.has(pk(sx, sy + sh))) { g.moveTo(sx, sy + sh); g.lineTo(sx + sw, sy + sh); }     // 下
+        if (!seen.has(pk(sx - sw, sy))) { g.moveTo(sx, sy); g.lineTo(sx, sy + sh); }               // 左
+        if (!seen.has(pk(sx + sw, sy))) { g.moveTo(sx + sw, sy); g.lineTo(sx + sw, sy + sh); }     // 右
+      }
+      g.stroke();
+      g.setLineDash([]);
+      g.lineWidth = 1.2;
+
+      zoneStats.zones++;
+      zoneStats.cells += z.rects.length;
+      zoneStats.tiers[key] = (zoneStats.tiers[key] || 0) + 1;
+    }
+
+    // 顶部工具卡那一条不往上透（与 drawBase / drawHeat 同一条）
+    const cb = cardBottomInView();
+    if (cb > 0) g.clearRect(0, 0, vw, cb);
+  }
+
 
   function drawHeat(){
     const view = $('mapView');
@@ -6651,6 +7378,9 @@ dot:      'M12 5v14M5 12h14'
                      cssW: cv.style.width, cssH: cv.style.height } : null,
       stats: heatStats,
       hasHeat: !!(mapState.mapLayers && mapState.mapLayers.heat),
+      hasZones: !!(mapState.mapLayers && mapState.mapLayers.zones),
+      zoneCount: (mapState.mapLayers && mapState.mapLayers.zones) ? mapState.mapLayers.zones.list.length : 0,
+      zoneStats,
       areas: mapState.mapLayers ? mapState.mapLayers.areas.length : 0,
       hoverLen: hoverIndex.length,
       marks: mapState.data ? mapState.data.marks.length : 0,
@@ -7266,7 +7996,14 @@ dot:      'M12 5v14M5 12h14'
 
     // 没有点到具体点位时，看鼠标是不是落在某个战利品区域里。
     // 点位优先：点到点就出点的卡（信息更精确），点空白处才出区域的卡。
+    // 三层优先级：点位 > 官方区域(zones) > 战利品撒点区域(areas)。
+    // 官方区域排在撒点区域之前，因为它带 tier 与容器/植物清单，信息更具体。
     if (!best){
+      const zone = zoneAtView(px, py);
+      if (zone){
+        showZoneTip(tip, view, zone, px, py);
+        return;
+      }
       const area = areaAtView(px, py);
       if (area){
         showAreaTip(tip, view, area, px, py);
@@ -7331,7 +8068,210 @@ dot:      'M12 5v14M5 12h14'
     areaTipAnchor = { x: r.left + px, y: r.top + py };
   }
 
-  // 撤离点：只画外环 + 实心点。
+  // 显示官方区域卡（zones）。与点位卡、撒点区域卡共用 #mapTip，切换时清 hoverKey 强制重建。
+  function showZoneTip(tip, view, zone, px, py){
+    const id = 'zone|' + zone.id;
+    if (mapState.hoverKey !== id){
+      mapState.hoverKey = id;
+      tip.innerHTML = buildZoneTipHtml(zone);
+      mapState.zoneHit = zone;
+    }
+    tip.classList.add('show');
+    const tw = tip.offsetWidth || 150;
+    const th = tip.offsetHeight || 80;
+    const vw = view.clientWidth;
+    // 卡比视口还宽的话贴左，避免 left 算出负数被裁掉左边
+    const left = tw + 8 >= vw ? vw / 2 : Math.max(tw / 2 + 4, Math.min(vw - tw / 2 - 4, px));
+    const minTop = Math.min(cardBottomInView() + 4, Math.max(4, view.clientHeight - th - 4));
+    const maxTop = Math.max(minTop, view.clientHeight - th - 4);
+    const below = py - th - 24 < minTop && py + 24 <= maxTop;
+    tip.classList.toggle('below', below);
+    tip.style.left = left + 'px';
+    const top = Math.max(minTop, Math.min(maxTop, below ? py + 24 : py - th - 24));
+    tip.style.top = (below ? top - 12 : top + th + 12) + 'px';
+    const r = view.getBoundingClientRect();
+    areaTipAnchor = { x: r.left + px, y: r.top + py };
+  }
+
+  // 区域卡内容：名称 + tier + 事件条件 + 容器清单 + 植物清单。
+  // 容器/植物一律翻成国服名（走 itemMetaOf 的同一张对照表，缺表退回原始 id）。
+  function buildZoneTipHtml(z){
+    const rgb = zoneTierRgb(z.tier);
+    let html = `<div class="mt-row"><span class="mt-area-ico" style="color:rgb(${rgb})">◆</span>`
+      + `<span>${escMap(z.cn)}</span></div>`;
+
+    const sub = [zoneTierLabel(z.tier), z.cells ? z.cells + ' 格' : ''].filter(Boolean).join(' · ');
+    if (sub) html += `<div class="mt-sub">${escMap(sub)}</div>`;
+
+    // 事件条件标记：richer = 该事件期间更富，only = 只在该事件出现。
+    // 两种状态必须视觉可辨：richer 用实心描边，only 用虚线+更亮，
+    // 不靠颜色区分（色弱也得看得出），所以不只换颜色还换字。
+    if (z.chips && z.chips.length){
+      html += '<div class="mt-zone-chips">';
+      for (const ch of z.chips){
+        const isOnly = ch.kind === 'only';
+        const label = isOnly ? '仅限' : '加成';
+        const ev = eventCnOf(ch.event) || ch.event || '';
+        html += `<span class="mt-chip${isOnly ? ' only' : ''}">`
+          + `<em>${escMap(label)}</em>${escMap(ev)}</span>`;
+      }
+      html += '</div>';
+    }
+
+    // 容器清单
+    if (z.containers && z.containers.length){
+      html += `<div class="mt-area-h">容器（共 ${z.containers.length} 类）</div>`;
+      html += '<div class="mt-zone-list">';
+      for (const c of z.containers){
+        html += `<span class="mt-zone-it">${escMap(zoneItemCnOf(c))}</span>`;
+      }
+      html += '</div>';
+    }
+    // 植物清单
+    if (z.plants && z.plants.length){
+      html += `<div class="mt-area-h">植物（共 ${z.plants.length} 类）</div>`;
+      html += '<div class="mt-zone-list">';
+      for (const p of z.plants){
+        html += `<span class="mt-zone-it">${escMap(zoneItemCnOf(p))}</span>`;
+      }
+      html += '</div>';
+    }
+    if (!z.containers.length && !z.plants.length){
+      html += '<div class="mt-area-h">该区域无容器/植物清单</div>';
+    }
+    return html;
+  }
+
+  // 事件 slug → 官方简中名。zones.chips 给的是 slug（electromagnetic-storm 这种），
+  // 而 main.js 的 EVENT_CN 是按英文标题（"Electromagnetic Storm"）建的索引，
+  // 所以这里做一次 slug → 标题 → 中文的两跳，绝不自己拼译名。
+  // 表在 main.js 里不暴露给渲染进程，所以这边只放 chips 实际会出现的那 7 个
+  // （2026-12-16 实测全 83 条的 chips.event 去重就是这 7 个），
+  // 名称逐字取自 main.js:96-137 的 EVENT_CN，一个字不改。
+  const ZONE_EVENT_CN = {
+    'close-scrutiny': '严密排查',
+    'cold-snap': '寒潮',
+    'electromagnetic-storm': '电磁风暴',
+    'hidden-bunker': '隐藏地堡',
+    'hurricane': '飓风',
+    'locked-gate': '上锁的大门',
+    'night-raid': '夜间奇袭',
+  };
+  function eventCnOf(slug){
+    if (!slug) return '';
+    const s = String(slug);
+    const cn = ZONE_EVENT_CN[s];
+    if (cn) return cn;   // 命中就是官方名
+    // 未收录时如实显示 slug（不猜译名），并标出来源是原始 id
+    return s.replace(/-/g, ' ');
+  }
+
+  // 事件英文标题 → zones.chips 的 slug，两向都要能走。
+  // 为什么不直接用「标题转小写加连字符」：那是猜。这里逐条写死，
+  // 且七条都拿 83 条区域的 chips.event 实测值反查过（2026-12-17）：
+  //   Close Scrutiny       → close-scrutiny        ✓ 在 chips 里
+  //   Cold Snap            → cold-snap             ✓
+  //   Electromagnetic Storm→ electromagnetic-storm ✓
+  //   Hidden Bunker        → hidden-bunker         ✓
+  //   Hurricane            → hurricane             ✓
+  //   Locked Gate          → locked-gate           ✓
+  //   Night Raid           → night-raid            ✓
+  // 七条正好等于 chips.event 去重后的全集，没有第八个。
+  const ZONE_EVENT_SLUG = {
+    'Close Scrutiny': 'close-scrutiny',
+    'Cold Snap': 'cold-snap',
+    'Electromagnetic Storm': 'electromagnetic-storm',
+    'Hidden Bunker': 'hidden-bunker',
+    'Hurricane': 'hurricane',
+    'Locked Gate': 'locked-gate',
+    'Night Raid': 'night-raid',
+  };
+  // 标题或 slug 都能喂进来，统一成 slug；认不出就返回空（＝不进事件激活态）
+  function zoneSlugOf(s){
+    if (!s) return '';
+    const t = String(s).trim();
+    if (ZONE_EVENT_SLUG[t]) return ZONE_EVENT_SLUG[t];
+    if (ZONE_EVENT_CN[t]) return t;                      // 本身就是合法 slug
+    const low = t.toLowerCase().replace(/\s+/g, '-');
+    if (ZONE_EVENT_CN[low]) return low;
+    return '';
+  }
+  // 当前事件在这条区域里是什么身份：'richer' / 'only' / ''（无关）
+  function chipKindOf(z, slug){
+    if (!slug || !z || !Array.isArray(z.chips)) return '';
+    for (const ch of z.chips){
+      if (!ch || ch.event !== slug) continue;
+      // only 优先：同一条区域同一个事件只会有一种 kind，这里防脏数据
+      if (ch.kind === 'only') return 'only';
+      if (ch.kind === 'richer') return 'richer';
+    }
+    return '';
+  }
+
+  // 容器/植物 id → 国服中文名。
+  // 查名字的顺序（查到就返回，查不到如实标「待补」，绝不编中文名）：
+  //   ① zone-item-cn.json —— 逐条从 arctracker.io/zh-CN/containers/<slug> 抓的官方简中，
+  //      67 容器 + 14 植物全覆盖（2026-12-16 实测 81/81）。这是主表。
+  //   ② i18n-marks.json 的 cats —— 点位名对照，顺带能命中几个植物（如 candleberries）
+  //   ③ item-names.json —— 205 个可采物，命中量少但可能有
+  // 上游 zones.json 的 containers/plants 本身只有英文 slug、没有语言字段（这是数据源事实，
+  // 同一文件的 name 字段反倒带 20 语），所以主表必须由我们自己维护。
+  const ZONE_ITEM_NORM = (x) => String(x).toLowerCase().replace(/[^a-z0-9]/g, '');
+
+  function zoneItemCnOf(slug){
+    if (!slug) return '';
+    const s = String(slug);
+    const want = ZONE_ITEM_NORM(s);
+    const camel = s.replace(/-([a-z])/g, (_m, c) => c.toUpperCase());
+
+    // ① 主表：zone-item-cn.json
+    const zc = mapState.zoneItemCn;
+    if (zc && zc.ok !== false){
+      const c = zc.containers || {}, p = zc.plants || {};
+      if (c[s]) return c[s];
+      if (p[s]) return p[s];
+      // 键名不严格一致时用规范化再扫一遍（防大小写/连字符写法差）
+      for (const k of Object.keys(c)) if (ZONE_ITEM_NORM(k) === want) return c[k];
+      for (const k of Object.keys(p)) if (ZONE_ITEM_NORM(k) === want) return p[k];
+    }
+    // ② 点位名对照表
+    const tables = mapState.markNames || {};
+    for (const g of Object.keys(tables)){
+      const t = tables[g];
+      if (!t) continue;
+      for (const k of Object.keys(t)) if (ZONE_ITEM_NORM(k) === want) return t[k];
+    }
+    // ③ 可采物名表
+    const its = (mapState.itemNames && mapState.itemNames.items) || {};
+    for (const k of Object.keys(its)) if (ZONE_ITEM_NORM(k) === want && its[k] && its[k].n) return its[k].n;
+    // ④ 都没有：还原成可读英文，由调用方打「待补」标记
+    return camel.replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase()).trim();
+  }
+
+  // 该 slug 是否已拿到正式国服中文名（供卡片决定要不要打「待补」标记）
+  function zoneItemHasCn(slug){
+    const s = String(slug || '');
+    if (!s) return false;
+    const want = ZONE_ITEM_NORM(s);
+    const zc = mapState.zoneItemCn;
+    if (zc && zc.ok !== false){
+      const c = zc.containers || {}, p = zc.plants || {};
+      if (c[s] || p[s]) return true;
+      for (const k of Object.keys(c)) if (ZONE_ITEM_NORM(k) === want) return true;
+      for (const k of Object.keys(p)) if (ZONE_ITEM_NORM(k) === want) return true;
+    }
+    const tables = mapState.markNames || {};
+    for (const g of Object.keys(tables)){
+      const t = tables[g];
+      if (!t) continue;
+      for (const k of Object.keys(t)) if (ZONE_ITEM_NORM(k) === want) return true;
+    }
+    const its = (mapState.itemNames && mapState.itemNames.items) || {};
+    for (const k of Object.keys(its)) if (ZONE_ITEM_NORM(k) === want && its[k] && its[k].n) return true;
+    return false;
+  }
+
+
   // 名字不画在地图上——图上那点空间全被文字占掉，反而看不清点位；
   // 名字在左侧「撤离点」筛选组展开的二级列表里看。
   function drawEvacRoutes(g, vw, vh){
@@ -8234,6 +9174,13 @@ dot:      'M12 5v14M5 12h14'
           + `<button type="button" data-heat="1" class="${mapState.heatOn ? 'on' : ''}">热区</button>`
           + '</div>';
       }
+      // 「区域」开关（官方 zones）：与热区同样的条件式出现，
+      // 只有该图真的有 zones 数据才出按钮，避免出现点了没反应的死按钮。
+      if (mapState.mapLayers && mapState.mapLayers.zones) {
+        h += '<div class="ms-srv ms-floor" id="msZone">'
+          + `<button type="button" data-zone="1" class="${mapState.zoneOn ? 'on' : ''}">区域</button>`
+          + '</div>';
+      }
     }
     for (const g of FILTER_GROUPS){
       const n = counts[g.key] || 0;
@@ -8257,7 +9204,7 @@ dot:      'M12 5v14M5 12h14'
         // 计数 0 的分类不给点：点开是空列表，只会让人以为功能坏了
         if (button.dataset.zero) return;
         // 用户自己动了筛选 → 不再是「按某个事件筛的」，把事件标签撤掉
-        if (mapState.eventName) { mapState.eventName = ''; mapState.eventMapKey = ''; updateEventBadge(); }
+        if (mapState.eventName) { mapState.eventName = ''; mapState.eventMapKey = ''; mapState.eventSlug = ''; updateEventBadge(); scheduleDotPaint(); }
         const g = GROUP_BY_KEY[k];
         const isOff = mapState.hidden.has(k);
         const expanded = mapState.openSub.has(k);
@@ -8306,6 +9253,17 @@ dot:      'M12 5v14M5 12h14'
         paintMapView();
       });
     });
+
+    // 「区域」开关（官方 zones）：同上，只动自己那张 z2 画布。
+    // 关掉时一并清掉区域悬停态，否则鼠标不动的话卡还挂在屏幕上写着刚关掉的区域。
+    side.querySelectorAll('#msZone button').forEach((b) => {
+      b.addEventListener('click', () => {
+        mapState.zoneOn = !mapState.zoneOn;
+        b.classList.toggle('on', mapState.zoneOn);
+        if (!mapState.zoneOn){ mapState.zoneHit = null; hideMapTip(); mapState.hoverKey = null; }
+        paintMapView();
+      });
+    });
   }
 
   // 热区按钮补挂：buildMapSide 首帧可能早于图层异步读盘（hasHeat=false 没建按钮）。
@@ -8341,6 +9299,43 @@ dot:      'M12 5v14M5 12h14'
     wrap.querySelector('button').addEventListener('click', () => {
       mapState.heatOn = !mapState.heatOn;
       wrap.querySelector('button').classList.toggle('on', mapState.heatOn);
+      paintMapView();
+    });
+  }
+
+  // 区域按钮补挂：与 ensureHeatToggle 完全同一套写法与调用时机。
+  // 幂等——按钮已在、服区不是国际服、或该图无 zones 都直接返回/清掉。
+  function ensureZoneToggle(){
+    const side = $('mapSide');
+    if (!side) return;
+    const old = side.querySelector('#msZone');
+    // 国服没有 zones 数据：按钮若在（从国际服切过来）就移除，绝不残留。
+    if (mapState.region !== 'global') {
+      if (old) old.remove();
+      return;
+    }
+    const L = mapState.mapLayers;
+    if (!L || !L.zones) {
+      if (old) old.remove();
+      return;
+    }
+    if (old) {
+      const b = old.querySelector('button');
+      if (b) b.classList.toggle('on', !!mapState.zoneOn);
+      return;
+    }
+    // 插在热区按钮之后（没有就插在楼层条后），让两个图层开关排在一起
+    const anchor = side.querySelector('#msHeat') || side.querySelector('#msFloor') || side.querySelector('#msSrv');
+    const wrap = document.createElement('div');
+    wrap.className = 'ms-srv ms-floor';
+    wrap.id = 'msZone';
+    wrap.innerHTML = `<button type="button" data-zone="1" class="${mapState.zoneOn ? 'on' : ''}">区域</button>`;
+    if (anchor && anchor.nextSibling) side.insertBefore(wrap, anchor.nextSibling);
+    else side.appendChild(wrap);
+    wrap.querySelector('button').addEventListener('click', () => {
+      mapState.zoneOn = !mapState.zoneOn;
+      wrap.querySelector('button').classList.toggle('on', mapState.zoneOn);
+      if (!mapState.zoneOn){ mapState.zoneHit = null; hideMapTip(); mapState.hoverKey = null; }
       paintMapView();
     });
   }
@@ -8885,6 +9880,7 @@ dot:      'M12 5v14M5 12h14'
       // 点在悬停卡的物品行上：这一下是「反查这个物品」，不能当拖动的起点
       if (e.target && e.target.closest && e.target.closest('#mapTip .mt-ar')) return;
       mapState.pendingFit = false;   // 用户已接手视野，别再自动取景
+      mapState.mapClick = { x: e.clientX, y: e.clientY, moved: false };  // 记起点，用来分「点击」与「拖动」
       mapState.userAdjusted = true;
       mapState.dragging = true;
       mapState.last = { x: e.clientX, y: e.clientY };
@@ -8906,6 +9902,11 @@ dot:      'M12 5v14M5 12h14'
       if (!mapState.dragging || !mapState.last) return;
       const dx = e.clientX - mapState.last.x;
       const dy = e.clientY - mapState.last.y;
+      // 移动超过 4px 才算拖动；小于这个阈值的抖动仍算「点击」，用来出区域卡
+      if (mapState.mapClick && !mapState.mapClick.moved){
+        const mx = e.clientX - mapState.mapClick.x, my = e.clientY - mapState.mapClick.y;
+        if (mx * mx + my * my > 16) mapState.mapClick.moved = true;
+      }
       mapState.last = { x: e.clientX, y: e.clientY };
       mapState.view.x += dx;
       mapState.view.y += dy;
@@ -8914,10 +9915,27 @@ dot:      'M12 5v14M5 12h14'
     });
     const endDrag = (e) => {
       if (!mapState.dragging) return;
+      const wasClick = mapState.mapClick && !mapState.mapClick.moved;
       mapState.dragging = false;
       mapState.last = null;
+      mapState.mapClick = null;
       v.classList.remove('grabbing');
       try { v.releasePointerCapture?.(e.pointerId); } catch {}
+      // 单击（不是拖动）落在官方区域里就出区域卡。
+      // 不做悬停触发：区域内的点位太密，实测行政区 700 个采样点里 692 个落在点位圆内，
+      // 悬停一辈子只出点位卡。点击是唯一可靠的手势，且与拖动天然区分开。
+      if (wasClick && e.button === 0 && mapState.zoneOn){
+        const r = v.getBoundingClientRect();
+        const px = e.clientX - r.left, py = e.clientY - r.top;
+        const zone = zoneAtView(px, py);
+        if (zone){
+          const tip = $('mapTip');
+          if (tip){
+            mapState.hoverKey = null;   // 强制重建，避免沿用上一次的卡内容
+            showZoneTip(tip, v, zone, px, py);
+          }
+        }
+      }
     };
     v.addEventListener('pointerup', endDrag);
     v.addEventListener('pointercancel', endDrag);
@@ -9004,6 +10022,16 @@ dot:      'M12 5v14M5 12h14'
     // 表现就是「锁定好视野再移动，缩放被重置」。
   $('mapFit')?.addEventListener('click', () => { mapOverview(); });
   $('mapHome')?.addEventListener('click', () => { mapFit(); });
+  // 区域排序面板开关 + 点行定位 + 关闭按钮。
+  // 关面板不清 mapState（重新打开还是刚才那张图与楼层），但清掉选中高亮，
+  // 免得下次打开看到一条自己已经忘了为什么亮着的行。
+  $('mapZoneList')?.addEventListener('click', () => { zonePanelOpen(); });
+  $('zonePanelX')?.addEventListener('click', () => { zonePanelSel = ''; zonePanelOpen(false); });
+  $('zonePanel')?.addEventListener('click', (e) => {
+    const row = e.target && e.target.closest && e.target.closest('.zp-row');
+    if (!row) return;
+    if (row.dataset.zid) zonePanelPick(row.dataset.zid);
+  });
   // 点顶栏的事件标签 → 撤掉事件筛点，回到用户自己的筛选习惯
   $('mapEvBadge')?.addEventListener('click', () => { clearEventFocus(); });
 
@@ -9108,6 +10136,26 @@ dot:      'M12 5v14M5 12h14'
   window.__arcDeckGo = (i) => {
     try { deckGo(Number(i), true); return { ok: true, deckIdx }; }
     catch (e) { return { ok: false, err: String(e) }; }
+  };
+  // 验收用：把取景对准某条区域（界面读不到，只给自测/抓图用）。
+  // 为什么要它：区域层在 z2、点位在 z3，点位密的地方会把区域整个盖住，
+  // 全图截图根本看不出 richer/only 的差别 —— 必须放大到单块区域才验得了观感。
+  window.__arcMapFocusOn = (zid, padRatio) => {
+    const Z = mapState.mapLayers && mapState.mapLayers.zones;
+    if (!Z) return { ok: false, err: 'no zones' };
+    const z = Z.list.find((x) => x.id === zid);
+    if (!z || !z.bbox) return { ok: false, err: 'no zone ' + zid };
+    const v = $('mapView');
+    const vw = v.clientWidth, vh = v.clientHeight;
+    const bw = z.bbox[2] - z.bbox[0], bh = z.bbox[3] - z.bbox[1];
+    const pad = Math.max(bw, bh) * (padRatio == null ? 0.9 : padRatio);
+    const cx = (z.bbox[0] + z.bbox[2]) / 2, cy = (z.bbox[1] + z.bbox[3]) / 2;
+    const k = Math.min(vw / (bw + pad * 2), vh / (bh + pad * 2));
+    mapState.view.k = k;
+    mapState.view.x = vw / 2 - cx * k;
+    mapState.view.y = vh / 2 - cy * k;
+    paintMapView();
+    return { ok: true, zid, k, bbox: z.bbox, cells: z.cells.length };
   };
   // 验收用：切服区。必须走页面自己的 setRegion —— 只调 window.ARC.setRegion 只改主进程，
   // 前端的 mapState.region 不会变，测出来的「国服降级」是假的（2026-12-14 踩过）。
@@ -9278,6 +10326,358 @@ dot:      'M12 5v14M5 12h14'
   };
 
   // 按视口坐标真跑一次「区域命中 → 卡片显示」的完整链路（验收点区域用）
+  // 区域层验收钩子：不开也不碰内部变量，只给可序列化的统计与命中测试。
+  // __arcZoneProbe(on)  开关区域层并返回本帧统计（供我自测核条数与 tier 分布）
+  // __arcZoneAt(px,py)  在视口坐标处模拟命中并出卡，返回卡里的条数与文本
+  window.__arcZoneProbe = function (on){
+    if (on === true || on === false){
+      mapState.zoneOn = on;
+      ensureZoneToggle();
+      paintMapView();
+    }
+    const cv = $('mapZoneCanvas');
+    const Z = mapState.mapLayers && mapState.mapLayers.zones;
+    const out = {
+      zoneOn: !!mapState.zoneOn,
+      region: mapState.region,
+      mapId: mapState.mapId,
+      floor: mapState.floor,
+      canvas: cv ? { w: cv.width, h: cv.height, cls: cv.className,
+                     cssW: cv.style.width, cssH: cv.style.height } : null,
+      stats: zoneStats,
+      hasZones: !!Z,
+      zoneCount: Z ? Z.list.length : 0,
+      cutoffsPct: Z ? Z.cutoffsPct : null,
+      // 格网元数据：位置实测要拿它把像素反算回行列，核 cells 换算有没有整体偏移
+      rows: Z ? Z.rows : null,
+      cols: Z ? Z.cols : null,
+      size: Z ? Z.size : null,
+      lat0: Z ? Z.lat0 : null,
+      lng0: Z ? Z.lng0 : null,
+      // 逐条摘要：id、中文名、tier、格数（供自测逐图核对条数与分布）
+      // cellList/bbox 只在探针里给，界面不用，供位置实测反算
+      zones: Z ? Z.list.map((z) => ({ id: z.id, cn: z.cn, tier: z.tier, cells: z.cells,
+                                      cont: z.containers.length, plant: z.plants.length,
+                                      chips: z.chips.length, floor: z.floor || null,
+                                      bbox: z.bbox, cellList: z.cells0 })) : [],
+    };
+    // 顺手做一次 tier 分布统计，省得自测脚本再算一遍
+    if (Z){
+      const d = {};
+      for (const z of Z.list){ const k = z.tier == null ? 'null' : ('t' + z.tier); d[k] = (d[k] || 0) + 1; }
+      out.tierDist = d;
+    }
+    return out;
+  };
+
+  // __arcZoneSelfCheck()  位置自检：用 heatCellCorners 把每块区域的 cells 独立复算一遍，
+  // 与 drawZones 实际画出来的 bbox 比，报最大偏差 —— 证 cells→像素换算没有整体平移。
+  // 同时用 areaAt 查每块区域中心落没落在某个官方 areas 轮廓里（areas 与 zones 同源独立生成）。
+  window.__arcZoneSelfCheck = function (){
+    const Z = mapState.mapLayers && mapState.mapLayers.zones;
+    if (!Z) return { ok: false, err: 'no zones' };
+    const rows = Z.rows, cols = Z.cols, sz = Z.size;
+    const rowsOut = [];
+    let maxDx = 0, maxDy = 0, atId = '';
+    for (const z of Z.list){
+      if (!z.cells0 || !z.cells0.length || !z.bbox) continue;
+      let x0 = 1e12, y0 = 1e12, x1 = -1e12, y1 = -1e12, cnt = 0;
+      for (const ci of z.cells0){
+        const row = Math.floor(ci / cols), col = ci % cols;
+        const lat = Z.lat0 + row * sz, lng = Z.lng0 + col * sz;
+        const c = heatCellCorners(lat, lng, sz, mapState.mapId);
+        if (!c || !(c.w > 0) || !(c.h > 0)) continue;
+        cnt++;
+        if (c.x < x0) x0 = c.x;
+        if (c.y < y0) y0 = c.y;
+        if (c.x + c.w > x1) x1 = c.x + c.w;
+        if (c.y + c.h > y1) y1 = c.y + c.h;
+      }
+      if (!cnt) continue;
+      const dx = Math.max(Math.abs(x0 - z.bbox[0]), Math.abs(x1 - z.bbox[2]));
+      const dy = Math.max(Math.abs(y0 - z.bbox[1]), Math.abs(y1 - z.bbox[3]));
+      if (dx > maxDx){ maxDx = dx; atId = z.id; }
+      if (dy > maxDy) maxDy = dy;
+      // 中心落在哪个官方 areas 轮廓里
+      const cx = (z.bbox[0] + z.bbox[2]) / 2, cy = (z.bbox[1] + z.bbox[3]) / 2;
+      const a = areaAt(cx, cy);
+      rowsOut.push({ id: z.id, cn: z.cn, dx: Math.round(dx * 100) / 100,
+                     dy: Math.round(dy * 100) / 100, nCells: cnt,
+                     areaHit: a ? ((a.cn || '') + '|' + a.id) : null });
+    }
+    const hitCount = rowsOut.filter((r) => r.areaHit).length;
+    return {
+      ok: true, mapId: mapState.mapId, zones: rowsOut.length,
+      maxDx: Math.round(maxDx * 100) / 100, maxDy: Math.round(maxDy * 100) / 100, worstId: atId,
+      areaHit: hitCount, areaTotal: rowsOut.length, rows: rowsOut,
+    };
+  };
+
+  // 区域层对比度实测钩子（验收用，界面不读）：
+  // 把每条区域的格号换成「视口坐标的格中心点」，供套件在真实底图上采「开/关区域层」两帧。
+  // 只回传坐标，不回传像素 —— 整帧几百万字节回传会超时。
+  window.__arcZoneCellPoints = function (){
+    const Z = mapState.mapLayers && mapState.mapLayers.zones;
+    if (!Z) return { zones: [] };
+    const { x, y, k } = mapState.view;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const floor = mapState.floor;
+    const out = [];
+    for (const z of Z.list){
+      if (z.floor && floor !== 'all' && z.floor !== floor) continue;
+      const pts = [];
+      for (const ci of z.cells0){
+        const row = Math.floor(ci / Z.cols), col = ci % Z.cols;
+        const lat = Z.lat0 + row * Z.size, lng = Z.lng0 + col * Z.size;
+        const c = heatCellCorners(lat, lng, Z.size, mapState.mapId);
+        if (!c || !(c.w > 0) || !(c.h > 0)) continue;
+        // 图像坐标 → 视口坐标 → 设备像素（canvas 已按 dpr 放大）
+        const vx = x + (c.x + c.w / 2) * k, vy = y + (c.y + c.h / 2) * k;
+        pts.push([Math.round(vx * dpr), Math.round(vy * dpr)]);
+      }
+      if (!pts.length) continue;
+      out.push({ id: z.id, tier: (z.tier == null ? 0 : z.tier), pts, nCells: pts.length });
+    }
+    return { dpr, view: { x, y, k }, zones: out };
+  };
+
+  window.__arcZoneAt = (px, py) => {
+    const z = zoneAtView(px, py);
+    const tip = $('mapTip');
+    if (!z) { return { hit: false, zoneOn: !!mapState.zoneOn }; }
+    showZoneTip(tip, $('mapView'), z, px, py);
+    return {
+      hit: true, id: z.id, cn: z.cn, tier: z.tier,
+      cont: z.containers.length, plant: z.plants.length, chips: z.chips.length,
+      contList: z.containers, plantList: z.plants, chipList: z.chips,
+      shown: tip ? tip.classList.contains('show') : null,
+      text: tip ? tip.textContent.trim().slice(0, 400) : null,
+      w: tip ? tip.offsetWidth : 0, h: tip ? tip.offsetHeight : 0,
+    };
+  };
+
+  // 楼层口径与 drawZones 完全一致（L7000 那行）：
+  // 区域若标了 floor 就跟着地表/地下切换走；floor 为 null 的视为全楼层通用。
+  // 面板必须用同一条判据，否则 blue-gate 会多列一条归地下层的 locked-gate，
+  // 和地图上真实看到的对不上（这正是之前事件统计假报差的那个坑）。
+  function zoneFloorOk(z){
+    const f = mapState.floor;
+    return !(z.floor && f !== 'all' && z.floor !== f);
+  }
+
+  // ── 区域排序面板 ───────────────────────────────────────────────────
+  // 按 tier 分组列出当前图全部区域（含未分级），点行 → 取景放大到该区域并弹明细卡。
+  //
+  // 为什么按 tier 分组而不是拉一条平铺长列表：
+  //   ① 用户看区域的动机就是「哪块更富」，tier 就是那个序，分组即排序；
+  //   ② buried-city 有 23 条，平铺会把面板撑得比地图还高，分组后每组是 1~6 条，
+  //      每组标题带条数，一眼能读出「这张图 4 级有 6 块」这种分布。
+  //
+  // 一屏不滚：面板是绝对定位浮层（不进外层流），列表本体给内部滚动并隐藏滚动条，
+  // 行数再多也只在自己的框里滚，不会撑出外层滚动条。
+  //
+  // 排序：tier 1→4 升序（1 级最富，放最上面），未分级排最后。
+  // 同级内按格数降序（大块在前），再按中文名，保证同名 #2/#3/#5 顺序稳定。
+  const ZONE_PANEL_ORDER = [1, 2, 3, 4, 0];   // 0 = 未分级（tier null），固定排最后
+  let zonePanelSel = '';                       // 当前选中的区域 id（'' = 无）
+  // 用户是否想让面板显示。关区域层时会临时收起面板，但意图留着，
+  // 层再打开就自动恢复（清单 21）。
+  let zonePanelWanted = false;
+
+  // 面板要列的清单：只取当前楼层（与 drawZones 同口径），
+  // 否则 blue-gate 会多出一条归地下层的 locked-gate，和地图上看到的对不上。
+  function zonePanelRows(){
+    const Z = mapState.mapLayers && mapState.mapLayers.zones;
+    if (!Z || !Array.isArray(Z.list) || !Z.list.length) return null;
+    const rows = Z.list.filter((z) => zoneFloorOk(z));
+    const groups = [];
+    for (const t of ZONE_PANEL_ORDER){
+      const g = rows.filter((z) => ((z.tier == null ? 0 : z.tier) === t));
+      if (!g.length) continue;
+      g.sort((a, b) => (b.cells - a.cells) || String(a.cn).localeCompare(String(b.cn), 'zh'));
+      groups.push({ tier: t, rows: g });
+    }
+    return { groups, total: rows.length, all: Z.list.length };
+  }
+
+  function buildZonePanel(){
+    const box = $('zonePanelBody');
+    const cnt = $('zonePanelCnt');
+    if (!box) return null;
+    const R = zonePanelRows();
+    if (!R){
+      // 国服视图 / 该图无 zones：如实说「无数据」，不报错也不留白。
+      const cn = mapState.region !== 'global';
+      if (cnt) cnt.textContent = '';
+      box.innerHTML = '<div class="zp-nil"><em>' + (cn ? '国服暂无区域数据' : '本图暂无区域数据') + '</em>'
+        + (cn ? '区域层只接国际服 arctracker 的官方 zones；国服视图如实留空，不拿国际服数据顶替。'
+              : '这条区域数据还没接进来，切别的图看看。') + '</div>';
+      return { groups: 0, total: 0, nil: true };
+    }
+    if (cnt) cnt.textContent = R.total + ' 条';
+    let html = '';
+    for (const g of R.groups){
+      const tierArg = (g.tier === 0) ? null : g.tier;
+      const rgb = zoneTierRgb(tierArg);
+      html += `<div class="zp-g"><span>${escMap(zoneTierLabel(tierArg))}</span><b>${g.rows.length}</b></div>`;
+      for (const z of g.rows){
+        // t0 走空心描边（近白填充在纸底上 CR 仅 1.14），其余走实心 3px 色条
+        const isT0 = (g.tier === 0);
+        const barCls = isT0 ? 'zp-b hollow' : 'zp-b';
+        const on = (zonePanelSel === z.id) ? ' on' : '';
+        const t0Cls = isT0 ? ' t0' : '';
+        // 事件条件标：加成（richer）/ 仅限（only），文字+边框区分不靠颜色
+        let ev = '';
+        if (z.chips && z.chips.length){
+          const only = z.chips.some((c) => c.kind === 'only');
+          ev = `<span class="zp-e${only ? ' only' : ''}">${only ? '仅限' : '加成'}</span>`;
+        }
+        // 行标题只用中文名（规格 5.3 实测：每图中文名两两不重复，重名 0 条），
+        // id 与容器/植物数放 title，不往行内塞 #2/#3 这种源数据编号。
+        const tip = z.cn + ' · ' + zoneTierLabel(tierArg) + ' · ' + z.cells + ' 格'
+          + ' · ' + (z.containers || []).length + ' 容器'
+          + ' · ' + (z.plants || []).length + ' 植物';
+        html += `<button class="zp-row${on}${t0Cls}" type="button" data-zid="${escMap(z.id)}"`
+          + ` title="${escMap(tip)}">`
+          + `<span class="${barCls}" style="--zp-c:${rgb}"></span>`
+          + `<span class="zp-n">${escMap(z.cn)}</span>`
+          + `<span class="zp-t">${escMap(zoneTierLabel(tierArg))}</span>`
+          + ev
+          + `<span class="zp-c">${z.cells}</span></button>`;
+      }
+    }
+    box.innerHTML = html;
+    return { groups: R.groups.length, total: R.total, all: R.all };
+  }
+
+  function zonePanelOpen(on){
+    const p = $('zonePanel');
+    if (!p) return false;
+    const want = (on == null) ? !p.classList.contains('show') : !!on;
+    // 区域层没开时不许把面板打开展示空壳（清单 21）。
+    // 但国服是例外：规格 7.1 情形 A 要求面板展开并写明「区域层仅国际服可用」，
+    // 收起会把原因一起藏掉。
+    if (want && !mapState.zoneOn && mapState.region === 'global'){
+      zonePanelWanted = false;
+      return false;
+    }
+    p.classList.toggle('show', want);
+    p.setAttribute('aria-hidden', want ? 'false' : 'true');
+    zonePanelWanted = want;            // 记用户意图，供开层时恢复
+    if (want) buildZonePanel();
+    return want;
+  }
+
+  // 点行：先把取景对准该区域（与 __arcMapFocusOn 同一套算法，但不走自测钩子），
+  // 再按该区域在视口里的实际位置走 zoneAtView 的真实命中路径出卡。
+  // 这样面板点的和鼠标点地图点的，是同一条代码路径，卡不会有两套长相。
+  function zonePanelPick(zid){
+    const Z = mapState.mapLayers && mapState.mapLayers.zones;
+    if (!Z) return { ok: false, err: 'no zones' };
+    const z = Z.list.find((x) => x.id === zid);
+    if (!z || !z.bbox) return { ok: false, err: 'no zone ' + zid };
+    // 该区域不在当前楼层就不硬跳（避免点了看不见）
+    if (!zoneFloorOk(z)) return { ok: false, err: 'floor' };
+    zonePanelSel = zid;
+    buildZonePanel();
+    // 取景：区域 bbox 居中，四周留 90% 余量，和自测抓图同一比例
+    const v = $('mapView');
+    const vw = v.clientWidth, vh = v.clientHeight;
+    const bw = z.bbox[2] - z.bbox[0], bh = z.bbox[3] - z.bbox[1];
+    const pad = Math.max(bw, bh) * 0.9;
+    const cx = (z.bbox[0] + z.bbox[2]) / 2, cy = (z.bbox[1] + z.bbox[3]) / 2;
+    const k = Math.min(vw / (bw + pad * 2), vh / (bh + pad * 2));
+    mapState.view.k = k;
+    mapState.view.x = vw / 2 - cx * k;
+    mapState.view.y = vh / 2 - cy * k;
+    mapState.autoFitted = false;
+    clampView();
+    applyView();
+    paintMapView();
+    // 出卡：区域中心换算到视口坐标，交给既有命中路径
+    const px = cx * k + mapState.view.x;
+    const py = cy * k + mapState.view.y;
+    const tip = $('mapTip');
+    const hit = (typeof zoneAtView === 'function') ? zoneAtView(px, py) : null;
+    if (hit){ showZoneTip(tip, v, hit, px, py); }
+    else { showZoneTip(tip, v, z, px, py); }
+    return { ok: true, id: zid, cn: z.cn, tier: z.tier, k, px, py };
+  }
+
+  window.__arcZonePanel = (on) => {
+    const shown = zonePanelOpen(on);
+    const r = buildZonePanel();
+    return { shown, panel: !!(r && !r.nil), total: r ? r.total : 0, groups: r ? r.groups : 0 };
+  };
+  // 楼层钩子：#msFloor 在 .map-side 里由 buildMapSide() 生成，侧栏收起时那批按钮
+  // 可能尚未建出来，自测没法可靠点它。这里直接改 mapState.floor 并按既有链路重画，
+  // 与点楼层按钮走同一套（rebuildSide + paintMapView），不改口径。
+  window.__arcFloor = (f) => {
+    const want = (f === 'top' || f === 'bottom' || f === 'all') ? f : 'top';
+    if (mapState.floor === want) return { floor: mapState.floor, changed: false };
+    mapState.floor = want;
+    try { if (typeof buildMapSide === 'function') buildMapSide(); } catch (e) {}
+    try { paintMapView(); } catch (e) {}
+    if (zonePanelShown()) buildZonePanel();
+    return { floor: mapState.floor, changed: true };
+  };
+  window.__arcFloorNow = () => mapState.floor;
+  window.__arcZonePanelPick = (zid) => { try { return zonePanelPick(String(zid)); } catch (e) { return { ok: false, err: String(e) }; } };
+  window.__arcZonePanelRows = () => {
+    const R = zonePanelRows();
+    if (!R) return { nil: true, total: 0, groups: [] };
+    return { total: R.total, all: R.all, groups: R.groups.map((g) => ({ tier: g.tier, n: g.rows.length, ids: g.rows.map((z) => z.id) })) };
+  };
+  window.__arcZonePanelDom = () => {
+    const p = $('zonePanel');
+    if (!p) return null;
+    const rows = p.querySelectorAll('.zp-row');
+    const groups = p.querySelectorAll('.zp-g');
+    return {
+      shown: p.classList.contains('show'),
+      w: p.offsetWidth, h: p.offsetHeight,
+      rows: rows.length, groups: groups.length,
+      sel: zonePanelSel,
+      selShown: !!p.querySelector('.zp-row.on'),
+      nil: !!p.querySelector('.zp-nil'),
+    };
+  };
+
+
+  window.__arcZoneEventSet = function (slug){
+    mapState.eventSlug = slug ? zoneSlugOf(slug) || String(slug) : '';
+    paintMapView();
+    const Z = mapState.mapLayers && mapState.mapLayers.zones;
+    const list = Z ? Z.list : [];
+    // 独立再算一遍期望值：直接扫 chips，不复用绘制路径，好用来对账。
+    // 楼层口径必须与 drawZones 一致：地表层不画的区域，自然也不该有事件态，
+    // 否则「地下才有的区域」会被算成“画了没画”的假差（blue-gate 就有一条）。
+    const floor = mapState.floor;
+    const want = { richer: [], only: [] };
+    for (const z of list){
+      if (z.floor && floor !== 'all' && z.floor !== floor) continue;
+      const k = chipKindOf(z, mapState.eventSlug);
+      if (k) want[k].push(z.id);
+    }
+    const sortA = (a) => a.slice().sort();
+    return {
+      slug: mapState.eventSlug,
+      drawn: { richer: sortA(zoneEvStats.richer), only: sortA(zoneEvStats.only) },
+      expect: { richer: sortA(want.richer), only: sortA(want.only) },
+      match: JSON.stringify(sortA(zoneEvStats.richer)) === JSON.stringify(sortA(want.richer)) &&
+             JSON.stringify(sortA(zoneEvStats.only)) === JSON.stringify(sortA(want.only)),
+      // 每条区域的实际身份，供套件按图逐条核
+      perZone: list.map((z) => ({ id: z.id, tier: z.tier,
+                                  floor: z.floor || null,
+                                  ev: chipKindOf(z, mapState.eventSlug) || '',
+                                  chips: z.chips.map((c) => c.event + '/' + c.kind) })),
+    };
+  };
+  // __arcZoneSlugOf(s)  纯函数探针：标题/中文/slug 三种写法都要能认出来
+  window.__arcZoneSlugOf = (s) => zoneSlugOf(s);
+  // __arcZoneEvStyle()  当前生效阈值（自测核 UI 规格落地用）
+  window.__arcZoneEvStyle = () => JSON.parse(JSON.stringify(ZONE_EV_STYLE));
+
   window.__arcAreaAt = (px, py) => {
     const a = areaAtView(px, py);
     const tip = $('mapTip');

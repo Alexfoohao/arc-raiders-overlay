@@ -30,6 +30,7 @@ contextBridge.exposeInMainWorld('ARC', {
   getMarkerOdds: () => ipcRenderer.invoke('get-marker-odds'),
   getMapLayers: (mapId) => ipcRenderer.invoke('get-map-layers', mapId),
   getItemNames: () => ipcRenderer.invoke('get-item-names'),
+  getZoneItemCn: () => ipcRenderer.invoke('get-zone-item-cn'),
   getItemLibrary: () => ipcRenderer.invoke('get-item-library'),
   setSettingsOpen: (v) => ipcRenderer.invoke('set-settings-open', v),
   setAutoLaunch: (v) => ipcRenderer.invoke('set-auto-launch', v),
