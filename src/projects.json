@@ -1,0 +1,1306 @@
+{
+ "builtAt": "2026-12-18T09:23:26Z",
+ "source": "https://arctracker.io/api/projects",
+ "projects": [
+  {
+   "id": "flickering_flames_project",
+   "n": "摇曳火光",
+   "desc": "斯佩兰扎烛火通明。塞莱斯特首次邀请来全部四个街区的成员，加入这场光明庆典。现在地表上的ARC变得越发凶险，在这片黑暗中维持光明也变得前所未有的重要。",
+   "disabled": false,
+   "start": 1795514400,
+   "end": 1798416000,
+   "live": true,
+   "phases": [
+    {
+     "n": 1,
+     "name": "宴会基础用品",
+     "mats": [
+      {
+       "id": "durable_cloth",
+       "need": 10
+      },
+      {
+       "id": "battery",
+       "need": 10
+      },
+      {
+       "id": "pop_trigger",
+       "need": 5
+      },
+      {
+       "id": "candleberries",
+       "need": 5
+      }
+     ],
+     "cats": []
+    },
+    {
+     "n": 2,
+     "name": "灯光和餐具",
+     "mats": [
+      {
+       "id": "advanced_electrical_components",
+       "need": 5
+      },
+      {
+       "id": "silver_teaspoon_set",
+       "need": 2
+      },
+      {
+       "id": "firefly_burner",
+       "need": 5
+      },
+      {
+       "id": "candleberries",
+       "need": 10
+      }
+     ],
+     "cats": []
+    },
+    {
+     "n": 3,
+     "name": "清理道路",
+     "mats": [],
+     "cats": [
+      {
+       "cat": "QuestObjectives",
+       "kind": "checkbox",
+       "need": 1,
+       "cn": "治疗落单的奇袭者或击退使用火焰的ARC，让大家可以及时回家吃饭。"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "the_guests_have_arrived_project",
+   "n": "贵客临门",
+   "desc": "宴席即将准备就绪。托雷多各街区的代表已在路上，塞莱斯特正忐忑等候。此番会面会推动合作，还是让分歧愈来愈深？",
+   "disabled": false,
+   "start": 1796724000,
+   "end": 1798416000,
+   "live": true,
+   "phases": [
+    {
+     "n": 1,
+     "name": "礼物",
+     "mats": [
+      {
+       "id": "bloated_tuna_can",
+       "need": 2
+      },
+      {
+       "id": "bully_fragmenter",
+       "need": 2
+      },
+      {
+       "id": "insulation_roll",
+       "need": 2
+      },
+      {
+       "id": "candleberries",
+       "need": 15
+      }
+     ],
+     "cats": []
+    },
+    {
+     "n": 2,
+     "name": "食物",
+     "mats": [
+      {
+       "id": "expired_pasta",
+       "need": 2
+      },
+      {
+       "id": "vaporizer_regulator",
+       "need": 2
+      },
+      {
+       "id": "fancy_plate",
+       "need": 2
+      },
+      {
+       "id": "candleberries",
+       "need": 15
+      }
+     ],
+     "cats": []
+    },
+    {
+     "n": 3,
+     "name": "像费罗维亚人一样狂欢",
+     "mats": [],
+     "cats": [
+      {
+       "cat": "QuestComplete_DamageInstance",
+       "kind": "checkbox",
+       "need": 10,
+       "cn": "像费罗维亚人那样庆祝“摇曳火光”吧。该打雪仗了！"
+      }
+     ]
+    },
+    {
+     "n": 4,
+     "name": "帮沃尔托一个忙",
+     "mats": [],
+     "cats": [
+      {
+       "cat": "QuestComplete_Extract",
+       "kind": "checkbox",
+       "need": 2,
+       "cn": "沃尔托青睐那些帮助他人安全返回托雷多的人。与不在你小队中的Raiders一同返回，可赢得一些好感。"
+      }
+     ]
+    },
+    {
+     "n": 5,
+     "name": "果断行动",
+     "mats": [],
+     "cats": [
+      {
+       "cat": "ArcDamage",
+       "kind": "damage_tiers",
+       "need": 1500,
+       "cn": ""
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "trophy_display_project",
+   "n": "战利品展示架",
+   "desc": "使用ARC零件搭建你的狩猎战利品展示架，以此巧妙驳斥那些质疑你上层冒险传奇的人。",
+   "disabled": false,
+   "start": 1756080000,
+   "end": 2524521600,
+   "live": true,
+   "phases": [
+    {
+     "n": 1,
+     "name": "游荡的威胁",
+     "mats": [
+      {
+       "id": "rusted_bolts",
+       "need": 3
+      },
+      {
+       "id": "pop_trigger",
+       "need": 15
+      },
+      {
+       "id": "tick_pod",
+       "need": 15
+      },
+      {
+       "id": "surveyor_vault",
+       "need": 5
+      }
+     ],
+     "cats": []
+    },
+    {
+     "n": 2,
+     "name": "翱翔的灾厄",
+     "mats": [
+      {
+       "id": "spotter_relay",
+       "need": 10
+      },
+      {
+       "id": "expired_respirator",
+       "need": 3
+      },
+      {
+       "id": "wasp_driver",
+       "need": 20
+      },
+      {
+       "id": "hornet_driver",
+       "need": 15
+      }
+     ],
+     "cats": []
+    },
+    {
+     "n": 3,
+     "name": "凶暴的敌兽",
+     "mats": [
+      {
+       "id": "arc_performance_steel",
+       "need": 10
+      },
+      {
+       "id": "shredder_gyro",
+       "need": 5
+      },
+      {
+       "id": "leaper_pulse_unit",
+       "need": 10
+      },
+      {
+       "id": "bastion_cell",
+       "need": 5
+      }
+     ],
+     "cats": []
+    },
+    {
+     "n": 4,
+     "name": "危险的主宰",
+     "mats": [
+      {
+       "id": "arc_synthetic_resin",
+       "need": 10
+      },
+      {
+       "id": "magnetic_accelerator",
+       "need": 10
+      },
+      {
+       "id": "rocketeer_driver",
+       "need": 8
+      },
+      {
+       "id": "queen_reactor",
+       "need": 3
+      }
+     ],
+     "cats": []
+    },
+    {
+     "n": 5,
+     "name": "巍峨的巨兽",
+     "mats": [
+      {
+       "id": "exodus_modules",
+       "need": 5
+      },
+      {
+       "id": "geiger_counter",
+       "need": 3
+      },
+      {
+       "id": "bombardier_cell",
+       "need": 8
+      },
+      {
+       "id": "matriarch_reactor",
+       "need": 3
+      }
+     ],
+     "cats": []
+    }
+   ]
+  },
+  {
+   "id": "sheltered_retreat_project",
+   "n": "掩护撤退",
+   "desc": "开展研究、收集物资、保护建筑工地，在上层开辟属于你自己的一方天地。",
+   "disabled": false,
+   "start": 1787011200,
+   "end": 2524521600,
+   "live": true,
+   "phases": [
+    {
+     "n": 1,
+     "name": "研究上层生存环境",
+     "mats": [],
+     "cats": [
+      {
+       "cat": "QuestComplete_Photo",
+       "kind": "checkbox",
+       "need": 1,
+       "cn": "要建造经久耐用的哨站，从现存的少数建筑中汲取灵感是明智之举。"
+      }
+     ]
+    },
+    {
+     "n": 2,
+     "name": "收集建筑材料",
+     "mats": [
+      {
+       "id": "planks",
+       "need": 3
+      },
+      {
+       "id": "sheetmetal",
+       "need": 5
+      },
+      {
+       "id": "arc_alloy",
+       "need": 10
+      },
+      {
+       "id": "advanced_electrical_components",
+       "need": 3
+      }
+     ],
+     "cats": []
+    },
+    {
+     "n": 3,
+     "name": "保护建筑工地",
+     "mats": [],
+     "cats": [
+      {
+       "cat": "QuestObjectives",
+       "kind": "checkbox",
+       "need": 1,
+       "cn": "牵制并摧毁ARC机器，保障建造工作顺利进行。"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "expedition_project_s1",
+   "n": "远征 (第1期远征)",
+   "desc": "远征的旅程危机重重。为了前往锈带之外的未知区域，你的奇袭者将携带所有财产。作为回报，在下一次远征出发之前，你的下一名奇袭者将会获得独特的优势。",
+   "disabled": false,
+   "start": 1761811200,
+   "end": 1765958400,
+   "live": false,
+   "phases": [
+    {
+     "n": 1,
+     "name": "基础",
+     "mats": [
+      {
+       "id": "metal_parts",
+       "need": 150
+      },
+      {
+       "id": "rubber_parts",
+       "need": 200
+      },
+      {
+       "id": "arc_alloy",
+       "need": 80
+      },
+      {
+       "id": "steel_spring",
+       "need": 15
+      }
+     ],
+     "cats": []
+    },
+    {
+     "n": 2,
+     "name": "核心系统",
+     "mats": [
+      {
+       "id": "durable_cloth",
+       "need": 35
+      },
+      {
+       "id": "wires",
+       "need": 30
+      },
+      {
+       "id": "electrical_components",
+       "need": 30
+      },
+      {
+       "id": "cooling_fan",
+       "need": 5
+      }
+     ],
+     "cats": []
+    },
+    {
+     "n": 3,
+     "name": "主体结构",
+     "mats": [
+      {
+       "id": "light_bulb",
+       "need": 5
+      },
+      {
+       "id": "battery",
+       "need": 30
+      },
+      {
+       "id": "sensors",
+       "need": 20
+      },
+      {
+       "id": "exodus_modules",
+       "need": 1
+      }
+     ],
+     "cats": []
+    },
+    {
+     "n": 4,
+     "name": "舾装",
+     "mats": [
+      {
+       "id": "humidifier",
+       "need": 5
+      },
+      {
+       "id": "advanced_electrical_components",
+       "need": 5
+      },
+      {
+       "id": "magnetic_accelerator",
+       "need": 3
+      },
+      {
+       "id": "leaper_pulse_unit",
+       "need": 3
+      }
+     ],
+     "cats": []
+    },
+    {
+     "n": 5,
+     "name": "装载阶段",
+     "mats": [],
+     "cats": [
+      {
+       "cat": "Combat Items",
+       "kind": "",
+       "need": 250000,
+       "cn": "战斗物品"
+      },
+      {
+       "cat": "Survival Items",
+       "kind": "",
+       "need": 100000,
+       "cn": "生存物品"
+      },
+      {
+       "cat": "Provisions",
+       "kind": "",
+       "need": 180000,
+       "cn": "口粮"
+      },
+      {
+       "cat": "Materials",
+       "kind": "",
+       "need": 300000,
+       "cn": "材料"
+      }
+     ]
+    },
+    {
+     "n": 6,
+     "name": "出发",
+     "mats": [],
+     "cats": [
+      {
+       "cat": "ArcDamage",
+       "kind": "damage_tiers",
+       "need": 100000,
+       "cn": ""
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "expedition_project",
+   "n": "远征 (第2期远征)",
+   "desc": "远征的旅程危机重重。为了前往锈带之外的未知区域，你的奇袭者将携带所有财产。作为回报，在下一次远征出发之前，你的下一名奇袭者将会获得独特的优势。",
+   "disabled": false,
+   "start": 1766390400,
+   "end": 1772006400,
+   "live": false,
+   "phases": [
+    {
+     "n": 1,
+     "name": "基础",
+     "mats": [
+      {
+       "id": "metal_parts",
+       "need": 150
+      },
+      {
+       "id": "plastic_parts",
+       "need": 200
+      },
+      {
+       "id": "arc_alloy",
+       "need": 80
+      },
+      {
+       "id": "steel_spring",
+       "need": 15
+      }
+     ],
+     "cats": []
+    },
+    {
+     "n": 2,
+     "name": "核心系统",
+     "mats": [
+      {
+       "id": "durable_cloth",
+       "need": 35
+      },
+      {
+       "id": "wires",
+       "need": 25
+      },
+      {
+       "id": "electrical_components",
+       "need": 20
+      },
+      {
+       "id": "cooling_coil",
+       "need": 4
+      }
+     ],
+     "cats": []
+    },
+    {
+     "n": 3,
+     "name": "主体结构",
+     "mats": [
+      {
+       "id": "light_bulb",
+       "need": 4
+      },
+      {
+       "id": "battery",
+       "need": 30
+      },
+      {
+       "id": "shredder_gyro",
+       "need": 10
+      },
+      {
+       "id": "exodus_modules",
+       "need": 1
+      }
+     ],
+     "cats": []
+    },
+    {
+     "n": 4,
+     "name": "舾装",
+     "mats": [
+      {
+       "id": "frequency_modulation_box",
+       "need": 5
+      },
+      {
+       "id": "advanced_electrical_components",
+       "need": 5
+      },
+      {
+       "id": "ion_sputter",
+       "need": 3
+      },
+      {
+       "id": "leaper_pulse_unit",
+       "need": 3
+      }
+     ],
+     "cats": []
+    },
+    {
+     "n": 5,
+     "name": "装载阶段",
+     "mats": [],
+     "cats": [
+      {
+       "cat": "Combat Items",
+       "kind": "",
+       "need": 200000,
+       "cn": "战斗物品"
+      },
+      {
+       "cat": "Survival Items",
+       "kind": "",
+       "need": 100000,
+       "cn": "生存物品"
+      },
+      {
+       "cat": "Provisions",
+       "kind": "",
+       "need": 150000,
+       "cn": "口粮"
+      },
+      {
+       "cat": "Materials",
+       "kind": "",
+       "need": 300000,
+       "cn": "材料"
+      }
+     ]
+    },
+    {
+     "n": 6,
+     "name": "出发",
+     "mats": [],
+     "cats": [
+      {
+       "cat": "ArcDamage",
+       "kind": "damage_tiers",
+       "need": 100000,
+       "cn": ""
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "expedition_project_s3",
+   "n": "远征 (第3期远征)",
+   "desc": "远征的旅程危机重重。为了前往锈带之外的未知区域，你的奇袭者将携带所有财产。作为回报，在下一次远征出发之前，你的下一名奇袭者将会获得独特的优势。",
+   "disabled": false,
+   "start": 1772438400,
+   "end": 1777363200,
+   "live": false,
+   "phases": [
+    {
+     "n": 1,
+     "name": "基础",
+     "mats": [
+      {
+       "id": "metal_parts",
+       "need": 150
+      },
+      {
+       "id": "chemicals",
+       "need": 100
+      },
+      {
+       "id": "arc_alloy",
+       "need": 80
+      },
+      {
+       "id": "steel_spring",
+       "need": 15
+      }
+     ],
+     "cats": []
+    },
+    {
+     "n": 2,
+     "name": "核心系统",
+     "mats": [
+      {
+       "id": "durable_cloth",
+       "need": 30
+      },
+      {
+       "id": "wires",
+       "need": 25
+      },
+      {
+       "id": "electrical_components",
+       "need": 20
+      },
+      {
+       "id": "industrial_charger",
+       "need": 3
+      }
+     ],
+     "cats": []
+    },
+    {
+     "n": 3,
+     "name": "主体结构",
+     "mats": [
+      {
+       "id": "coffee_pot",
+       "need": 1
+      },
+      {
+       "id": "battery",
+       "need": 25
+      },
+      {
+       "id": "firefly_burner",
+       "need": 5
+      },
+      {
+       "id": "exodus_modules",
+       "need": 1
+      }
+     ],
+     "cats": []
+    },
+    {
+     "n": 4,
+     "name": "舾装",
+     "mats": [
+      {
+       "id": "broken_guidance_system",
+       "need": 1
+      },
+      {
+       "id": "advanced_electrical_components",
+       "need": 5
+      },
+      {
+       "id": "breathtaking_snow_globe",
+       "need": 3
+      },
+      {
+       "id": "bombardier_cell",
+       "need": 2
+      }
+     ],
+     "cats": []
+    },
+    {
+     "n": 5,
+     "name": "装载阶段",
+     "mats": [],
+     "cats": [
+      {
+       "cat": "Combat Items",
+       "kind": "",
+       "need": 200000,
+       "cn": "战斗物品"
+      },
+      {
+       "cat": "Survival Items",
+       "kind": "",
+       "need": 100000,
+       "cn": "生存物品"
+      },
+      {
+       "cat": "Provisions",
+       "kind": "",
+       "need": 150000,
+       "cn": "口粮"
+      },
+      {
+       "cat": "Materials",
+       "kind": "",
+       "need": 300000,
+       "cn": "材料"
+      }
+     ]
+    },
+    {
+     "n": 6,
+     "name": "出发",
+     "mats": [],
+     "cats": [
+      {
+       "cat": "ArcDamage",
+       "kind": "damage_tiers",
+       "need": 100000,
+       "cn": ""
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "expedition_project_s4",
+   "n": "远征 (第4期远征)",
+   "desc": "远征的旅程危机重重。为了前往锈带之外的未知区域，你的奇袭者将携带所有财产。作为回报，在下一次远征出发之前，你的下一名奇袭者将会获得独特的优势。",
+   "disabled": false,
+   "start": 1777449600,
+   "end": 1783411200,
+   "live": false,
+   "phases": [
+    {
+     "n": 1,
+     "name": "基础",
+     "mats": [
+      {
+       "id": "metal_parts",
+       "need": 150
+      },
+      {
+       "id": "chemicals",
+       "need": 100
+      },
+      {
+       "id": "arc_alloy",
+       "need": 80
+      },
+      {
+       "id": "canister",
+       "need": 15
+      }
+     ],
+     "cats": []
+    },
+    {
+     "n": 2,
+     "name": "核心系统",
+     "mats": [
+      {
+       "id": "durable_cloth",
+       "need": 30
+      },
+      {
+       "id": "oil",
+       "need": 25
+      },
+      {
+       "id": "electrical_components",
+       "need": 20
+      },
+      {
+       "id": "industrial_charger",
+       "need": 3
+      }
+     ],
+     "cats": []
+    },
+    {
+     "n": 3,
+     "name": "主体结构",
+     "mats": [
+      {
+       "id": "arc_motion_core",
+       "need": 20
+      },
+      {
+       "id": "speaker_component",
+       "need": 15
+      },
+      {
+       "id": "turbine_compressor",
+       "need": 5
+      },
+      {
+       "id": "exodus_modules",
+       "need": 2
+      }
+     ],
+     "cats": []
+    },
+    {
+     "n": 4,
+     "name": "舾装",
+     "mats": [
+      {
+       "id": "portable_tv",
+       "need": 1
+      },
+      {
+       "id": "advanced_electrical_components",
+       "need": 5
+      },
+      {
+       "id": "sirena_dorata_ship_model",
+       "need": 2
+      },
+      {
+       "id": "vaporizer_regulator",
+       "need": 3
+      }
+     ],
+     "cats": []
+    },
+    {
+     "n": 5,
+     "name": "装载阶段",
+     "mats": [],
+     "cats": [
+      {
+       "cat": "Combat Items",
+       "kind": "",
+       "need": 200000,
+       "cn": "战斗物品"
+      },
+      {
+       "cat": "Survival Items",
+       "kind": "",
+       "need": 100000,
+       "cn": "生存物品"
+      },
+      {
+       "cat": "Provisions",
+       "kind": "",
+       "need": 150000,
+       "cn": "口粮"
+      },
+      {
+       "cat": "Materials",
+       "kind": "",
+       "need": 300000,
+       "cn": "材料"
+      }
+     ]
+    },
+    {
+     "n": 6,
+     "name": "出发",
+     "mats": [],
+     "cats": [
+      {
+       "cat": "ArcDamage",
+       "kind": "damage_tiers",
+       "need": 100000,
+       "cn": ""
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "phantom_targets_project",
+   "n": "幻影目标 - 第1部分",
+   "desc": "萨尼的雷达上开始出现大规划未知噪点，她无法准确定位幻影目标的来源。需要奇袭者协助升级地表的天线装置，并追踪ARC的行为变化。",
+   "disabled": false,
+   "start": 1785834000,
+   "end": 1788771600,
+   "live": false,
+   "phases": [
+    {
+     "n": 1,
+     "name": "升级货运电梯天线",
+     "mats": [],
+     "cats": [
+      {
+       "cat": "InteractTask",
+       "kind": "checkbox",
+       "need": 3,
+       "cn": "升级任意货运电梯顶部的天线"
+      }
+     ]
+    },
+    {
+     "n": 2,
+     "name": "测试ARC零件的异常行为",
+     "mats": [],
+     "cats": [
+      {
+       "cat": "ArcDamage",
+       "kind": "damage_tiers",
+       "need": 1000,
+       "cn": ""
+      }
+     ]
+    },
+    {
+     "n": 3,
+     "name": "测试多种摧毁ARC的方式",
+     "mats": [],
+     "cats": [
+      {
+       "cat": "QuestObjectives",
+       "kind": "checkbox",
+       "need": 1,
+       "cn": "使用火焰伤害、能量伤害和发射器弹药消灭ARC敌人"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "phantom_targets_part_2_project",
+   "n": "幻影目标 - 第2部分",
+   "desc": "萨尼追踪的幻影目标已有了源头：部分“黄蜂”表现出前所未见的行为模式，看起来焦躁失控。",
+   "disabled": false,
+   "start": 1787043600,
+   "end": 1788771600,
+   "live": false,
+   "phases": [
+    {
+     "n": 1,
+     "name": "带回故障“黄蜂”零件用于测试",
+     "mats": [
+      {
+       "id": "glitched_arc_power_converter",
+       "need": 10
+      },
+      {
+       "id": "glitched_arc_transmitter",
+       "need": 10
+      },
+      {
+       "id": "glitched_arc_phased_array",
+       "need": 10
+      },
+      {
+       "id": "advanced_arc_powercell",
+       "need": 10
+      }
+     ],
+     "cats": []
+    },
+    {
+     "n": 2,
+     "name": "对故障“黄蜂”零件进行最终测试",
+     "mats": [
+      {
+       "id": "glitched_arc_light_ring",
+       "need": 10
+      },
+      {
+       "id": "glitched_arc_circuitry",
+       "need": 10
+      },
+      {
+       "id": "arc_thermo_lining",
+       "need": 10
+      },
+      {
+       "id": "arc_circuitry",
+       "need": 10
+      }
+     ],
+     "cats": []
+    },
+    {
+     "n": 3,
+     "name": "执行最终爆破测试",
+     "mats": [],
+     "cats": [
+      {
+       "cat": "ArcDamage",
+       "kind": "damage_tiers",
+       "need": 100,
+       "cn": ""
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "expedition_project_s5",
+   "n": "远征 (第5期远征)",
+   "desc": "远征的旅程危机重重。为了前往锈带之外的未知区域，你的奇袭者将携带所有财产。作为回报，在下一次远征出发之前，你的下一名奇袭者将会获得独特的优势。",
+   "disabled": false,
+   "start": 1783425600,
+   "end": 1790074800,
+   "live": false,
+   "phases": [
+    {
+     "n": 1,
+     "name": "基础",
+     "mats": [
+      {
+       "id": "metal_parts",
+       "need": 150
+      },
+      {
+       "id": "plastic_parts",
+       "need": 100
+      },
+      {
+       "id": "arc_alloy",
+       "need": 80
+      },
+      {
+       "id": "magnet",
+       "need": 15
+      }
+     ],
+     "cats": []
+    },
+    {
+     "n": 2,
+     "name": "核心系统",
+     "mats": [
+      {
+       "id": "durable_cloth",
+       "need": 30
+      },
+      {
+       "id": "duct_tape",
+       "need": 25
+      },
+      {
+       "id": "mechanical_components",
+       "need": 20
+      },
+      {
+       "id": "voltage_converter",
+       "need": 10
+      }
+     ],
+     "cats": []
+    },
+    {
+     "n": 3,
+     "name": "主体结构",
+     "mats": [
+      {
+       "id": "arc_circuitry",
+       "need": 20
+      },
+      {
+       "id": "speaker_component",
+       "need": 15
+      },
+      {
+       "id": "bastion_cell",
+       "need": 5
+      },
+      {
+       "id": "magnetic_accelerator",
+       "need": 3
+      }
+     ],
+     "cats": []
+    },
+    {
+     "n": 4,
+     "name": "舾装",
+     "mats": [
+      {
+       "id": "radio",
+       "need": 2
+      },
+      {
+       "id": "advanced_mechanical_components",
+       "need": 5
+      },
+      {
+       "id": "lances_mixtape_5th_edition",
+       "need": 2
+      },
+      {
+       "id": "rocketeer_driver",
+       "need": 3
+      }
+     ],
+     "cats": []
+    },
+    {
+     "n": 5,
+     "name": "装载阶段",
+     "mats": [],
+     "cats": [
+      {
+       "cat": "Combat Items",
+       "kind": "",
+       "need": 200000,
+       "cn": "战斗物品"
+      },
+      {
+       "cat": "Survival Items",
+       "kind": "",
+       "need": 100000,
+       "cn": "生存物品"
+      },
+      {
+       "cat": "Provisions",
+       "kind": "",
+       "need": 150000,
+       "cn": "口粮"
+      },
+      {
+       "cat": "Materials",
+       "kind": "",
+       "need": 300000,
+       "cn": "材料"
+      }
+     ]
+    },
+    {
+     "n": 6,
+     "name": "出发",
+     "mats": [],
+     "cats": [
+      {
+       "cat": "ArcDamage",
+       "kind": "damage_tiers",
+       "need": 100000,
+       "cn": ""
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "souls_offering_project",
+   "n": "奉灵节",
+   "desc": "在对抗ARC的战斗于地表愈演愈烈时，托雷多却有些人停下了脚步，开始审视过去。来自托雷多不同街区的奇袭者：勤劳的费罗维亚人、与世隔绝的沃尔托人，以及任性倔强的穆尔泰塔人，通过为先行的奇袭者们建造神龛，来共庆奉灵节。",
+   "disabled": false,
+   "start": 1790553600,
+   "end": 1794787200,
+   "live": false,
+   "phases": [
+    {
+     "n": 1,
+     "name": "构建沃尔托的供品神龛",
+     "mats": [
+      {
+       "id": "dead_flowers",
+       "need": 1
+      },
+      {
+       "id": "rock_salt",
+       "need": 2
+      },
+      {
+       "id": "arc_alloy",
+       "need": 15
+      },
+      {
+       "id": "expired_respirator",
+       "need": 1
+      }
+     ],
+     "cats": []
+    },
+    {
+     "n": 2,
+     "name": "构建费罗维亚的供品神龛",
+     "mats": [
+      {
+       "id": "dead_flowers",
+       "need": 3
+      },
+      {
+       "id": "railway_lantern",
+       "need": 2
+      },
+      {
+       "id": "advanced_arc_powercell",
+       "need": 15
+      },
+      {
+       "id": "remote_raider_flare",
+       "need": 10
+      }
+     ],
+     "cats": []
+    },
+    {
+     "n": 3,
+     "name": "构建穆尔泰塔的供品神龛",
+     "mats": [
+      {
+       "id": "fancy_plate",
+       "need": 2
+      },
+      {
+       "id": "mask_fragment",
+       "need": 1
+      },
+      {
+       "id": "insulation_roll",
+       "need": 1
+      },
+      {
+       "id": "fertilizer",
+       "need": 5
+      }
+     ],
+     "cats": []
+    },
+    {
+     "n": 4,
+     "name": "致敬逝者",
+     "mats": [],
+     "cats": [
+      {
+       "cat": "QuestObjectives",
+       "kind": "checkbox",
+       "need": 1,
+       "cn": "在圣玛丽亚住宅区的屋顶上燃放烟花以向逝者致敬。"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
