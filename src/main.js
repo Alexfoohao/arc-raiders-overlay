@@ -5,6 +5,16 @@ const path = require('path');
 const fs = require('fs');
 const fullscreen = require('./fullscreen');
 
+// 调试 / 自测通道（__debug-* IPC）只在开发态（electron .）注册。
+// 打包版（app.isPackaged === true）一律不注册，正式包不暴露「任意路径写文件 / 截图 / 改尺寸」这类测试能力。
+const DEV_HOOKS = !app.isPackaged;
+
+// preload 在 contextIsolation 下拿不到 app.isPackaged，由它同步问主进程一次「现在是不是开发态」。
+ipcMain.on('arc-dev-hooks', (e) => { e.returnValue = DEV_HOOKS; });
+
+// 仅开发态注册的调试通道；打包版调用这些频道会得到 "No handler registered"。
+const devHandle = (channel, fn) => { if (DEV_HOOKS) ipcMain.handle(channel, fn); };
+
 // 打包后无控制台，把关键阶段写进 userData/boot.log 便于排查
 try {
   const bp = path.join(app.getPath('userData'), 'boot.log');
@@ -1703,7 +1713,7 @@ ipcMain.handle('open-site', (_e, url) => {
   if (ok) shell.openExternal(url);
   return { ok };
 });
-ipcMain.handle('__debug-site-log', (_e, clear) => {
+devHandle('__debug-site-log', (_e, clear) => {
   const out = siteLog.slice();
   if (clear) siteLog.length = 0;
   return out;
@@ -1784,7 +1794,7 @@ ipcMain.handle('card-rect', (_e, r) => {
 });
 
 // 调试：读回当前记着的卡片矩形（自测用，确认拖动后确实同步了）
-ipcMain.handle('debug-card-rect', () => cardRect);
+devHandle('debug-card-rect', () => cardRect);
 
 // 渲染层上报「临时弹窗」的屏幕矩形（可多个，也可是空数组表示都收起了）。
 // 主进程判断「点窗外收起」时把它们和卡片矩形一起算。
@@ -1801,7 +1811,7 @@ ipcMain.handle('popup-rects', (_e, list) => {
 
 // 调试：用指定屏幕坐标跑一次「点在哪」的判断。
 // 不自测真实鼠标（那会动用户的鼠标），直接喂坐标验证判定逻辑。
-ipcMain.handle('debug-hit-test', (_e, x, y) => {
+devHandle('debug-hit-test', (_e, x, y) => {
   const px = Number(x), py = Number(y);
   if (!Number.isFinite(px) || !Number.isFinite(py)) return null;
   const r = cardRect;
@@ -1812,7 +1822,7 @@ ipcMain.handle('debug-hit-test', (_e, x, y) => {
 });
 
 // 调试用：改「卡片」尺寸（窗口现在是全屏透明层，不再改窗口）
-ipcMain.handle('__debug-set-size', (_e, w, h) => {
+devHandle('__debug-set-size', (_e, w, h) => {
   if (!win || win.isDestroyed()) return null;
   const cw = Math.max(1, Math.round(w));
   const ch = Math.max(1, Math.round(h));
@@ -1821,7 +1831,7 @@ ipcMain.handle('__debug-set-size', (_e, w, h) => {
 });
 
 // 调试用：读鼠标钩子计数与窗口可见态
-ipcMain.handle('__debug-hook', () => ({
+devHandle('__debug-hook', () => ({
   spaceDown, hookStarted, seen: { ...hookSeen },
   point: hookDebug.last,
   visible: !!(win && !win.isDestroyed() && win.isVisible()),
@@ -1842,11 +1852,11 @@ ipcMain.handle('__debug-hook', () => ({
 }));
 
 // 调试用：模拟一次「空格+中键」唤起
-ipcMain.handle('__debug-toggle', () => { toggleWindow(); return true; });
+devHandle('__debug-toggle', () => { toggleWindow(); return true; });
 
 // 调试用：主进程截图。透明窗口走 CDP 的 Page.captureScreenshot 只能拿到空白图，
 // 必须用 webContents.capturePage()，它取的是 Chromium 合成后的真实帧。
-ipcMain.handle('__debug-shot', async (_e, outPath) => {
+devHandle('__debug-shot', async (_e, outPath) => {
   if (!win || win.isDestroyed()) return { ok: false, err: 'no window' };
   try {
     const img = await win.webContents.capturePage();
@@ -1861,7 +1871,7 @@ ipcMain.handle('__debug-shot', async (_e, outPath) => {
 });
 
 // 调试用：把页面生成的 base64 图片写到 src/img，用于合成事件大图
-ipcMain.handle('__debug-save-b64', async (_e, name, b64) => {
+devHandle('__debug-save-b64', async (_e, name, b64) => {
   try {
     const buf = Buffer.from(String(b64 || ''), 'base64');
     if (!buf.length) return { ok: false, err: 'empty' };
