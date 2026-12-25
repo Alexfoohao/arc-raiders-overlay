@@ -1518,6 +1518,28 @@ ipcMain.handle('get-item-library', () => {
   }
 });
 
+// 活动项目与阶段材料（12 个项目 / 4 个当前活动 / 56 阶段 / 140 行材料 / 36 条类别目标）
+// 来源 https://arctracker.io/api/projects，由 q-gen-projects.js 离线生成 src/projects.json。
+// 只裁剪界面要用的字段：物品名不落在这里，统一由 item-library.json 提供，避免同一名称两个来源。
+const PROJECTS_PATH = path.join(__dirname, 'projects.json');
+let projectsCache = null;
+
+ipcMain.handle('get-projects', () => {
+  try {
+    if (projectsCache) return projectsCache;
+    const j = JSON.parse(fs.readFileSync(PROJECTS_PATH, 'utf8'));
+    projectsCache = {
+      ok: true,
+      builtAt: j.builtAt || '',
+      source: j.source || '',
+      projects: j.projects || [],
+    };
+    return projectsCache;
+  } catch (e) {
+    return { ok: false, err: String((e && e.message) || e), builtAt: '', source: '', projects: [] };
+  }
+});
+
 // ---------- 地图标记 ----------
 // 同 wiki.json：随包发布，断网可用。底图是 src/img/base-*.webp，前端相对路径引用。
 const MARKERS_PATH = path.join(__dirname, 'markers.json');
@@ -1667,7 +1689,25 @@ ipcMain.handle('set-hotkey', (_e, accel, mode) => {
 
 ipcMain.handle('hide-window', () => { hideFaded(); });
 ipcMain.handle('quit-app', () => { app.isQuitting = true; app.quit(); });
-ipcMain.handle('open-site', (_e, url) => { if (/^https?:\/\//i.test(url)) shell.openExternal(url); });
+
+// 外链统一出口。只放 http/https —— 页面上任何一处想开外链都走这里，
+// 渲染进程不直接碰 shell，协议白名单只有这一份。
+// siteLog 是验收用的只读记录：渲染进程的 window.ARC 是 contextBridge 冻结对象，
+// 套件在页面里 stub 不掉，于是「点击到底发了什么」只能到主进程这一层看。
+// 只记最近 8 条、只在测试实例里被读，不影响任何行为。
+const siteLog = [];
+ipcMain.handle('open-site', (_e, url) => {
+  const ok = typeof url === 'string' && /^https?:\/\//i.test(url);
+  siteLog.push({ url: String(url || '').slice(0, 300), ok, t: Date.now() });
+  if (siteLog.length > 8) siteLog.shift();
+  if (ok) shell.openExternal(url);
+  return { ok };
+});
+ipcMain.handle('__debug-site-log', (_e, clear) => {
+  const out = siteLog.slice();
+  if (clear) siteLog.length = 0;
+  return out;
+});
 
 // 设置页开合：页面告诉主进程，用于「点外面收起」的豁免
 ipcMain.handle('set-settings-open', (_e, v) => {

@@ -32,6 +32,9 @@ contextBridge.exposeInMainWorld('ARC', {
   getItemNames: () => ipcRenderer.invoke('get-item-names'),
   getZoneItemCn: () => ipcRenderer.invoke('get-zone-item-cn'),
   getItemLibrary: () => ipcRenderer.invoke('get-item-library'),
+  // 活动阶段材料（12 个项目 / 4 个当前活动 / 56 阶段），由 q-gen-projects.js 从
+  // arctracker /api/projects 生成 src/projects.json，这里只读不联网
+  getProjects: () => ipcRenderer.invoke('get-projects'),
   setSettingsOpen: (v) => ipcRenderer.invoke('set-settings-open', v),
   setAutoLaunch: (v) => ipcRenderer.invoke('set-auto-launch', v),
   setAutoCheckUpdate: (v) => ipcRenderer.invoke('set-auto-check-update', v),
@@ -54,6 +57,8 @@ contextBridge.exposeInMainWorld('ARC', {
   __debugHitTest: (x, y) => ipcRenderer.invoke('debug-hit-test', x, y),
   __debugSetSize: (w, h) => ipcRenderer.invoke('__debug-set-size', w, h),
   __debugHook: () => ipcRenderer.invoke('__debug-hook'),
+  // 验收用只读：把主进程收到的外链请求原样读回来（判断点击到底发了什么、协议过没过闸）
+  __debugSiteLog: (clear) => ipcRenderer.invoke('__debug-site-log', clear),
   __debugToggle: () => ipcRenderer.invoke('__debug-toggle'),
   __debugShot: (p) => ipcRenderer.invoke('__debug-shot', p),
   __debugSaveB64: (n, b) => ipcRenderer.invoke('__debug-save-b64', n, b),

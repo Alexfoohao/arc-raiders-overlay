@@ -11,12 +11,23 @@
     --card:#fffaed;
     --ink:#0d0d0d;
     --ink-2:#3a3a3a;
-    --ink-3:#8a8a8a;
+    /* --ink-3 原 #8a8a8a 在纸底只有 CR 2.82（UI 规格 07 §4.2 必须改第 1 条），
+       物品板块 8 处小字全部命中；改 #63635f 后纸底 4.94 / 白卡 5.79。 */
+    --ink-3:#63635f;
     --ink-4:#b6b6b2;
+    /* 追踪条上的次要字（.tk-empty / .tk-x / .tk-sep）：条底是 rgba(255,45,120,.10)，
+       --ink-4 在上面只有 1.47，几乎不可见；用 #7a7a76 实测 3.11。 */
+    --ink-track-dim:#7a7a76;
     --line:#e6ddc6;
     --yellow:#ffbc13;
     --yellow-soft:#fff6e0;
     --red:#ff3b30;
+    /* 物品追踪（UI 规格 §3.6 明确分工，两个不能互换）：
+       --track 只画地图暗底上的描边/填充/色条（对暗底 CR 3.54）；
+       --track-ink 只写纸色底上的文字与数字（对纸底 CR 5.57、对白卡 6.53）。
+       反例：纸底上用 #ff2d78 写字只有 2.91，对选中黄仅 2.11。 */
+    --track:#ff2d78;
+    --track-ink:#a8206b;
     --r-xl:24px;
     --r-lg:20px;
     --r-md:15px;
@@ -189,6 +200,13 @@
   .pill-btn:active{transform:scale(.95);}
   .pill-btn.on{background:var(--yellow);color:var(--ink);}
   .pill-btn.close:hover{background:#ffe7e5;color:var(--red);}
+  /* 纸色底上的孤按钮（物品板块的「物品百科」）：--paper 与卡片底几乎同色、
+     无描边，实测画面上只是一行字，用户找不到入口。加 1px 边 + 白底 + 极浅投影。 */
+  .pill-btn.outline{
+    background:#fff;color:var(--ink);
+    box-shadow:inset 0 0 0 1px var(--line),0 1px 2px rgba(0,0,0,.05);
+  }
+  .pill-btn.outline:hover{background:var(--yellow-soft);color:var(--ink);box-shadow:inset 0 0 0 1px #e2c98e,0 1px 2px rgba(0,0,0,.07);}
 
   /* ---------- 轮次区（可点击切换） ---------- */
   .hero{
@@ -1620,6 +1638,48 @@
   }
   .map-tip .mt-ar:hover::after{opacity:1;}
 
+  /* 讲解视频行（国服）：来源站每条点位几乎都带一条 B 站讲解视频，
+     用户 2026-12-18「是教程？需要可以点击就跳转」。
+     和 .mt-ar 同一个道理：.map-tip 整体 pointer-events:none（否则挡地图拖动），
+     只把这一行放出来，别的区域照样穿透。
+     用实心小三角 + 一行文字，不做成蓝色下划线链接 —— 卡片里其它行都是墨色，
+     蓝色会像另一个系统的元素。 */
+  .map-tip .mt-vid{
+    pointer-events:auto;
+    cursor:pointer;
+    display:flex;align-items:center;gap:4px;
+    margin:5px -4px 0;
+    padding:3px 5px;
+    border-radius:5px;
+    background:rgba(255,188,19,.18);
+    font-size:9.5px;font-weight:750;
+    color:rgba(120,72,0,.95);
+    white-space:nowrap;
+    transition:background .1s;
+  }
+  .map-tip .mt-vid:hover{background:rgba(255,188,19,.42);}
+  .map-tip .mt-vid:active{background:rgba(255,188,19,.62);}
+  .map-tip .mt-vid-ico{
+    font-size:8px;line-height:1;
+    color:rgba(120,72,0,.9);
+  }
+  /* 域名小字：说明这一下会跳去哪个站，不额外占一行 */
+  .map-tip .mt-vid-h{
+    margin-left:auto;
+    font-family:var(--mono);font-size:8px;font-weight:600;
+    color:rgba(120,72,0,.6);
+  }
+  /* 站方原始名称：只在名称被清理成官方类型名时出现，
+     让用户还能看到「这个点当初写的是什么」，不至于觉得信息被删。
+     压到 8.5px / .5 灰，明确是附注，不跟主名争。 */
+  .map-tip .mt-orig{
+    margin-top:4px;
+    max-width:218px;
+    font-size:8.5px;font-weight:600;line-height:1.32;
+    color:rgba(13,13,13,.5);
+    white-space:normal;
+  }
+
   /* 地图内一直可见的来源角标：底图由第三方制作，署名常驻，收进面板里不算数。
      放右上角：窄窗时底边会被筛选浮条盖住。 */
   .map-credit{
@@ -2186,23 +2246,26 @@
     padding:0;
     overflow:hidden;
   }
-  /* track 纵向叠两屏：它自己撑?200% 楂樺害锛岄潬 translateY 上下切?     宽度?100% 就够，横向不再需?200%。?*/
+  /* track 纵向叠 N 屏（N = 板块数，由 JS 写 --deck-n）。
+     早期是写死 200%/50% 的两屏写法，加第三个板块（物品）后改成按变量算：
+     height = N*100%，每个 pane = 100/N %，位移 = -idx*(100/N)%。
+     N 只有 2 或 3，都是整数，百分比除得尽，不会留半像素缝。 */
   .deck-track{
     flex:1 1 auto;
     display:flex;flex-direction:column;
     width:100%;min-width:0;
-    height:200%;
+    height:calc(var(--deck-n,2) * 100%);
     min-height:0;
     transition:transform .26s cubic-bezier(.4,0,.2,1);
+    transform:translateY(calc(var(--deck-idx,0) * -100% / var(--deck-n,2)));
   }
-  /* will-change 只在真正做切换动画的那一下才挂上（由 JS 临时?.switching锛夛紝
-     常驻会让整个 200% 高的轨道（含地图板块）一直是合成层，白占一份显瀛樸€?*/
+  /* will-change 只在真正做切换动画的那一下才挂上（由 JS 临时加 .switching），
+     常驻会让整条轨道（含地图板块）一直是合成层，白占一份显存。 */
   .deck-track.switching{will-change:transform;}
-  .deck-track.at-map{transform:translateY(-50%);}
   .deck-track > .deck-pane{
-    flex:0 0 50%;
+    flex:0 0 calc(100% / var(--deck-n,2));
     width:100%;
-    height:50%;
+    height:calc(100% / var(--deck-n,2));
     min-width:0;min-height:0;
     display:flex;
   }
@@ -2224,6 +2287,240 @@
     margin:0;padding:0;
     width:100%;
   }
+
+  /* ---------- 物品板块（第三屏） ----------
+     用户 2026-12-18 定：物品是地图下方的下一个大板块。
+     这一屏只放「当前活动分阶段需要什么材料」+「追踪」，不放 1005 条全量列表；
+     全量在右侧「物品百科」按钮打开的浮层里（沿用原物品库）。
+     硬约束：和事件、地图一样一屏看全，外层不滚。材料多时滚动只发生在
+     .ia-stages / .if-body 自己内部，与 .lib-grid 同一套待遇。 */
+  .pane-in-items{padding:0;}
+
+  .itempane{
+    flex:1 1 auto;min-height:0;min-width:0;
+    display:flex;flex-direction:column;
+    background:var(--paper);
+    overflow:hidden;
+  }
+
+  /* 顶栏：标题 + 搜索 + 右侧「物品百科」按钮 */
+  .item-head{
+    flex:0 0 auto;
+    display:flex;align-items:center;gap:9px;
+    margin:9px 14px 0;
+    padding:0;
+  }
+  .item-title{
+    font-size:12px;font-weight:800;letter-spacing:.02em;color:var(--ink);
+    white-space:nowrap;
+  }
+  .item-search{position:relative;width:230px;}
+  .it-search{
+    -webkit-app-region:no-drag;
+    width:100%;height:27px;
+    padding:0 10px;
+    border:0;border-radius:var(--r-pill);
+    background:var(--paper);
+    box-shadow:inset 0 0 0 1px var(--line);
+    font-family:var(--font);font-size:9.5px;font-weight:650;color:var(--ink);
+    outline:none;
+  }
+  .it-search::placeholder{color:var(--ink-3);font-weight:600;}
+  .it-search:focus{box-shadow:inset 0 0 0 1px var(--yellow);background:var(--yellow-soft);}
+
+  /* 搜索建议：贴在搜索框下方，不进外层流 */
+  .it-sug{
+    position:absolute;left:0;top:31px;z-index:22;
+    width:100%;max-height:196px;overflow:auto;
+    background:var(--paper);
+    border-radius:var(--r-md);
+    box-shadow:0 8px 22px rgba(0,0,0,.16),inset 0 0 0 1px var(--line);
+    padding:4px;
+    display:none;
+  }
+  .it-sug.on{display:block;}
+  .it-sug::-webkit-scrollbar{width:5px;}
+  .it-sug::-webkit-scrollbar-thumb{background:rgba(13,13,13,.16);border-radius:99px;}
+  .it-row{
+    display:flex;align-items:center;gap:7px;
+    height:28px;padding:0 7px;
+    border-radius:8px;cursor:pointer;
+  }
+  .it-row:hover,.it-row.cur{background:#eaeae6;}
+  .it-row img{width:18px;height:18px;object-fit:contain;flex:0 0 auto;}
+  .it-row b{font-size:9.5px;font-weight:700;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .it-row .it-r{font-size:8.5px;color:var(--ink-3);font-weight:650;margin-left:auto;white-space:nowrap;}
+  .it-empty{padding:9px 8px;font-size:9px;color:var(--ink-3);text-align:center;}
+
+  /* 追踪条：已追踪时出现在板块头下方、活动阶段区上方，未追踪时整条不占位。
+     规格 §3.4：高 24px、左色条 3px var(--track)、底 rgba(255,45,120,.10)、圆角 8px。
+     数字一律用 --track-ink（#a8206b，纸底 CR 5.57），不能用 #ff2d78 写字。 */
+  .item-track{
+    flex:0 0 auto;
+    display:none;
+    align-items:center;gap:8px;
+    height:24px;
+    margin:6px 14px 0;
+    padding:0 8px 0 11px;
+    border-radius:8px;
+    background:rgba(255,45,120,.10);
+    box-shadow:inset 3px 0 0 var(--track);
+  }
+  .item-track.on{display:flex;}
+  .item-track img{width:18px;height:18px;object-fit:contain;flex:0 0 auto;}
+  .item-track .tk-name{font-size:9px;font-weight:750;color:var(--ink);white-space:nowrap;}
+  .item-track .tk-sep{font-size:8px;color:var(--ink-track-dim);flex:0 0 auto;}
+  .item-track .tk-meta{font-size:8px;font-weight:700;color:var(--ink-2);white-space:nowrap;}
+  .item-track .tk-pct{font-size:8px;font-weight:800;color:var(--track-ink);white-space:nowrap;}
+  .item-track .tk-empty{font-size:8px;font-weight:650;color:var(--ink-track-dim);white-space:nowrap;}
+  .item-track .tk-x{
+    -webkit-app-region:no-drag;
+    flex:0 0 auto;
+    margin-left:auto;
+    width:16px;height:16px;padding:0;border:0;border-radius:50%;
+    background:transparent;color:var(--ink-track-dim);
+    font-family:var(--font);font-size:14px;line-height:1;font-weight:600;cursor:pointer;
+  }
+  .item-track .tk-x:hover{color:var(--ink);}
+
+  /* 主体：左「当前活动」右「追踪明细」 */
+  .item-body{
+    flex:1 1 auto;min-height:0;min-width:0;
+    display:flex;gap:12px;
+    margin:9px 14px 12px;
+    overflow:hidden;
+  }
+  .item-act{
+    flex:1 1 62%;min-width:0;min-height:0;
+    display:flex;flex-direction:column;
+    background:rgba(255,255,255,.42);
+    border-radius:var(--r-lg);
+    box-shadow:inset 0 0 0 1px var(--line);
+    overflow:hidden;
+  }
+  .ia-h,.if-h{
+    flex:0 0 auto;
+    display:flex;align-items:baseline;gap:7px;
+    padding:8px 11px 6px;
+  }
+  .ia-title,.if-title{font-size:10px;font-weight:800;color:var(--ink);letter-spacing:.02em;}
+  .ia-cnt{font-size:8.5px;font-weight:650;color:var(--ink-3);}
+  /* 阶段列表：内部滚动 */
+  .ia-stages{
+    flex:1 1 auto;min-height:0;
+    overflow:auto;
+    padding:0 11px 10px;
+  }
+  .ia-stages::-webkit-scrollbar,.if-body::-webkit-scrollbar{width:5px;}
+  .ia-stages::-webkit-scrollbar-thumb,.if-body::-webkit-scrollbar-thumb{background:rgba(13,13,13,.16);border-radius:99px;}
+  .ia-stages::-webkit-scrollbar-track,.if-body::-webkit-scrollbar-track{background:transparent;}
+
+  /* 单个阶段 */
+  .ia-stage{margin:0 0 10px;}
+  .ia-stage:last-child{margin-bottom:0;}
+  .ia-stage-h{
+    display:flex;align-items:center;gap:7px;
+    padding:0 0 5px;
+    border-bottom:1px solid var(--line);
+    margin-bottom:6px;
+  }
+  .ia-stage-n{font-size:9.5px;font-weight:800;color:var(--ink);white-space:nowrap;}
+  .ia-stage-d{font-size:8.5px;font-weight:650;color:var(--ink-3);white-space:nowrap;}
+  .ia-stage-p{margin-left:auto;font-size:8.5px;font-weight:700;color:var(--ink-2);white-space:nowrap;}
+  /* 材料格：图标 + 名字 + 需要数量 */
+  .ia-mats{
+    display:grid;
+    grid-template-columns:repeat(auto-fill,minmax(126px,1fr));
+    gap:5px;
+  }
+  .ia-mat{
+    display:flex;align-items:center;gap:7px;
+    padding:4px 7px;
+    border-radius:9px;
+    background:var(--paper);
+    box-shadow:inset 0 0 0 1px rgba(230,221,198,.9);
+    cursor:pointer;
+    min-width:0;
+  }
+  .ia-mat:hover{background:#eaeae6;}
+  .ia-mat img{width:20px;height:20px;object-fit:contain;flex:0 0 auto;}
+  .ia-mat .m-n{font-size:9px;font-weight:700;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;}
+  .ia-mat .m-c{font-size:8.5px;font-weight:800;color:var(--ink-2);margin-left:auto;white-space:nowrap;}
+  .ia-mat.tk{background:var(--yellow-soft);box-shadow:inset 0 0 0 1px var(--yellow);}
+  .ia-empty{padding:14px 4px;font-size:9.5px;color:var(--ink-3);text-align:center;line-height:1.7;}
+
+  /* 项目分组：一个活动项目一段（用户要「第一阶段、第二阶段」连着看） */
+  .ia-proj{margin:0 0 12px;}
+  .ia-proj:last-child{margin-bottom:0;}
+  .ia-proj-h{display:flex;align-items:center;gap:6px;margin:0 0 6px;}
+  .ia-proj-n{font-size:10px;font-weight:800;color:var(--ink);white-space:nowrap;}
+  .ia-live{
+    flex:0 0 auto;
+    padding:1px 5px;border-radius:var(--r-pill);
+    background:var(--yellow);color:var(--ink);
+    font-size:7.5px;font-weight:800;letter-spacing:.04em;
+  }
+  .ia-proj-e{font-size:8px;font-weight:650;color:var(--ink-4);white-space:nowrap;}
+  /* 阶段标签（pills，UI 规格 §二：不做标题行） */
+  .ia-pills{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 6px;}
+  .ia-pill{
+    padding:2px 7px;border-radius:var(--r-pill);
+    background:var(--white);box-shadow:inset 0 0 0 1px var(--line);
+    font-size:8px;font-weight:700;color:var(--ink-2);white-space:nowrap;
+  }
+  .ia-pill.on{background:var(--yellow);color:var(--ink);box-shadow:inset 0 0 0 1px rgba(13,13,13,.30);}
+  /* 行为/伤害类目标：与材料型分开渲染，绝不显示成「0 项材料」 */
+  .ia-cats{display:flex;flex-direction:column;gap:4px;margin:5px 0 0;}
+  .ia-cat{
+    display:flex;align-items:flex-start;gap:6px;
+    padding:4px 7px;border-radius:9px;
+    background:rgba(255,255,255,.55);
+    box-shadow:inset 0 0 0 1px var(--line);
+    font-size:8.5px;line-height:1.45;color:var(--ink-2);
+  }
+  .ia-cat-k{
+    flex:0 0 auto;
+    padding:0 4px;border-radius:4px;
+    background:rgba(13,13,13,.08);
+    font-size:7.5px;font-weight:800;color:var(--ink-2);letter-spacing:.02em;
+  }
+  .ia-cat-t{flex:1 1 auto;min-width:0;}
+  .ia-cat-v{flex:0 0 auto;font-weight:800;color:var(--track-ink);white-space:nowrap;}
+
+  /* 右侧追踪明细 */
+  .item-find{
+    flex:1 1 38%;min-width:0;min-height:0;
+    display:flex;flex-direction:column;
+    background:rgba(255,255,255,.42);
+    border-radius:var(--r-lg);
+    box-shadow:inset 0 0 0 1px var(--line);
+    overflow:hidden;
+  }
+  .if-body{flex:1 1 auto;min-height:0;overflow:auto;padding:0 11px 10px;}
+  .if-hint{padding:6px 2px;font-size:9px;color:var(--ink-3);line-height:1.75;}
+  /* 产出区域行 */
+  .if-zone{
+    display:flex;align-items:center;gap:8px;
+    padding:5px 8px;
+    margin-bottom:4px;
+    border-radius:9px;
+    background:var(--paper);
+    box-shadow:inset 0 0 0 1px rgba(230,221,198,.9);
+    cursor:pointer;min-width:0;
+  }
+  .if-zone:hover{background:#eaeae6;}
+  .if-zone .z-map{font-size:8.5px;font-weight:700;color:var(--ink-3);white-space:nowrap;flex:0 0 auto;}
+  .if-zone .z-name{font-size:9.5px;font-weight:750;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;}
+  .if-zone .z-p{margin-left:auto;font-size:9px;font-weight:800;color:var(--ink-2);white-space:nowrap;flex:0 0 auto;}
+  /* tier 点：与区域层同一套 tier 色，保证「看不懂哪来的」不会发生 */
+  .if-zone .z-tier{
+    flex:0 0 auto;width:5px;height:5px;border-radius:99px;
+    /* 5px 圆点在纸底上没有描边：t4（#7f8caa）CR 2.76、t0（#e9ebe9）只有 1.02，
+       等于看不见。加 1px 深描边后 t0 合成 3.01、t4 3.44（UI 规格 07 §4.2 第 4 条）。 */
+    box-shadow:inset 0 0 0 1px rgba(13,13,13,.45);
+  }
+  .if-zone.on{background:var(--yellow-soft);box-shadow:inset 0 0 0 1px var(--yellow);}
+
 
   /* ---------- 地图 ---------- */
   .mappane{
@@ -2405,6 +2702,23 @@
     transition:opacity .18s ease;
   }
   .map-zone-canvas.on{opacity:1;}
+  /* 追踪高亮层（用户 2026-12-18）：跟踪某个物品时，把它产出的区域在地图上圈出来。
+     为什么必须单独一层、而不是并进区域层：
+       区域层已经占满紫/蓝/青绿/灰蓝四档 tier 色，追踪若复用其中任何一色，
+       用户会分不清「这是分级」还是「这是我追的」。所以追踪用独立颜色 +
+      「虚线描边」这种只有追踪才有的形态，语义不与 tier 混淆。
+     层级：z-index:2 且 DOM 排在区域层之后 → 同层叠在区域之上、点位(z3)之下，
+     保证高亮看得见但不遮挡点位图标。
+     区域层关掉时追踪照常显示：用户追的是「物品在哪」，不是「区域分级」，
+     两者互不依赖（与区域层自己的开关解耦）。 */
+  .map-track-canvas{
+    position:absolute;left:0;top:0;
+    pointer-events:none;
+    z-index:2;
+    opacity:0;
+    transition:opacity .18s ease;
+  }
+  .map-track-canvas.on{opacity:1;}
   /* 热区图层：按用户要求盖在点位之上（z4 > 点位 z3 < 底图 z1）。
      pointer-events:none，不挡点位悬停与地图平移；色格半透明，点位仍透得出来。
      默认关闭时不画任何东西（canvas 全透明），开关状态不影响任何交互。 */
@@ -2906,10 +3220,12 @@
      卡片本体（.shell）浮在它上面，是「卡片内操作区」。
      在透明层空白处左键/右键 = 收起软件；滚轮 = 切板块。 -->
 <div class="veil" id="veil">
-<!-- 卡片右侧空白处的 2 个切换点：点一下切板块，跟滚轮同一个动作 -->
+<!-- 卡片右侧空白处的 3 个切换点：点一下切板块，跟滚轮同一个动作
+     顺序与板块一致：1 事件 → 2 地图 → 3 物品（用户 2026-12-18 定） -->
   <div class="card-dots" id="cardDots" title="切换板块（也可在卡片外滚动滚轮）">
     <b class="cd on" data-i="0"><em>事件</em></b>
     <b class="cd" data-i="1"><em>地图</em></b>
+    <b class="cd" data-i="2"><em>物品</em></b>
   </div>
 <!-- 卡片缩放手柄：8 个方向，贴在卡片边缘（放在 shell 外面，否则被 shell 的 overflow:hidden 裁掉） -->
   <div class="card-rs-box" id="cardRs">
@@ -3007,6 +3323,7 @@
               </div>
               <canvas class="map-base-canvas" id="mapBaseCanvas"></canvas>
               <canvas class="map-zone-canvas" id="mapZoneCanvas"></canvas>
+              <canvas class="map-track-canvas" id="mapTrackCanvas"></canvas>
               <canvas class="map-heat-canvas" id="mapHeatCanvas"></canvas>
               <canvas class="map-dot-canvas" id="mapDotCanvas"></canvas>
               <div class="map-tip" id="mapTip" aria-hidden="true"></div>
@@ -3027,6 +3344,38 @@
         </div>
         </div>
       </div>
+<!-- 板块三：物品（活动材料 + 追踪）。用户 2026-12-18 定：物品是地图下方的下一个大板块。
+     主界面这里只放「当前活动分阶段需要什么材料」和「追踪」，不做全量列表——
+     1005 条物品全量在右侧「物品百科」按钮打开的浮层里（沿用原物品库那套）。 -->
+      <div class="deck-pane">
+        <div class="pane-in pane-in-items">
+          <div class="itempane" id="itemPane">
+            <div class="item-head">
+              <b class="item-title">物品</b>
+              <div class="item-search">
+                <input class="ip-search it-search" id="itemSearch" type="text" spellcheck="false" autocomplete="off" />
+                <div class="it-sug" id="itemSug" aria-hidden="true"></div>
+              </div>
+              <span class="spacer"></span>
+              <button class="pill-btn outline" id="itemWikiBtn" type="button" title="打开物品百科：全部物品可搜索查看">物品百科</button>
+            </div>
+            <div class="item-track" id="itemTrackBar" aria-hidden="true"></div>
+            <div class="item-body">
+              <div class="item-act" id="itemAct">
+                <div class="ia-h">
+                  <span class="ia-title">当前活动</span>
+                  <span class="ia-cnt" id="itemActCnt"></span>
+                </div>
+                <div class="ia-stages" id="itemStages"></div>
+              </div>
+              <div class="item-find" id="itemFind">
+                <div class="if-h"><span class="if-title">追踪</span></div>
+                <div class="if-body" id="itemFindBody"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -3034,7 +3383,7 @@
   <div class="upd-toast" id="updToast"></div>
 
   <div class="foot">
-    <span class="stat"><span class="dot" id="dot"></span><span id="footCount">—?/span></span>
+    <span class="stat"><span class="dot" id="dot"></span><span id="footCount">—</span></span>
     <span class="spacer"></span>
     <button class="foot-link" id="btnSrc" type="button">数据来源</button>
     <button class="btn-y" id="btnRefresh">刷新</button>
@@ -5634,10 +5983,18 @@ dot:      'M12 5v14M5 12h14'
   window.__arcToast = showUpdateToast;
   window.__arcOnboard = showOnboard;
 
-  /* ================= 板块切换：事?鈬?地图 =================
-     用户定的交互：鼠标在哪都能滚轮滚动，切的是整个大板块?     仅在「没有可滚内容」时切换，避免抢走设置页/详情的滚动?*/
-  let deckIdx = 0;                 // 0 = 事件板块, 1 = 地图板块
-  const DECK_MAX = 1;
+  /* ================= 板块切换：事件 ⇄ 地图 ⇄ 物品 =================
+     用户定的交互：鼠标在哪都能滚轮滚动，切的是整个大板块。
+     仅在「没有可滚内容」时切换，避免抢走设置页/详情的滚动。
+     板块顺序由用户 2026-12-18 定：1 事件 → 2 地图 → 3 物品（物品在地图下方）。 */
+  let deckIdx = 0;                 // 0 = 事件板块, 1 = 地图板块, 2 = 物品板块
+  const DECK_MAX = 2;
+  // 板块数写进 CSS 变量：轨道高度与每屏位移都由它算，加板块只改这一个数字。
+  // 放在这里而不是 CSS 里，是为了让「板块数」只有一个来源（DECK_MAX）。
+  function syncDeckN(){
+    const track = $('deckTrack');
+    if (track) track.style.setProperty('--deck-n', String(DECK_MAX + 1));
+  }
   let deckLockUntil = 0;
 
   function deckGo(idx, instant){
@@ -5651,6 +6008,8 @@ dot:      'M12 5v14M5 12h14'
     track.classList.add('switching');
     clearTimeout(deckGo._sw);
     deckGo._sw = setTimeout(() => track.classList.remove('switching'), 340);
+    // 位移由 CSS 变量驱动：板块数变了也不用改这里（见 .deck-track 的注释）
+    track.style.setProperty('--deck-idx', String(idx));
     track.classList.toggle('at-map', idx === 1);
     // 地图板块 = 无框地图铺满：顶栏、底栏、提示条全部收起，整窗只剩地图 + 底部筛选。
     document.querySelector('.shell')?.classList.toggle('map-mode', idx === 1);
@@ -5663,6 +6022,13 @@ dot:      'M12 5v14M5 12h14'
       // 板块切换是内部布局变化，不触发 window resize；
       // 这里补一次「稳定后取景」，否则首次进入会停在还没铺开的视野上。
       fitWhenStable();
+      // 从物品板块切回地图：追踪高亮必须跟着回来（区域层状态可能在这期间变过）
+      if (itemState.trackZone) repaintTrack();
+    }
+    // 物品板块第一次露出来时才建索引 + 首画
+    else if (idx === 2) {
+      initItemPane();
+      bindItemPaneOnce();
     }
     // 离开地图板块：把画布和底图的内存真正还回去（轻量化的关键一步）
     else releaseMapMem();
@@ -6964,6 +7330,7 @@ dot:      'M12 5v14M5 12h14'
   function paintMapView(){
     drawBase();
     drawZones();
+    drawTrack();
     drawHeat();
     drawMarkers();
     // 面板与图层状态的联动（关层收起 / 开层恢复）必须在这里做，不能只在
@@ -7245,6 +7612,175 @@ dot:      'M12 5v14M5 12h14'
     // 顶部工具卡那一条不往上透（与 drawBase / drawHeat 同一条）
     const cb = cardBottomInView();
     if (cb > 0) g.clearRect(0, 0, vw, cb);
+  }
+
+  /* ── 追踪高亮层（用户 2026-12-18）────────────────────────────────
+     追某个物品时，把它产出的区域圈出来，并标上出现概率。
+     与区域层（drawZones）解耦：
+       · 独立 canvas、独立开关，区域层关掉时追踪照样显示
+         （用户追的是「这物品在哪」，不是「这区几级」）
+       · 分层：base=1 < zone=2 < heat < dot=3。追踪归 z2 层内、
+         点位之下，3.0px 描边不会压住 12px 的点位圆
+     颜色与形态按 UI 规格（07-物品板块与追踪-UI规格.md §3.5、§3.6）：
+       · 描边/填充用 --track #ff2d78（地图暗底实测 CR 3.54）
+       · 与 tier 五档合成色 ΔE 全 ≥39.79，与事件 richer 斜纹叠加后仍 ≥21.82
+       · 与 only 态虚线区分：only 用虚线 [7,4] 宽 2.4，追踪用实线 3.0/1.8，
+         虚实 + 粗细 + 色相三重不同，灰度下也分得开
+       · 不做脉冲/呼吸动画（与 releaseMapMem 省内存策略冲突）
+
+     三级强度是必须的，不是可选装饰 —— 实测单个物品会命中 50%~88% 的区域
+     （riven-tides 7/8 达 88%），而全部 3137 条 share 的 p50 只有 1.88%。
+     无差别高亮等于把整张地图糊成一片，反而看不出集中在哪。 */
+  const TRACK_RGB = '255,45,120';        // #ff2d78，与 --track 同一色
+  const TRACK_ALPHA = 0.92;              // 对点位白环 CR 4.09、对点位深边 CR 5.13
+  const TRACK_TXT_MIN_K = 0.25;          // 小于这个缩放不画概率文字（会重叠）
+  // 主命中 ≥8%：实线 3.0px + 填充 .30；次命中 2%~8%：实线 1.8px + 填充 .16；
+  // 微弱 <2%：不描边不填充，只在右侧区域卡里以文字列出
+  // 填充值按 UI 规格 07 §4.2 第 3 条上调：原 .22/.10 对 t2 底 ΔE 只有 9.98/3.65，
+  // 低于门槛 12；主 .30 最差 15.26，次 .16 比 .10 明显可辨且不与主命中拉平。
+  const TRACK_MAIN = 8, TRACK_SUB = 2;
+
+  function drawTrack(){
+    const view = $('mapView');
+    const cv = $('mapTrackCanvas');
+    if (!view || !cv) return;
+    const vw = view.clientWidth, vh = view.clientHeight;
+    if (!vw || !vh) return;
+
+    const off = () => {
+      cv.classList.remove('on');
+      if (cv.width !== 1 || cv.height !== 1){
+        cv.width = 1; cv.height = 1;
+        cv.style.width = '0px'; cv.style.height = '0px';
+      }
+    };
+
+    // 没追踪 / 不是国际服（区域层只有国际服有）/ 图没切对 → 不画
+    const want = itemState.trackZone;
+    if (!want || !want.mapId || !want.zones || !want.zones.length){ off(); return; }
+    if (mapState.region !== 'global'){ off(); return; }
+    if (Number(want.mapId) !== Number(mapState.mapId)){ off(); return; }
+
+    const L = mapState.mapLayers;
+    const Z = L && L.zones;
+    if (!Z || !Z.list || !Z.list.length){ off(); return; }
+
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const pw = Math.round(vw * dpr), ph = Math.round(vh * dpr);
+    if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph; }
+    cv.style.width = vw + 'px';
+    cv.style.height = vh + 'px';
+    cv.classList.add('on');
+
+    const g = cv.getContext('2d');
+    if (!g) return;
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, vw, vh);
+
+    const { x, y, k } = mapState.view;
+    const floor = mapState.floor;
+    const hit = {};
+    for (const z of want.zones) hit[z.areaId] = Number(z.pct) || 0;
+
+    // faint=命中但份额 <2%，不上图只记数（区域卡里以文字列出）
+    trackStats = { on: true, mapId: Number(want.mapId), asked: want.zones.length, drawn: 0, labels: 0, faint: 0, main: 0 };
+
+    for (const z of Z.list){
+      if (!Object.prototype.hasOwnProperty.call(hit, z.id)) continue;
+      // 楼层过滤与区域层一致：标了 floor 的只在对应楼层出现
+      if (z.floor && floor !== 'all' && z.floor !== floor) continue;
+
+      const share = hit[z.id] * 100;          // pct 是 0~1，换算成百分数
+      if (share < TRACK_SUB){ trackStats.faint++; continue; }
+      const isMain = share >= TRACK_MAIN;
+
+      const bx = x + z.bbox[0] * k, by = y + z.bbox[1] * k;
+      const bw = (z.bbox[2] - z.bbox[0]) * k, bh = (z.bbox[3] - z.bbox[1]) * k;
+      if (bx > vw || by > vh || bx + bw < 0 || by + bh < 0) continue;
+
+      // 1) 填充：只铺格子的并集，不铺 bbox，避免把空地也染色
+      g.save();
+      g.beginPath();
+      for (const c of z.rects){
+        const sx = x + c.x * k, sy = y + c.y * k;
+        const sw = c.w * k, sh = c.h * k;
+        if (sx > vw || sy > vh || sx + sw < 0 || sy + sh < 0) continue;
+        g.rect(sx, sy, sw + 0.6, sh + 0.6);
+      }
+      g.fillStyle = 'rgba(' + TRACK_RGB + ',' + (isMain ? '.30' : '.16') + ')';
+      g.fill();
+      g.restore();
+
+      // 2) 实线描边：外缘才描（内部接缝不描，与区域层同一套算法）
+      g.save();
+      g.beginPath();
+      const seen = new Set();
+      const pk = (px, py) => Math.round(px * 2) + ',' + Math.round(py * 2);
+      for (const c of z.rects) seen.add(pk(x + c.x * k, y + c.y * k));
+      for (const c of z.rects){
+        const sx = x + c.x * k, sy = y + c.y * k;
+        const sw = c.w * k, sh = c.h * k;
+        if (sx > vw || sy > vh || sx + sw < 0 || sy + sh < 0) continue;
+        if (!seen.has(pk(sx, sy - sh))) { g.moveTo(sx, sy); g.lineTo(sx + sw, sy); }
+        if (!seen.has(pk(sx, sy + sh))) { g.moveTo(sx, sy + sh); g.lineTo(sx + sw, sy + sh); }
+        if (!seen.has(pk(sx - sw, sy))) { g.moveTo(sx, sy); g.lineTo(sx, sy + sh); }
+        if (!seen.has(pk(sx + sw, sy))) { g.moveTo(sx + sw, sy); g.lineTo(sx + sw, sy + sh); }
+      }
+      g.setLineDash([]);
+      g.lineWidth = isMain ? 3.0 : 1.8;
+      g.strokeStyle = 'rgba(' + TRACK_RGB + ',' + TRACK_ALPHA + ')';
+      g.stroke();
+      g.restore();
+
+      trackStats.drawn++;
+      if (isMain) trackStats.main++;
+
+      // 3) 概率文字：只在这个区够大、缩放够大时画，避免变成一坨糊字
+      const label = libPct(hit[z.id]) + '%';
+      if (k >= TRACK_TXT_MIN_K && bw >= 34 && bh >= 18){
+        const cx = bx + bw / 2, cy = by + bh / 2;
+        if (cx > -40 && cx < vw + 40 && cy > -20 && cy < vh + 20){
+          g.save();
+          g.font = '700 10px ' + (getComputedStyle(document.body).fontFamily || 'sans-serif');
+          g.textAlign = 'center';
+          g.textBaseline = 'middle';
+          const tw = g.measureText(label).width;
+          const pw2 = tw + 10, ph2 = 15;
+          // 深底托字：底图是暗色卫星图，纯黄字直接压上去会糊
+          g.fillStyle = 'rgba(13,13,13,.78)';
+          g.beginPath();
+          const rx = cx - pw2 / 2, ry = cy - ph2 / 2, rr = ph2 / 2;
+          g.moveTo(rx + rr, ry);
+          g.lineTo(rx + pw2 - rr, ry);
+          g.arcTo(rx + pw2, ry, rx + pw2, ry + rr, rr);
+          g.lineTo(rx + pw2, ry + ph2 - rr);
+          g.arcTo(rx + pw2, ry + ph2, rx + pw2 - rr, ry + ph2, rr);
+          g.lineTo(rx + rr, ry + ph2);
+          g.arcTo(rx, ry + ph2, rx, ry + ph2 - rr, rr);
+          g.lineTo(rx, ry + rr);
+          g.arcTo(rx, ry, rx + rr, ry, rr);
+          g.closePath();
+          g.fill();
+          g.fillStyle = 'rgb(' + TRACK_RGB + ')';
+          g.fillText(label, cx, cy + 0.5);
+          g.restore();
+          trackStats.labels++;
+        }
+      }
+    }
+
+    // 顶部工具卡那一条不往上透（与 drawBase / drawHeat 同一条）
+    const cb = cardBottomInView();
+    if (cb > 0) g.clearRect(0, 0, vw, cb);
+  }
+
+  // 追踪层统计（自测读它，判「该画的都画了」）
+  let trackStats = { on: false, mapId: null, asked: 0, drawn: 0, labels: 0 };
+
+  // 追踪状态变化后重画地图（只在图已就绪时重画，否则等下次 paintMapView 自然带上）
+  function repaintTrack(){
+    if (!mapState.mapLayers) return;
+    try { paintMapView(); } catch (e) {}
   }
 
 
@@ -7586,8 +8122,11 @@ dot:      'M12 5v14M5 12h14'
       if (!byGroup.has(grp.key)) byGroup.set(grp.key, []);
       // r[7]=对局类型索引、r[8]=特征标签掩码、r[9]=同型号候选点数（见 q-extend-markers.js）。
       // 必须在这里就带上：下面 hoverIndex 是从 byGroup 复制的，此处丢了悬停卡就什么都没有。
+      // r[12] 是来源站给的讲解视频链接（q-gen-cn-links.js 写入，国服 1556 条有），
+      // r[13] 是站方原始名称（名称被清理成官方类型名时，原文留在这里）。
+      // 同样必须在这里带上，否则 hoverIndex 复制时丢掉，悬停卡就没有「看视频」那一行。
       byGroup.get(grp.key).push({ sx, sy, c, name: subKey, z, grp: grp.key, ci,
-        g: r[7], tg: r[8], sp: r[9], mx, my, seq, mid: m });
+        g: r[7], tg: r[8], sp: r[9], mx, my, seq, mid: m, vid: r[12], on: r[13] });
     }
 
     // 悬停命中用的索引：把本帧画出来的点按屏幕坐标存一份，
@@ -7601,7 +8140,7 @@ dot:      'M12 5v14M5 12h14'
         hoverIndex.push({ sx: it.sx, sy: it.sy, key, name: it.name,
           c: (typeof it.c === 'string' ? it.c : (it.c && it.c.color)) || grpColor,
           z: it.z, ci: it.ci, g: it.g, tg: it.tg, sp: it.sp, mx: it.mx, my: it.my,
-          seq: it.seq, mid: it.mid });
+          seq: it.seq, mid: it.mid, vid: it.vid, on: it.on });
       }
     }
     // 撤离点也算可悬停的点位（它们单独画在 drawEvacRoutes 里）
@@ -7786,12 +8325,24 @@ dot:      'M12 5v14M5 12h14'
     }
 
     const xy = `${Math.round(it.sx)}, ${Math.round(it.sy)}`;
+    // 来源站给的讲解视频：用户 2026-12-18「是教程？需要可以点击就跳转」。
+    // 站方把视频链接放在原始记录的 l 字段，旧管线整列丢掉了，这一版接回来。
+    // 只渲染 http/https，别的协议一律不出（preload 的 openSite 也只放 https?）。
+    const vid = (typeof it.vid === 'string' && /^https?:\/\//i.test(it.vid)) ? it.vid : '';
+    // 站方原始名称：只在这一版的名称被清理成官方类型名时才留一行，
+    // 让用户还能看到「这个点当初是怎么写的」，不至于觉得信息被删掉。
+    const orig = (typeof it.on === 'string' && it.on.trim()) ? it.on.trim() : '';
+    const vidHost = vid ? (() => { try { return new URL(vid).host.replace(/^www\./, ''); } catch { return '视频'; } })() : '';
     return `<div class="mt-row">${ico}<span>${escMap(label)}</span></div>`
       + (sub ? `<div class="mt-sub">${escMap(sub)}</div>` : '')
       + (gate ? `<div class="mt-gate">${escMap(gate)}</div>` : '')
       + (tags.length ? `<div class="mt-tags">${tags.map(t => `<i>${escMap(t)}</i>`).join('')}</div>` : '')
       + (sp ? `<div class="mt-sp">在 ${sp} 个候选点中</div>` : '')
       + oddsHtml
+      + (vid ? `<div class="mt-vid" data-vid="${escMap(vid)}" title="${escMap(vid)}">`
+          + `<span class="mt-vid-ico">▶</span><span>看讲解视频</span>`
+          + `<span class="mt-vid-h">${escMap(vidHost)}</span></div>` : '')
+      + (orig ? `<div class="mt-orig">站方原注：${escMap(orig)}</div>` : '')
       + `<div class="mt-xy">${xy}</div>`;
   }
 
@@ -10320,6 +10871,65 @@ dot:      'M12 5v14M5 12h14'
   window.__arcSampleDots = (n) => hoverIndex.slice(0, n || 5)
     .map((it) => ({ key: it.key, name: it.name, sx: Math.round(it.sx), sy: Math.round(it.sy) }));
 
+  /* 验收钩子：按「来源站原始名称」或「当前显示名」找一条点位，把它平移到视口中心，
+     真的走一遍 updateMapTip，再回报卡片里到底渲染出了什么。
+     为什么要这个钩子：mapState / hoverIndex 都在闭包里，page.evaluate 取不到；
+     以前几个套件都只能读源码字符串，验不到「卡片实际长什么样」。
+     这个钩子只读状态、只在末尾调用一次现成的 paintMapView + updateMapTip，
+     不改任何产品逻辑，也不给页面留可变入口（find 完就返回，不缓存引用）。 */
+  window.__arcMarkProbe = (opts) => {
+    const o = opts || {};
+    const d = mapState.data;
+    if (!d || !Array.isArray(d.marks)) return { err: 'no data', region: mapState.region };
+    const pick = d.marks.find((r) => {
+      if (o.hasVid === true && !(typeof r[12] === 'string' && /^https?:\/\//i.test(r[12]))) return false;
+      if (o.hasVid === false && r[12]) return false;
+      if (o.hasOrig === true && !(typeof r[13] === 'string' && r[13].trim())) return false;
+      if (o.mapId != null && r[0] !== o.mapId) return false;
+      if (o.origIncludes && !(typeof r[13] === 'string' && r[13].includes(o.origIncludes))) return false;
+      if (o.nameEquals && r[4] !== o.nameEquals) return false;
+      return true;
+    });
+    if (!pick) return { err: 'no matching mark', region: mapState.region, mapId: mapState.mapId };
+
+    // 把这条点摆到视口中心（视口坐标 = view.x + 底图坐标 * k）
+    const view = $('mapView');
+    const vw = view.clientWidth, vh = view.clientHeight;
+    const k = mapState.view.k || 1;
+    mapState.view.x = vw / 2 - pick[1] * k;
+    mapState.view.y = vh / 2 - pick[2] * k;
+    paintMapView();
+
+    const sx = mapState.view.x + pick[1] * mapState.view.k;
+    const sy = mapState.view.y + pick[2] * mapState.view.k;
+    const hover = window.__arcTestHover(sx, sy);
+
+    const tip = $('mapTip');
+    const vidEl = tip.querySelector('.mt-vid');
+    const origEl = tip.querySelector('.mt-orig');
+    const cs = (el) => (el ? getComputedStyle(el) : null);
+    const cv = cs(vidEl);
+    return {
+      region: mapState.region,
+      mapId: mapState.mapId,
+      mark: { m: pick[0], name: pick[4], x: pick[1], y: pick[2], vid: pick[12] || null, orig: pick[13] || null },
+      at: { sx: Math.round(sx), sy: Math.round(sy) },
+      hover,
+      html: tip.innerHTML.slice(0, 1200),
+      tipText: tip.textContent.trim().slice(0, 300),
+      tipPointerEvents: getComputedStyle(tip).pointerEvents,
+      vid: vidEl ? {
+        dataVid: vidEl.getAttribute('data-vid'),
+        text: vidEl.textContent.trim(),
+        host: (vidEl.querySelector('.mt-vid-h') || {}).textContent || null,
+        pointerEvents: cv.pointerEvents,
+        cursor: cv.cursor,
+        rect: (() => { const r = vidEl.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)]; })(),
+      } : null,
+      orig: origEl ? { text: origEl.textContent.trim(), pointerEvents: cs(origEl).pointerEvents } : null,
+    };
+  };
+
   /* 战利品区域体检（阶段 2 验收用）。
      不用模拟鼠标：直接按区域算一遍「点在环里 → 卡片 HTML」，
      把一个区域的清单、份额、稀有度、以及所有份额相加吐出来；
@@ -11273,6 +11883,466 @@ window.__arcTipPick = () => {
     try { return await itemGo(mapId, areaId); }
     catch (e) { return { ok: false, err: String((e && e.message) || e) }; }
   };
+
+  /* ================= 物品板块（第三屏）=================
+     用户 2026-12-18 定：
+       · 物品是地图下方的下一个大板块（顺序 1 事件 / 2 地图 / 3 物品）
+       · 这一屏显示「当前活动每一阶段需要什么材料」，国服国际服都要
+       · 增加追踪：搜物品名 → 点追踪 → 该物品产出的区域在地图上高亮 + 显示出现概率
+       · 右侧「物品百科」按钮点开才是原物品库（1005 条全量）
+     数据全部复用既有来源，不新增数据文件：
+       · 物品名/图/稀有度 ← item-library.json（libState.byId）
+       · 物品 → 产出区域 ← buildLibWhere()（七图 area.items 反聚合，含份额）
+       · 区域名 ← map-*.json zones[].name['zh-CN']
+     */
+  const itemState = {
+    built: false,
+    track: '',          // 当前追踪的物品 id（''=没追踪）
+    sug: [],            // 搜索建议
+    sugIdx: -1,
+    trackRows: [],      // 追踪物品的产出区域（按份额降序）
+    trackZone: null,    // 交给地图高亮的 { mapId, zones:[{areaId,pct}] }
+    projects: [],       // 活动项目（src/projects.json，12 项目 / 4 现行 / 56 阶段）
+  };
+
+  // 物品库条目 → 展示用（名字、图、稀有度色）。没建好索引时给 null，调用方兜底。
+  function itemMeta(id){
+    const it = libState.byId && libState.byId[id];
+    if (!it) return { id, n: id, img: '', r: '' };
+    return { id, n: it.n || it.e || id, img: it.img || '', r: it.r || '', v: it.v };
+  }
+
+  // 稀有度 → 颜色（沿用来源站那套：传奇橙金、史诗紫、稀有蓝、普通灰）
+  function itemRarityRgb(r){
+    const s = String(r || '').toLowerCase();
+    if (s === 'legendary') return '255,188,19';
+    if (s === 'epic') return '150,86,214';
+    if (s === 'rare') return '58,128,214';
+    if (s === 'uncommon') return '58,158,110';
+    return '138,138,138';
+  }
+
+  // 搜索：名字（中文优先）+ 英文名 + id 都参与，让「输入英文也能找到」。
+  // 上限 8 条，够选择又不至于把卡片顶出屏幕。
+  function itemSearchAll(q){
+    const key = String(q || '').trim().toLowerCase();
+    if (!key) return [];
+    const ids = libState.ids || [];
+    const out = [];
+    for (const id of ids){
+      const it = libState.byId[id];
+      if (!it) continue;
+      const hay = [it.n, it.e, id].filter(Boolean).join(' ').toLowerCase();
+      if (hay.indexOf(key) < 0) continue;
+      out.push(it);
+      if (out.length >= 8) break;
+    }
+    return out;
+  }
+
+  function itemSugHtml(){
+    const tx = T();
+    if (!itemState.sug.length){
+      return '<div class="it-empty">' + escMap(tx.itemEmpty || '没有找到这个物品') + '</div>';
+    }
+    return itemState.sug.map((it, i) => {
+      const meta = itemMeta(it.id);
+      const rgbr = itemRarityRgb(meta.r);
+      // 括号必须显式：|| 与 && 同表时按短路从左算，写法收成
+      // (a && b) || '' 才不会把 '' 变成整个表达式的兜底以外的含义。
+      const rc = libRarityCn(meta.r) || '';
+      return '<div class="it-row' + (i === itemState.sugIdx ? ' cur' : '') + '" data-i="' + i + '">'
+        + (meta.img ? '<img src="' + escMap(meta.img) + '" alt="" loading="lazy" />' : '')
+        + '<b>' + escMap(meta.n) + '</b>'
+        + '<span class="it-r" style="color:rgb(' + rgbr + ')">' + escMap(rc) + '</span>'
+        + '</div>';
+    }).join('');
+  }
+
+  function libRarityCn(r){
+    const s = String(r || '').toLowerCase();
+    if (s === 'legendary') return '传奇';
+    if (s === 'epic') return '史诗';
+    if (s === 'rare') return '稀有';
+    if (s === 'uncommon') return '优良';
+    if (s === 'common') return '普通';
+    return '';
+  }
+
+  function itemSugRender(){
+    const box = $('itemSug');
+    if (!box) return;
+    const on = itemState.sug.length > 0;
+    box.innerHTML = on ? itemSugHtml() : '';
+    box.classList.toggle('on', on);
+    if (on){
+      box.querySelectorAll('.it-row').forEach((row) => {
+        row.addEventListener('mousedown', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          const it = itemState.sug[Number(row.dataset.i)];
+          if (it) itemPick(it.id);
+        });
+      });
+    }
+  }
+
+  // 选中一个物品：立刻追踪并收起建议
+  function itemPick(id){
+    itemState.sug = [];
+    itemState.sugIdx = -1;
+    itemSugRender();
+    const inp = $('itemSearch');
+    if (inp) inp.value = '';
+    itemTrack(id);
+  }
+
+  // 追踪：建索引 → 取该物品的产出区域 → 重画追踪条与右侧明细 → 让地图高亮
+  async function itemTrack(id){
+    itemState.track = String(id || '');
+    if (!itemState.track){
+      itemState.trackRows = [];
+      itemState.trackZone = null;
+      paintItemPanel();
+      repaintTrack();
+      return { ok: true, id: '' };
+    }
+    const where = await buildLibWhere();
+    const rows = (where && where[itemState.track]) || [];
+    itemState.trackRows = rows.slice();
+    paintItemPanel();
+    syncTrackOnMap();
+    return { ok: true, id: itemState.track, rows: rows.length };
+  }
+
+  // 把追踪结果交给地图：高亮该物品份额最高的那张图上的全部命中区域。
+  // 追踪完全在渲染进程内，不走 IPC、不新增 preload 接口（少一处能崩的接缝）。
+  function syncTrackOnMap(){
+    const rows = itemState.trackRows || [];
+    if (!rows.length){
+      itemState.trackZone = null;
+      repaintTrack();
+      return { ok: false, rows: 0 };
+    }
+    const top = rows[0];
+    itemState.trackZone = {
+      mapId: Number(top.mapId),
+      zones: rows.filter((r) => Number(r.mapId) === Number(top.mapId))
+        .map((r) => ({ areaId: r.areaId, pct: r.pct })),
+    };
+    repaintTrack();
+    return { ok: true, top };
+  }
+
+  // 追踪条（板块头下方、活动阶段区上方那条）
+  // 规格 §3.4：图标 18 + 物品名 9px/750 + 分隔点 + 「产出区域 N」8px/700 +
+  // 最高概率 8px/800（数字用 --track-ink）。没有产出区域时（实测 1005 条里
+  // 只有 187 条 18.6% 有区域关联）照常显示，写灰字「本站无区域数据」，
+  // 不留空、不报错 —— 这条分支是绝大多数物品的真实路径。
+  function paintTrackBar(){
+    const bar = $('itemTrackBar');
+    if (!bar) return;
+    const id = itemState.track;
+    if (!id){
+      bar.classList.remove('on');
+      bar.innerHTML = '';
+      bar.setAttribute('aria-hidden', 'true');
+      return;
+    }
+    const meta = itemMeta(id);
+    const rows = itemState.trackRows || [];
+    const top = rows.length ? libPct(rows[0].pct) + '%' : '';
+    bar.classList.add('on');
+    bar.setAttribute('aria-hidden', 'false');
+    bar.innerHTML = ''
+      + (meta.img ? '<img src="' + escMap(meta.img) + '" alt="" />' : '')
+      + '<span class="tk-name">' + escMap(meta.n) + '</span>'
+      + '<span class="tk-sep">·</span>'
+      + (rows.length
+          ? '<span class="tk-meta">产出区域 ' + rows.length + '</span>'
+            + '<span class="tk-pct">最高 ' + escMap(top) + '</span>'
+          : '<span class="tk-empty">本站无区域数据</span>')
+      + '<button class="tk-x" id="itemTrackX" type="button" title="取消追踪">×</button>';
+    const x = $('itemTrackX');
+    if (x) x.addEventListener('click', (e) => { e.stopPropagation(); itemTrack(''); });
+  }
+
+  // 右侧明细：追踪物品在各图各区的产出份额
+  function paintFindBody(){
+    const body = $('itemFindBody');
+    if (!body) return;
+    const id = itemState.track;
+    if (!id){
+      body.innerHTML = '<div class="if-hint">在左边搜索框里输入物品名，选中即开始追踪。'
+        + '追踪后这里列出它产出的全部区域，点一行跳到那张图并高亮。</div>';
+      return;
+    }
+    const rows = itemState.trackRows || [];
+    if (!rows.length){
+      body.innerHTML = '<div class="if-hint">这个物品在七张图的区域数据里没有产出记录。</div>';
+      return;
+    }
+    body.innerHTML = rows.map((r, i) => {
+      const m = MAPS.find((x) => x.id === r.mapId);
+      const z = findZoneRec(r.mapId, r.areaId);
+      const tier = z && z.tier != null ? z.tier : null;
+      const tr = tier == null ? '233,235,233' : zoneTierRgb(tier);
+      return '<div class="if-zone" data-i="' + i + '">'
+        + '<span class="z-tier" style="background:rgb(' + tr + ')"></span>'
+        + '<span class="z-map">' + escMap(m ? m.name : String(r.mapId)) + '</span>'
+        + '<span class="z-name">' + escMap(r.cn || r.areaId) + '</span>'
+        + '<span class="z-p">' + libPct(r.pct) + '%</span>'
+        + '</div>';
+    }).join('');
+    body.querySelectorAll('.if-zone').forEach((el) => {
+      el.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const r = rows[Number(el.dataset.i)];
+        if (r) itemGo(r.mapId, r.areaId);
+      });
+    });
+  }
+
+  // 区域记录（只查已加载的那张图；没加载返回 null，tier 点就用未分级色）
+  function findZoneRec(mapId, areaId){
+    const cache = findZoneRec._c || (findZoneRec._c = {});
+    const L = cache[mapId];
+    if (!L) return null;
+    return (L.byId && L.byId[areaId]) || null;
+  }
+
+  // 「当前活动」区块：读 src/projects.json（12 项目 / 4 个当前活动 / 56 阶段）。
+  // 用户要求「第一阶段、第二阶段…按顺序连着看」，且国服国际服都呈现 ——
+  // 这份数据来自 arctracker 官方接口，两服共用同一套项目定义（已查证国服官方
+  // 无独立接口，arcraiders.top 全 404），所以不按服区分，只标「现行」。
+  // 材料型与类别型必须分开渲染：类别型 requirementItemIds 为空但有实质目标
+  // （造成伤害 1500、带人撤离 2 次、装载 30 万价值…），显示成「0 项材料」是错的。
+  function paintActBlock(){
+    const box = $('itemStages');
+    const cnt = $('itemActCnt');
+    if (!box) return;
+    const all = (itemState.projects || []);
+    const live = all.filter((p) => p && p.live);
+    if (!live.length){
+      if (cnt) cnt.textContent = '';
+      box.innerHTML = '<div class="ia-empty">当前没有可显示的活动阶段材料。<br />'
+        + '全部物品可点右上「物品百科」查看。</div>';
+      return;
+    }
+    const stagesAll = live.reduce((n, p) => n + (p.phases || []).length, 0);
+    if (cnt) cnt.textContent = live.length + ' 个项目 · ' + stagesAll + ' 阶段';
+
+    box.innerHTML = live.map((p) => {
+      const phs = (p.phases || []).slice().sort((a, b) => a.n - b.n);
+      const pills = phs.map((q, i) => '<span class="ia-pill' + (i === 0 ? ' on' : '') + '">'
+        + '第' + escMap(String(q.n)) + '阶段</span>').join('');
+
+      const body = phs.map((q) => {
+        const mats = (q.mats || []).map((m) => {
+          const meta = itemMeta(m.id);
+          const on = itemState.track === m.id ? ' tk' : '';
+          return '<div class="ia-mat' + on + '" data-id="' + escMap(m.id) + '">'
+            + (meta.img ? '<img src="' + escMap(meta.img) + '" alt="" loading="lazy" />' : '')
+            + '<span class="m-n">' + escMap(meta.n) + '</span>'
+            + '<span class="m-c">' + escMap('×' + String(m.need || '')) + '</span>'
+            + '</div>';
+        }).join('');
+
+        const cats = (q.cats || []).map((c) => {
+          const kindCn = libCatKind(c.kind);
+          const val = c.need ? (c.need + '') : '';
+          return '<div class="ia-cat">'
+            + (kindCn ? '<span class="ia-cat-k">' + escMap(kindCn) + '</span>' : '')
+            + '<span class="ia-cat-t">' + escMap(c.cn || c.cat || '目标') + '</span>'
+            + (val ? '<span class="ia-cat-v">' + escMap(val) + '</span>' : '')
+            + '</div>';
+        }).join('');
+
+        return '<div class="ia-stage">'
+          + '<div class="ia-stage-h">'
+          + '<span class="ia-stage-n">第' + escMap(String(q.n)) + '阶段</span>'
+          + (q.name ? '<span class="ia-stage-d">' + escMap(q.name) + '</span>' : '')
+          + '<span class="spacer"></span>'
+          + '</div>'
+          + (mats ? '<div class="ia-mats">' + mats + '</div>' : '')
+          + (cats ? '<div class="ia-cats">' + cats + '</div>' : '')
+          + '</div>';
+      }).join('');
+
+      const endTxt = p.end > 0 ? fmtActEnd(p.end) : '';
+      return '<div class="ia-proj">'
+        + '<div class="ia-proj-h">'
+        + '<span class="ia-proj-n">' + escMap(p.n || p.id) + '</span>'
+        + '<span class="ia-live">现行</span>'
+        + (endTxt ? '<span class="ia-proj-e">' + escMap(endTxt) + '</span>' : '')
+        + '</div>'
+        + '<div class="ia-pills">' + pills + '</div>'
+        + body
+        + '</div>';
+    }).join('');
+
+    box.querySelectorAll('.ia-mat').forEach((el) => {
+      el.addEventListener('click', (e) => { e.stopPropagation(); itemTrack(el.dataset.id); });
+    });
+  }
+
+  // 结束时间：2049 那种是「长期开放」（上游用 2049 表示无期限），不显示成年份
+  function fmtActEnd(sec){
+    const d = new Date(sec * 1000);
+    if (!isFinite(d.getTime())) return '';
+    if (d.getFullYear() >= 2040) return '长期开放';
+    const p = (n) => (n < 10 ? '0' + n : '' + n);
+    return '至 ' + (d.getMonth() + 1) + '-' + p(d.getDate()) + ' '
+      + p(d.getHours()) + ':' + p(d.getMinutes()) + ' 截止';
+  }
+
+  // 类别目标的类型简标。上游 kind 只有两值：checkbox（勾选某任务）、
+  // damage_tiers（分档伤害）；不带 kind 的是按品类累计价值。不编造第四种。
+  function libCatKind(kind){
+    if (kind === 'checkbox') return '任务';
+    if (kind === 'damage_tiers') return '伤害';
+    return '';
+  }
+
+  // 整块物品板块重画
+  function paintItemPanel(){
+    paintTrackBar();
+    paintActBlock();
+    paintFindBody();
+  }
+
+  // 物品板块第一次露出来时才建索引（和地图同一套「用到才初始化」）
+  async function initItemPane(){
+    if (!itemState.built){
+      itemState.built = true;
+      await buildLibIndex().catch(() => {});
+      // 活动阶段材料：读离线生成的 src/projects.json（不联网）
+      try {
+        if (window.ARC && window.ARC.getProjects){
+          const j = await window.ARC.getProjects();
+          if (j && j.ok !== false && Array.isArray(j.projects)) itemState.projects = j.projects;
+        }
+      } catch (e) {}
+      // 区域记录预热：七张图的 zones 都读一遍，右侧 tier 点才能一开始就有色
+      try {
+        if (window.ARC && window.ARC.getMapLayers){
+          const packs = await Promise.all(MAPS.map(async (m) => {
+            try { return [m.id, await window.ARC.getMapLayers(m.id)]; }
+            catch { return [m.id, null]; }
+          }));
+          const cache = findZoneRec._c || (findZoneRec._c = {});
+          for (const [mid, j] of packs) if (j && j.ok !== false) cache[mid] = j;
+        }
+      } catch (e) {}
+    }
+    paintItemPanel();
+  }
+
+  function bindItemPane(){
+    const inp = $('itemSearch');
+    if (inp){
+      inp.addEventListener('input', () => {
+        itemState.sugIdx = -1;
+        itemState.sug = itemSearchAll(inp.value);
+        itemSugRender();
+      });
+      inp.addEventListener('focus', () => {
+        if (inp.value.trim()){ itemState.sug = itemSearchAll(inp.value); itemSugRender(); }
+      });
+      inp.addEventListener('blur', () => { setTimeout(() => { itemState.sug = []; itemSugRender(); }, 120); });
+      inp.addEventListener('keydown', (e) => {
+        const n = itemState.sug.length;
+        if (!n) return;
+        if (e.key === 'ArrowDown'){ e.preventDefault(); itemState.sugIdx = (itemState.sugIdx + 1) % n; itemSugRender(); }
+        else if (e.key === 'ArrowUp'){ e.preventDefault(); itemState.sugIdx = (itemState.sugIdx - 1 + n) % n; itemSugRender(); }
+        else if (e.key === 'Enter'){
+          e.preventDefault();
+          const it = itemState.sug[itemState.sugIdx >= 0 ? itemState.sugIdx : 0];
+          if (it) itemPick(it.id);
+        } else if (e.key === 'Escape'){ itemState.sug = []; itemSugRender(); }
+      });
+    }
+    const wk = $('itemWikiBtn');
+    if (wk) wk.addEventListener('click', (e) => { e.stopPropagation(); openLib(''); });
+    paintItemPanel();
+  }
+
+  // 只绑一次：deckGo 每次切到物品板块都会调它，重复 addEventListener 会让
+  // 一次点击触发 N 次（追踪被切来切去）。用标记守住。
+  function bindItemPaneOnce(){
+    if (bindItemPaneOnce._done) { paintItemPanel(); return; }
+    bindItemPaneOnce._done = true;
+    bindItemPane();
+  }
+
+  // 验收钩子：物品板块的只读状态 + 可控动作（搜索 / 追踪 / 取消）。
+  // 整个脚本在 IIFE 里（L3590），itemTrack / buildLibWhere / itemState 都不在 window 上，
+  // 所以外部（CDP 自测）只能经这个钩子进；这里把自己能做的都做完，别让调用方去猜。
+  window.__arcItemPane = async (opts) => {
+    const o = opts || {};
+    const out = {};
+    if (o.search != null){
+      itemState.sug = itemSearchAll(o.search);
+      itemState.sugIdx = -1;
+      itemSugRender();
+      out.search = o.search;
+      out.sug = itemState.sug.map((it) => ({ id: it.id, n: it.n }));
+      const box = $('itemSug');
+      out.sugBox = box ? { on: box.classList.contains('on'), count: box.querySelectorAll('.it-row').length } : null;
+    }
+    // 追踪必须 await：itemTrack 是 async，不 await 拿到的只是 Promise，
+    // 追踪条要等下一次 paint 才有内容，判据会假阴性。
+    if (o.track != null) out.tracked = await itemTrack(o.track);
+    if (o.untrack) out.untracked = await itemTrack('');
+    const bar = $('itemTrackBar');
+    const body = $('itemFindBody');
+    out.state = {
+      built: itemState.built,
+      track: itemState.track,
+      rows: (itemState.trackRows || []).length,
+      trackOn: !!(bar && bar.classList.contains('on')),
+      trackText: bar ? String(bar.textContent || '').replace(/\s+/g, ' ').trim() : '',
+      hasPct: !!(bar && bar.querySelector('.tk-pct')),
+      findRows: body ? body.querySelectorAll('.if-zone').length : 0,
+      findText: body ? String(body.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 260) : '',
+      trackZone: itemState.trackZone
+        ? { mapId: itemState.trackZone.mapId, zones: itemState.trackZone.zones.length }
+        : null,
+      stats: { drawn: trackStats.drawn, main: trackStats.main, faint: trackStats.faint, labels: trackStats.labels },
+    };
+    return out;
+  };
+
+  // 只读：区域关联表 + 画布状态。挑「确实有产出」的物品做追踪验收要用它，
+  // 1005 条里只有 187 条有区域关联，盲挑会有一半落在无产出分支上。
+  window.__arcItemProbe = () => {
+    const cv = $('mapTrackCanvas');
+    const cs = cv ? getComputedStyle(cv) : null;
+    return {
+      built: itemState.built,
+      projects: (itemState.projects || []).length,
+      liveProjects: (itemState.projects || []).filter((p) => p && p.live).length,
+      canvas: cv ? { on: cv.classList.contains('on'), opacity: cs.opacity, zIndex: cs.zIndex,
+        w: cv.width, h: cv.height } : null,
+      stats: { on: trackStats.on, mapId: trackStats.mapId, asked: trackStats.asked,
+        drawn: trackStats.drawn, main: trackStats.main, faint: trackStats.faint, labels: trackStats.labels },
+    };
+  };
+
+  // 只读：哪些物品真有区域产出（按区域数降序给前 N 个），验收挑样本用。
+  window.__arcItemZoned = async (n) => {
+    const where = await buildLibWhere();
+    const ks = Object.keys(where || {}).filter((k) => (where[k] || []).length > 0);
+    ks.sort((a, b) => (where[b] || []).length - (where[a] || []).length);
+    const top = ks.slice(0, n || 5);
+    return {
+      total: Object.keys(where || {}).length,
+      withZones: ks.length,
+      top: top.map((k) => ({ id: k, n: (libState.byId && libState.byId[k] ? libState.byId[k].n : k),
+        rows: (where[k] || []).length, topPct: libPct((where[k] || [])[0].pct) })),
+    };
+  };
+
   // 验收用：当前视野中心落在哪个区（按像素反算回逻辑坐标）
   // 注意：区域之间的 bbox 会互相重叠（掩埋废城的郊区/公园就是一例），
   //   所以这里返回「全部 bbox 命中」的列表，并可选校验某个目标区：
@@ -12121,6 +13191,20 @@ window.__arcTipPick = () => {
     openLib(id, id);
   }, true);
 
+  /* 点位卡里的「看讲解视频」：点一下用系统浏览器打开来源站给的 B 站链接。
+     走 preload 的 openSite → main.js 的 open-site，那里只放 https?，
+     不在这里自己拼 URL，也不让渲染进程直接碰 shell。
+     卡片每次悬停重建，所以同样用 document 委派。 */
+  document.addEventListener('click', (e) => {
+    const row = e.target && e.target.closest && e.target.closest('#mapTip .mt-vid');
+    if (!row) return;
+    e.stopPropagation();
+    e.preventDefault();
+    const url = row.getAttribute('data-vid') || '';
+    if (!/^https?:\/\//i.test(url)) return;
+    try { window.ARC.openSite(url); } catch { /* 打不开就什么都不做，别把卡片卡住 */ }
+  }, true);
+
   /* ---- 物品库验收钩子 ---- */
   window.__arcLibOpen = async (q) => {
     try { await openLib(q == null ? '' : q); return { ok: true }; }
@@ -12569,6 +13653,9 @@ window.__arcTipPick = () => {
     bindCardResize();
     layoutCard();
     wireCardDots();
+    // 板块数必须先写进 CSS 变量：轨道高度与每屏位移都依赖 --deck-n，
+    // 不写就用默认 2，第三屏（物品）会露不出来。
+    syncDeckN();
     syncCardDots();
     await load(true);
     if (state && !state.onboarded) showOnboard();
