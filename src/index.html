@@ -2638,12 +2638,11 @@
     margin-bottom:6px;
   }
   .ia-stage-n{font-size:var(--fs-2);font-weight:800;color:var(--ink);white-space:nowrap;}
-  .ia-stage-d{font-size:var(--fs-3);font-weight:650;color:var(--ink-3);white-space:nowrap;}
   .ia-stage-p{margin-left:auto;font-size:var(--fs-3);font-weight:700;color:var(--ink-2);white-space:nowrap;}
   /* 材料格：图标 + 名字 + 需要数量 */
   .ia-mats{
     display:grid;
-    grid-template-columns:repeat(auto-fill,minmax(150px,1fr));   /* B-10：字号升到 12 后 126px 列宽放不下长材料名（「鼓胀的金枪鱼罐头」96px），提到 150 */
+    grid-template-columns:repeat(auto-fill,minmax(180px,1fr));   /* B-16：材料名/数量升到正文级 14px（最长「“跳跃者”脉冲单元」≈113px + ×10），列宽下限 180 */
     gap:5px;
   }
   .ia-mat{
@@ -2657,8 +2656,8 @@
   }
   .ia-mat:hover{background:var(--hover-bg);}
   .ia-mat img{width:16px;height:16px;object-fit:contain;flex:0 0 auto;}
-  .ia-mat .m-n{font-size:var(--fs-3);font-weight:700;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;}
-  .ia-mat .m-c{font-size:var(--fs-3);font-weight:800;color:var(--ink-2);margin-left:auto;white-space:nowrap;}
+  .ia-mat .m-n{font-size:var(--fs-2);font-weight:650;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;}
+  .ia-mat .m-c{font-size:var(--fs-2);font-weight:750;color:var(--ink-2);margin-left:auto;white-space:nowrap;}
   .ia-mat.tk{background:var(--yellow-soft);box-shadow:inset 0 0 0 1px var(--yellow);}
   .ia-empty{padding:14px 4px;font-size:var(--fs-3);color:var(--ink-3);text-align:center;line-height:1.7;}
 
@@ -2673,7 +2672,6 @@
     background:var(--yellow);color:var(--on-yellow);
     font-size:var(--fs-3);font-weight:800;letter-spacing:.04em;
   }
-  .ia-proj-e{font-size:var(--fs-3);font-weight:650;color:var(--ink-4);white-space:nowrap;}
   /* 阶段标签（pills，UI 规格 §二：不做标题行） */
   .ia-pills{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 6px;}
   .ia-pill{
@@ -2689,7 +2687,7 @@
     padding:4px 7px;border-radius:9px;
     background:var(--panel);
     box-shadow:inset 0 0 0 1px var(--line);
-    font-size:var(--fs-3);line-height:1.45;color:var(--ink-2);
+    font-size:var(--fs-2);line-height:1.45;color:var(--ink-2);
   }
   .ia-cat-k{
     flex:0 0 auto;
@@ -2698,7 +2696,7 @@
     font-size:var(--fs-3);font-weight:800;color:var(--ink-2);letter-spacing:.02em;
   }
   .ia-cat-t{flex:1 1 auto;min-width:0;}
-  .ia-cat-v{flex:0 0 auto;font-weight:800;color:var(--track-hl-ink);white-space:nowrap;}
+  .ia-cat-v{flex:0 0 auto;font-size:var(--fs-2);font-weight:800;color:var(--track-hl-ink);white-space:nowrap;}
 
   /* 右侧追踪明细 */
   .item-find{
@@ -2710,7 +2708,7 @@
     overflow:hidden;
   }
   .if-body{flex:1 1 auto;min-height:0;overflow:auto;padding:0 11px 10px;}
-  .if-hint{padding:6px 2px;font-size:var(--fs-3);color:var(--ink-3);line-height:1.75;}
+  .if-hint{padding:6px 2px;font-size:var(--fs-2);color:var(--ink-3);line-height:1.6;}
   /* 产出区域行 */
   .if-zone{
     display:flex;align-items:center;gap:8px;
@@ -12376,13 +12374,12 @@ window.__arcTipPick = () => {
     if (!body) return;
     const id = itemState.track;
     if (!id){
-      body.innerHTML = '<div class="if-hint">在左边搜索框里输入物品名，选中即开始追踪。'
-        + '追踪后这里列出它产出的全部区域，点一行跳到那张图并高亮。</div>';
+      body.innerHTML = '<div class="if-hint">搜索物品后开始追踪</div>';
       return;
     }
     const rows = itemState.trackRows || [];
     if (!rows.length){
-      body.innerHTML = '<div class="if-hint">这个物品在七张图的区域数据里没有产出记录。</div>';
+      body.innerHTML = '<div class="if-hint">该物品没有产出记录</div>';
       return;
     }
     body.innerHTML = rows.map((r, i) => {
@@ -12464,7 +12461,6 @@ window.__arcTipPick = () => {
         return '<div class="ia-stage">'
           + '<div class="ia-stage-h">'
           + '<span class="ia-stage-n">第' + escMap(String(q.n)) + '阶段</span>'
-          + (q.name ? '<span class="ia-stage-d">' + escMap(q.name) + '</span>' : '')
           + '<span class="spacer"></span>'
           + '</div>'
           + (mats ? '<div class="ia-mats">' + mats + '</div>' : '')
@@ -12476,8 +12472,7 @@ window.__arcTipPick = () => {
       return '<div class="ia-proj">'
         + '<div class="ia-proj-h">'
         + '<span class="ia-proj-n">' + escMap(p.n || p.id) + '</span>'
-        + '<span class="ia-live">现行</span>'
-        + (endTxt ? '<span class="ia-proj-e">' + escMap(endTxt) + '</span>' : '')
+        + '<span class="ia-live">' + escMap(endTxt ? '现行 · ' + endTxt : '现行') + '</span>'
         + '</div>'
         + '<div class="ia-pills">' + pills + '</div>'
         + body
@@ -12493,10 +12488,10 @@ window.__arcTipPick = () => {
   function fmtActEnd(sec){
     const d = new Date(sec * 1000);
     if (!isFinite(d.getTime())) return '';
-    if (d.getFullYear() >= 2040) return '长期开放';
+    if (d.getFullYear() >= 2040) return '长期';
     const p = (n) => (n < 10 ? '0' + n : '' + n);
     return '至 ' + (d.getMonth() + 1) + '-' + p(d.getDate()) + ' '
-      + p(d.getHours()) + ':' + p(d.getMinutes()) + ' 截止';
+      + p(d.getHours()) + ':' + p(d.getMinutes());
   }
 
   // 类别目标的类型简标。上游 kind 只有两值：checkbox（勾选某任务）、
