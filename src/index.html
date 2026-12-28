@@ -5216,10 +5216,21 @@ dot:      'M12 5v14M5 12h14'
 
     const baseW = 660, baseH = 430;
     const z = Math.min(availW / baseW, availH / baseH);
-    const zz = Math.min(1.9, Math.max(0.85, z));
+    let zz = Math.min(1.9, Math.max(0.85, z));
     body.style.zoom = zz.toFixed(4);
+    // B-16：14px 字号后，矮窗（如 620×380）在 0.85 下限还会纵向溢出（实测 394/416 > 380）。
+    // 量一次内容自然高度：内容渲染高 ≈ 自然高 × zoom，超了就把 zoom 压到刚好放得下（不再死守 0.85 下限）。
+    body.style.height = 'auto';
+    const naturalH = body.scrollHeight;
+    if (naturalH > 0 && naturalH * zz > availH + 0.5){ zz = Math.max(0.42, availH / naturalH); body.style.zoom = zz.toFixed(4); }
     // zoom 不会改变布局占位，这里把「反算高度」补上，让内容真正撑满而不是溢出。
     body.style.height = (availH / zz).toFixed(1) + 'px';
+    // B-16：最小档（320 宽）卡片内容比网格高一点，面板还会溢出 2px；按实测继续微缩直到放得下。
+    for (let g = 0; g < 12 && panel.scrollHeight > panel.clientHeight + 0.5 && zz > 0.42; g++){
+      zz = Math.max(0.42, zz * 0.97);
+      body.style.zoom = zz.toFixed(4);
+      body.style.height = (availH / zz).toFixed(1) + 'px';
+    }
   };
   window.__setFit = setFit;
 
