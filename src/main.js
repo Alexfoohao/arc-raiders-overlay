@@ -1792,6 +1792,9 @@ ipcMain.handle('card-rect', (_e, r) => {
   const x = Number(r.x), y = Number(r.y), w = Number(r.w), h = Number(r.h);
   if (![x, y, w, h].every(Number.isFinite) || w <= 0 || h <= 0) return null;
   cardRect = { x, y, w, h };
+  // ephemeral: 只更新内存里的「点窗外判断」矩形，不写 config。
+  // 顶栏黄键「全屏展开」用它：展开态不能把全屏尺寸持久化（还原 / 重启要回到用户原尺寸）。
+  if (r.ephemeral === true) return cardRect;
   // 卡片矩形持久化，下次唤起时保持用户调过的大小
   config.cardW = Math.round(w);
   config.cardH = Math.round(h);

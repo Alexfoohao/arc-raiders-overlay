@@ -177,29 +177,29 @@
   }
   html[data-theme="dark"] .shell{box-shadow:0 0 0 1px rgba(255,255,255,.08);}
 
-  /* 卡片右侧空白处的板块切换点：两个圆点，点一下切板块。?     位置跟着卡片走（贴卡片右缘外侧一点），地图模式下翻白鑹层€?*/
+  /* 卡片右侧的板块切换点（3 个）：v1.2 规范色——未选中 = 中性灰点（--fg-3），
+     选中 = 规范强调黄（--yellow）；环用窗口底色 token 反差，深色自动变暗。去掉了旧的彩色/暖色。
+     位置跟着卡片走（贴卡片右缘外侧一点）；全屏展开时移到卡片内侧（见 JS applyCardRect）。 */
   .card-dots{
     position:absolute;
     z-index:60;
     display:flex;flex-direction:column;align-items:center;gap:9px;
     -webkit-app-region:no-drag;
-    /* 未选中的点必须自己带可见度：它画在全屏「透明层」上，背后是用户桌面锛?       纯半透明黑在浅色桌面上基本看不见（实测只剩选中那颗看得见，
-       用户以为右侧只有一条黄竖条）。所以给个浅色描杈?+ 深一点的底色。?*/
-    --cd-ink:rgba(28,26,22,.55);
-    --cd-ring:rgba(255,255,255,.75);
+    --cd-ink:var(--fg-3);
+    --cd-ring:var(--window);
     --cd-on:var(--yellow);
   }
   .card-dots .cd{
     display:block;width:14px;height:14px;border-radius:50%;
     background:var(--cd-ink);
-    box-shadow:0 0 0 1.5px var(--cd-ring), 0 1px 4px rgba(0,0,0,.28);
+    box-shadow:0 0 0 1.5px var(--cd-ring), 0 1px 4px rgba(0,0,0,.22);
     cursor:pointer;
-    transition:background .16s ease, transform .16s ease, box-shadow .16s ease;
+    transition:background .16s ease, box-shadow .16s ease;
     position:relative;
   }
-  .card-dots .cd:hover{background:rgba(28,26,22,.82);transform:scale(1.12);}
-  .card-dots .cd.on{background:var(--cd-on);box-shadow:0 0 0 1.5px rgba(0,0,0,.3), 0 1px 4px rgba(0,0,0,.34);transform:scale(1.14);}
-  /* 悬停才出名字，平时只是两个点 */
+  .card-dots .cd:hover{background:var(--fg-2);}
+  .card-dots .cd.on{background:var(--cd-on);box-shadow:0 0 0 1.5px var(--cd-ring), 0 1px 4px rgba(0,0,0,.28);}
+  /* 悬停才出名字，平时只是三个点 */
   .card-dots .cd em{
     position:absolute;right:150%;top:50%;transform:translateY(-50%);
     font-style:normal;font-size:10px;font-weight:700;white-space:nowrap;
@@ -208,11 +208,6 @@
     opacity:0;pointer-events:none;transition:opacity .14s ease;
   }
   .card-dots .cd:hover em{opacity:1;}
-  /* 地图模式下点落在深色地图上，描边翻成深色才不糊成一团；底色保持浅灰鐧?*/
-  .shell.map-mode ~ .card-dots,
-  body.map-on .card-dots{--cd-ink:rgba(255,255,255,.72);--cd-ring:rgba(0,0,0,.35);--cd-on:var(--yellow);}
-  body.map-on .card-dots .cd:hover{background:rgba(255,255,255,.92);}
-  body.map-on .card-dots .cd.on{box-shadow:0 0 0 1px rgba(0,0,0,.45);}
 
   /* ---------- 卡片缩放手柄 ----------
      用户反馈「卡片无法调整大小」。以前确实没有这个能力：卡片尺寸只由
@@ -255,28 +250,61 @@
   .shell.resizing, .shell.resizing *{transition:none !important;user-select:none !important;}
 
 
-  /* ---------- 顶栏 ---------- */
+  /* ---------- 顶栏 chrome（UI 规范 v1.2 §4；阶段 B B-04）----------
+     .bar 不再是「一条有底色、有按钮的横条」，而是一段固定高度的 chrome 区：
+       高 84 = 胶囊 top 19 + 高 39 + 底边到内容区 26。
+     左：品牌胶囊（.chrome-pill）— left 21 / top 19 / 高 39 / 左右内边距 22 / 圆角 999 / 字 14 500
+         浅色黑底白字，深色白底黑字（--solid / --solid-fg）
+     右：窗口三键（.chrome-dot）— 直径 31、间距 14、top 25 / right 27
+         青=关闭 / 黄=全屏 / 红=最小化（从左到右）
+     窄卡（<620）：规范允许的唯一例外 —— 三键 Ø24、间距 8；胶囊高 32、left 14 / top 12、字 12.5。
+     背景透明（整张纸都是 --window），不再单独铺一条白底。 */
   .bar{
-    /* 不能?-webkit-app-region:drag：那会拖动「整个窗口」，
-       而窗口现在是铺满屏幕的透明层——一拖连透明层都跑了（用户实测反馈）。?       改成 JS 拖卡片：拖动只改 .shell ？left/top，透明层原地不动？*/
-    cursor:grab;
-    display:flex;align-items:center;gap:9px;
-    /* 上下都留呼吸：顶边不贴按钮，底边不贴时间鏉?*/
-    padding:14px 14px 13px;
-    background:var(--white);
+    position:relative;
     flex:0 0 auto;
+    height:84px;
+    background:transparent;
+    cursor:grab;
     user-select:none;
   }
   .bar.dragging{cursor:grabbing;}
-  .mark{
-    width:27px;height:27px;flex:0 0 auto;border-radius:10px;
-    background:var(--yellow);display:grid;place-items:center;
-    font-size:12.5px;font-weight:800;letter-spacing:-.04em;
+  .chrome-pill{
+    position:absolute;left:21px;top:19px;height:39px;
+    padding:0 22px;display:inline-flex;align-items:center;
+    border-radius:var(--radius-pill);
+    background:var(--solid);color:var(--solid-fg);
+    font-family:var(--font-sans);font-size:14px;font-weight:500;line-height:1;
+    white-space:nowrap;letter-spacing:.01em;
+    pointer-events:none;   /* 胶囊本体不接鼠标，按在它上面仍可拖卡片（JS 认 .bar 空白） */
   }
-  .brand{display:flex;flex-direction:column;gap:2px;min-width:0;}
-  .brand b{font-size:12.5px;font-weight:750;letter-spacing:-.01em;line-height:1.35;white-space:nowrap;}
-  .brand span{font-size:9px;color:var(--ink-3);letter-spacing:.02em;line-height:1.3;white-space:nowrap;}
+  .chrome-keys{
+    position:absolute;top:25px;right:27px;
+    display:flex;align-items:center;gap:14px;
+  }
+  .chrome-dot{
+    -webkit-app-region:no-drag;
+    width:31px;height:31px;border-radius:50%;
+    border:0;padding:0;margin:0;display:block;cursor:pointer;
+    color:var(--on-yellow);   /* 规则：黄上的字永远黑（三键无字，这里保证黄底元素的前景色合规） */
+    transition:filter var(--t-fast) ease;
+  }
+  .chrome-dot:hover{filter:brightness(1.08);}
+  .chrome-dot:active{filter:brightness(.96);}
+  .chrome-dot:focus-visible{outline:2px solid var(--fg-1);outline-offset:2px;}
+  .chrome-dot.close{background:var(--cyan);}   /* 青 = 关闭（退出应用） */
+  .chrome-dot.full{background:var(--yellow);}  /* 黄 = 全屏（卡片展开 / 还原） */
+  .chrome-dot.min{background:var(--red);}      /* 红 = 最小化（收起浮窗到托盘） */
+  /* 全屏展开时：三键仍用，但不需要拖拽提示 */
+  .shell.card-full .bar{cursor:default;}
   .spacer{flex:1 1 auto;}
+
+  /* 窄卡（<620）：规范允许的唯一例外 —— 三键 Ø24 / 间距 8；胶囊高 32 / left 14 / top 12 / 字 12.5 */
+  @container card (max-width:620px){
+    .bar{height:64px;}
+    .chrome-pill{left:14px;top:12px;height:32px;padding:0 16px;font-size:12.5px;}
+    .chrome-keys{top:16px;right:14px;gap:8px;}
+    .chrome-dot{width:24px;height:24px;}
+  }
 
   /* 服务器切换：两段胶囊 */
   .srv-seg{
@@ -448,9 +476,10 @@
   .round:hover{background:var(--hover-bg);}
   .round:active{transform:scale(.994);}
   .round.on{background:var(--yellow);box-shadow:none;}
-  .round.on .r-tag{color:rgba(0,0,0,.55);}
-  .round.on .r-num{color:var(--ink);}
-  .round.on .r-time{color:rgba(0,0,0,.52);}
+  /* v1.2：黄上的字永远是黑（深色主题 --ink 会变浅，这里必须用 --on-yellow，不能用 --ink） */
+  .round.on .r-tag{color:rgba(0,0,0,.78);}
+  .round.on .r-num{color:var(--on-yellow);}
+  .round.on .r-time{color:rgba(0,0,0,.78);}
 
   .r-tag{
     font-size:8.5px;font-weight:700;letter-spacing:.13em;
@@ -482,7 +511,7 @@
   /* ---------- 矮窗紧凑?----------
      620×380 时轮次区（含 hero 上下 margin）吃？106px、顶？58px、底？49px？     三段固定件总共 223px，只？149px 给事件行 ？每行被压？20px，明显偏扁？     这里在矮窗下统一收紧这三段的上下 padding ？hero 的上？margin？     省出的约 50px 全部让给事件行（实测 620×380 行高？20px 提到 ~34px）。?*/
   @media (max-height:470px){
-    .bar{padding:9px 14px 8px;}
+    /* v1.2：顶栏 chrome 高度固定（84 / 窄卡 64），矮窗下不再压 top 19 → 胶囊 39 的规范位置 */
     .hero{margin:7px 14px 6px;padding:7px 9px 7px;}
     .hero-meta{margin-top:6px;}
     .foot{padding:6px 14px 7px;}
@@ -492,7 +521,6 @@
     .round{padding:6px 10px 6px;}
   }
   @media (max-height:400px){
-    .bar{padding:7px 14px 6px;}
     .hero{margin:6px 14px 5px;padding:6px 9px 6px;}
     .hero-meta{margin-top:5px;}
     .foot{padding:5px 14px 6px;}
@@ -702,18 +730,42 @@
   .foot{
     flex:0 0 auto;
     display:flex;align-items:center;gap:8px;
-    /* ？9 / ？11：与全站同节奏，左右 14 对齐顶栏 */
-    padding:9px 14px 11px;
-    background:var(--white);
+    /* 左右 16 与 chrome 胶囊左缘（21）留出呼吸；底色就是窗纸，不另铺一条 */
+    padding:8px 16px 10px;
+    background:var(--window);
   }
   .foot .stat{
     display:flex;align-items:center;gap:5px;
     font-size:9px;font-weight:650;color:var(--ink-3);
   }
+  /* 原顶栏副标题「全部服区 · 进行中」挪到状态区，跟在计数后面当一行小字 */
+  .foot .stat #brandSub{margin-left:6px;color:var(--ink-3);font-weight:600;letter-spacing:.02em;white-space:nowrap;}
   .dot{width:6px;height:6px;border-radius:50%;background:var(--yellow);
        box-shadow:0 0 0 3px var(--yellow-ring);}
   .dot.err{background:var(--red);box-shadow:0 0 0 3px var(--red-soft);}
-  .foot .spacer{flex:1;}
+  .foot .spacer{flex:1 1 auto;}
+  /* 原顶栏的四个入口（百科 / 物品 / 设置 / 收起）：挪到页脚左侧，一眼可见可点 */
+  .foot-nav{display:flex;align-items:center;gap:4px;flex:0 0 auto;}
+  .foot-btn{
+    -webkit-app-region:no-drag;
+    height:40px;min-width:40px;padding:0 12px;
+    display:inline-flex;align-items:center;justify-content:center;
+    border:0;border-radius:var(--radius-pill);
+    background:transparent;color:var(--fg-2);
+    font-family:var(--font-sans);font-size:10.5px;font-weight:650;
+    cursor:pointer;white-space:nowrap;
+    transition:background .13s,color .13s;
+  }
+  .foot-btn:hover{background:var(--hover-bg);color:var(--fg-1);}
+  .foot-btn:active{background:var(--hover-bg);}
+  .foot-btn:focus-visible{outline:2px solid var(--fg-1);outline-offset:2px;}
+  /* 窄卡（<620）：入口仍在，但收紧字号与内边距；副标题与「数据来源」让位，保证不溢出 */
+  @container card (max-width:620px){
+    .foot{padding:6px 10px 8px;gap:4px;}
+    .foot-btn{height:30px;min-width:30px;padding:0 8px;font-size:9.5px;}
+    .foot .stat #brandSub{display:none;}
+    .foot #btnSrc{display:none;}
+  }
 
   .btn-y{
     height:29px;padding:0 15px;
@@ -1218,7 +1270,8 @@
     transition:background .12s,box-shadow .12s;
   }
   .lib-card:hover{background:var(--yellow-soft);}
-  .lib-card.on{background:var(--yellow);box-shadow:0 0 0 1.5px rgba(var(--ink-rgb),.35) inset,var(--shadow-sm);}
+  .lib-card.on{background:var(--yellow);color:var(--on-yellow);box-shadow:0 0 0 1.5px rgba(0,0,0,.30) inset,var(--shadow-sm);}
+  .lib-card.on *{color:var(--on-yellow);}
   /* 图块：稀有度底色画在图片下方的色条上，和来源站一致。
      底必须是深炭色——物品图是透明底的浅色剪影，放白底上等于看不见。 */
   .lib-thumb{
@@ -1380,14 +1433,14 @@
     background:rgba(var(--ink-rgb),.045);color:var(--ink);
     cursor:pointer;transition:background .12s;
   }
-  .lib-wr:hover{background:var(--yellow);}
+  .lib-wr:hover{background:var(--yellow);color:var(--on-yellow);}
   .lib-wr-p{flex:0 0 auto;font-size:8px;font-weight:800;color:var(--ink-3);}
-  .lib-wr:hover .lib-wr-p{color:var(--ink);}
+  .lib-wr:hover .lib-wr-p{color:var(--on-yellow);}
   .lib-wr-n{flex:1 1 auto;min-width:0;font-size:8.5px;font-weight:700;
     overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
   .lib-wr-m{flex:0 0 auto;font-size:7px;font-weight:700;color:var(--ink-3);
     overflow:hidden;max-width:44px;text-overflow:ellipsis;white-space:nowrap;}
-  .lib-wr:hover .lib-wr-m{color:var(--ink);}
+  .lib-wr:hover .lib-wr-m{color:var(--on-yellow);}
   /* 小档（≤900 宽或 ≤460 高）：筛选条从换行改成单行横滑。
      620×380 这种小浮窗里，36 个类型的筛选条一换行就吃掉 3 行高度，
      卡片和详情都被压扁；单行后高度固定，功能一个不少（横向可滑）。
@@ -2644,8 +2697,8 @@
   }
   /* 地图模式下 shell 本身也退到纸色，避免边缘透出深色 */
   .shell.map-mode{background:var(--window);box-shadow:none;}
-  /* 顶栏 / 底栏 / 提示条：地图模式整体收起，把全屏让给地图 */
-  .shell.map-mode .bar,
+  /* v1.2 阶段 B：窗口 chrome（顶栏 .bar：品牌胶囊 + 三键）在地图模式下也保留 ——
+     规范要求它固定在窗口角落、不随页面变化。只收起底栏与提示条，把空间让给地图。 */
   .shell.map-mode .foot,
   .shell.map-mode .tip{display:none;}
   .shell.map-mode .deck{position:relative;}
@@ -2968,9 +3021,9 @@
     background:rgba(var(--ink-rgb),.06);
     box-shadow:none;
   }
-  .shell.map-mode .map-bar .map-pick:hover{background:var(--yellow);}
+  .shell.map-mode .map-bar .map-pick:hover{background:var(--yellow);color:var(--on-yellow);}
   .shell.map-mode .map-side .ms-srv button{background:transparent;box-shadow:none;}
-  .shell.map-mode .map-side .ms-srv button.on{background:var(--yellow);}
+  .shell.map-mode .map-side .ms-srv button.on{background:var(--yellow);color:var(--on-yellow);}
   .shell.map-mode .map-bar .mv-group .pill-btn.mv{background:transparent;box-shadow:none;}
   .shell.map-mode .map-bar .mv-group .pill-btn.mv:hover{background:rgba(var(--ink-rgb),.10);}
   .shell.map-mode .map-side button.ms.off{background:rgba(var(--ink-rgb),.03);}
@@ -3344,17 +3397,15 @@
   </div>
 <div class="shell">
 
-  <div class="bar">
-    <div class="mark">A</div>
-    <div class="brand">
-      <b>ARC Raiders</b>
-      <span id="brandSub">全部服区 · 进行中</span>
+  <!-- 顶栏 chrome（UI 规范 v1.2 §4）：左上品牌胶囊 + 右上窗口三键（青关 / 黄全屏 / 红最小化）。
+       位置尺寸固定，不随板块变化（地图板块也保留）。原顶栏的 百科/物品/设置/收起 已挪到页脚。 -->
+  <div class="bar" id="bar">
+    <div class="chrome-pill" id="brandPill">ARC Raiders</div>
+    <div class="chrome-keys" id="winKeys">
+      <button class="chrome-dot close" id="btnWinClose" type="button" aria-label="关闭" title="关闭"></button>
+      <button class="chrome-dot full" id="btnWinFull" type="button" aria-label="全屏" title="全屏"></button>
+      <button class="chrome-dot min" id="btnWinMin" type="button" aria-label="最小化" title="最小化"></button>
     </div>
-    <div class="spacer"></div>
-    <button class="pill-btn" id="btnWiki" title="全部事件">百科</button>
-    <button class="pill-btn" id="btnItem" title="按物品反查：这玩意哪张图、哪个区出">物品</button>
-    <button class="pill-btn" id="btnSet" title="设置">⚙</button>
-    <button class="pill-btn close" id="btnHide" title="关闭">✕</button>
   </div>
 
 <!-- 轮次区已并入事件板块内部（见下方 deck），这里不再单独占一行 -->
@@ -3490,9 +3541,17 @@
   <!-- 自动检查更新的提示条：占正文底部一行，出现时卡片区自动让位 -->
   <div class="upd-toast" id="updToast"></div>
 
-  <div class="foot">
-    <span class="stat"><span class="dot" id="dot"></span><span id="footCount">—</span></span>
+  <!-- 页脚：左侧是原来顶栏的四个入口（百科 / 物品 / 设置 / 收起，id 不变）；
+       中间状态区（状态点 + 计数 + 原顶栏副标题「全部服区 · 进行中」）；右侧来源 + 刷新。 -->
+  <div class="foot" id="foot">
+    <div class="foot-nav">
+      <button class="foot-btn" id="btnWiki" type="button" title="全部事件">百科</button>
+      <button class="foot-btn" id="btnItem" type="button" title="按物品反查：这玩意哪张图、哪个区出">物品</button>
+      <button class="foot-btn" id="btnSet" type="button" title="设置">设置</button>
+      <button class="foot-btn" id="btnHide" type="button" title="收起浮窗到托盘（再按唤起键回来）">收起</button>
+    </div>
     <span class="spacer"></span>
+    <span class="stat"><span class="dot" id="dot"></span><span id="footCount">—</span><span id="brandSub">全部服区 · 进行中</span></span>
     <button class="foot-link" id="btnSrc" type="button">数据来源</button>
     <button class="btn-y" id="btnRefresh">刷新</button>
   </div>
@@ -3801,6 +3860,9 @@
       srvErr: '该服区取数失败',
       itemTitle: '按物品反查',
       itemBtn: '物品',
+      // v1.2 阶段 B：原顶栏的四个入口已挪到页脚；三键的 aria-label（关闭/全屏/最小化 / 退出全屏）
+      footWiki: '百科', footSet: '设置', footHide: '收起',
+      winClose: '关闭', winFull: '全屏', winFullExit: '退出全屏', winMin: '最小化',
       itemPh: '输入物品名，如 金属零件 / cloth',
       itemEmpty: '没有找到这个物品',
       itemCover: '{n} 张图 · {r} 个区域会出',
@@ -3939,6 +4001,8 @@
       srvErr: 'Server data failed',
       itemTitle: 'Find by item',
       itemBtn: 'Items',
+      footWiki: 'Events', footSet: 'Settings', footHide: 'Hide',
+      winClose: 'Close', winFull: 'Fullscreen', winFullExit: 'Exit fullscreen', winMin: 'Minimize',
       itemPh: 'Item name, e.g. Metal Parts / cloth',
       itemEmpty: 'No such item',
       itemCover: '{n} maps · {r} areas',
@@ -4857,6 +4921,14 @@ dot:      'M12 5v14M5 12h14'
   function applyTexts(){
     const tx = T();
     $('brandSub').textContent = tx.brandAll;
+    // v1.2 阶段 B：页脚四个入口 + 窗口三键的 aria-label（跟着语言走）
+    if ($('btnWiki')) { $('btnWiki').textContent = tx.footWiki; $('btnWiki').title = tx.allTitle || '全部事件'; }
+    if ($('btnSet')) $('btnSet').textContent = tx.footSet;
+    if ($('btnHide')) $('btnHide').textContent = tx.footHide;
+    const kc = $('btnWinClose'), kf = $('btnWinFull'), km = $('btnWinMin');
+    if (kc) { kc.setAttribute('aria-label', tx.winClose); kc.title = tx.winClose; }
+    if (kf) { const l = cardExpanded ? tx.winFullExit : tx.winFull; kf.setAttribute('aria-label', l); kf.title = l; }
+    if (km) { km.setAttribute('aria-label', tx.winMin); km.title = tx.winMin; }
     $('setTitle').textContent = tx.settings;
     $('lbLang').textContent = tx.lang;
     $('lbMine').textContent = tx.mine;
@@ -5077,8 +5149,13 @@ dot:      'M12 5v14M5 12h14'
     }
   }
 
-  // ---------- 浜や簰 ----------
+  // ---------- 交互 ----------
+  // 页脚「收起」（原顶栏 ✕）：收起浮窗到托盘，可再唤起（与窗口三键的「最小化」同一动作）
   $('btnHide').addEventListener('click', () => window.ARC.hideWindow());
+  // 窗口三键（UI 规范 v1.2 §4.2；从左到右：青=关闭 / 黄=全屏 / 红=最小化）
+  $('btnWinClose')?.addEventListener('click', (e) => { e.stopPropagation(); window.ARC.quitApp(); });
+  $('btnWinFull')?.addEventListener('click', (e) => { e.stopPropagation(); toggleCardFull(); });
+  $('btnWinMin')?.addEventListener('click', (e) => { e.stopPropagation(); window.ARC.hideWindow(); });
 
   // 设置页按窗口等比缩放：窗口大就整体放大，把版面撑满，不留半屏空白？  // ？660×430 为基准版面，缩放区间 0.85 ~ 1.9，宽度、高度都不许溢出？
   const setFit = () => {
@@ -6146,6 +6223,9 @@ dot:      'M12 5v14M5 12h14'
      板块顺序由用户 2026-12-18 定：1 事件 → 2 地图 → 3 物品（物品在地图下方）。 */
   let deckIdx = 0;                 // 0 = 事件板块, 1 = 地图板块, 2 = 物品板块
   const DECK_MAX = 2;
+  // 顶栏黄键「全屏」的临时展开态（v1.2 阶段 B）：声明放这里（早于任何 applyTexts / 布局调用，避免 TDZ）
+  let cardExpanded = false;
+  const FULL_MARGIN = 10;
   // 板块数写进 CSS 变量：轨道高度与每屏位移都由它算，加板块只改这一个数字。
   // 放在这里而不是 CSS 里，是为了让「板块数」只有一个来源（DECK_MAX）。
   function syncDeckN(){
@@ -13495,8 +13575,12 @@ window.__arcTipPick = () => {
   /* ================= 全屏透明层 + 卡片本体 ================= */
   // 窗口现在是铺满屏幕的透明互动层。卡片本体（.shell）是层上的一块：
   //   卡片？= 卡片内操作；卡片外的屏幕区域 = 软件操作（点一下收起、滚轮切板块）。?  // 卡片的位置和大小在这里算好后上报主进程，主进程用它判断点击落在卡片内还是卡片外？
-  const cardBox = { w: 0, h: 0 };      // 卡片尺寸（CSS px？
+  const cardBox = { w: 0, h: 0 };      // 卡片尺寸（CSS px）
   let cardReportTimer = null;
+  // 顶栏黄键「全屏」的临时展开态（v1.2 阶段 B）：
+  //   展开 = 卡片铺满当前屏幕可用区域，四周留 10px 边；
+  //   不写 state / 不写 config（重启后按用户原尺寸）；再点一次还原。
+  //   cardExpanded / FULL_MARGIN 的声明在文件上部（deckIdx 旁）。
 
   function layoutCard(){
     const shell = document.querySelector('.shell');
@@ -13528,45 +13612,88 @@ window.__arcTipPick = () => {
     cardBox.w = w; cardBox.h = h;
 
     // 位置：默认居中（左右都留出空白，卡片右侧那块空白才是用户说的「软件操作区」，
-    // 两个切换点就落在那块空白里）。用户拖动过就按记录的来，并夹回屏内。?
+    // 两个切换点就落在那块空白里）。用户拖动过就按记录的来，并夹回屏内。
     let x = Number.isFinite(state && state.cardX) ? state.cardX : Math.round((vw - w) / 2);
     let y = Number.isFinite(state && state.cardY) ? state.cardY : Math.round((vh - h) / 2);
     x = Math.max(0, Math.min(vw - w, x));
     y = Math.max(0, Math.min(vh - h, y));
+
+    // 全屏展开态：铺满可用区域（四周留 FULL_MARGIN），临时生效、不持久化
+    if (cardExpanded) {
+      x = FULL_MARGIN; y = FULL_MARGIN;
+      w = Math.max(320, vw - FULL_MARGIN * 2);
+      h = Math.max(240, vh - FULL_MARGIN * 2);
+      cardBox.w = w; cardBox.h = h;
+    }
+    shell.classList.toggle('card-full', cardExpanded);
 
     shell.style.left = x + 'px';
     shell.style.top = y + 'px';
     shell.style.width = w + 'px';
     shell.style.height = h + 'px';
 
-    // 缩放手柄容器：跟卡片完全重合，8 个热区贴在它的边上
+    // 缩放手柄容器：跟卡片完全重合，8 个热区贴在它的边上（展开态禁用：避免误拖）
     const rsBox = $('cardRs');
     if (rsBox) {
       rsBox.style.left = x + 'px';
       rsBox.style.top = y + 'px';
       rsBox.style.width = w + 'px';
       rsBox.style.height = h + 'px';
+      rsBox.style.display = cardExpanded ? 'none' : '';
     }
 
-    // 两个切换点：贴卡片右缘外侧（不压卡片内容，也不占卡片排版）
+    // 三个切换点：常态贴卡片右缘外侧（不压内容）；展开态卡片已到屏幕边，改贴卡片内侧右缘
     const dots = $('cardDots');
     if (dots) {
-      dots.style.left = (x + w + 8) + 'px';
+      dots.style.left = (cardExpanded ? (x + w - 24) : (x + w + 8)) + 'px';
       dots.style.top = (y + h / 2 - 20) + 'px';
     }
 
-    reportCardRect(x, y, w, h);
+    // 展开态上报 ephemeral：主进程只更新「点窗外判断」矩形，不写 config 尺寸
+    reportCardRect(x, y, w, h, cardExpanded);
   }
 
-  // 上报卡片矩形（屏幕坐标）。窗口全屏且位于工作区左上，所以视口坐标即屏幕坐标的偏移量？
-  // ？screenX/screenY 补上窗口原点，避免多屏或多显示器缩放时错位？
-  function reportCardRect(x, y, w, h){
+  // 顶栏黄键：全屏展开 / 还原（临时态，不写 config）
+  function toggleCardFull(){
+    cardExpanded = !cardExpanded;
+    // 展开时把气泡/悬停卡/下拉收起，免得位置算错
+    try { hideMapTip(); } catch (e) {}
+    layoutCard();
+    // 尺寸变了：所有按卡片宽高算的排版都重排（与缩放手柄松手后的同一套刷新）
+    requestAnimationFrame(() => {
+      try { if (typeof fit === 'function') fit(); } catch (e) {}
+      try { if (typeof fitScale === 'function') fitScale(); } catch (e) {}
+      try { if (typeof applyView === 'function') applyView(); } catch (e) {}
+      try { if (typeof paintMapView === 'function' && mapState.mapLayers) paintMapView(); } catch (e) {}
+      try { if ($('settings').classList.contains('open') && typeof setFit === 'function') setFit(); } catch (e) {}
+      try { if ($('srcPanel') && $('srcPanel').classList.contains('open') && typeof fitSrc === 'function') fitSrc(); } catch (e) {}
+      try { if ($('libPanel') && $('libPanel').classList.contains('open') && typeof fitLib === 'function') { libApplyTier(); renderLib(); fitLib(); } } catch (e) {}
+      try { if ($('wiki') && $('wiki').classList.contains('open') && typeof fitWiki === 'function') fitWiki(); } catch (e) {}
+    });
+    syncFullBtn();
+    return cardExpanded;
+  }
+  function syncFullBtn(){
+    const b = $('btnWinFull');
+    if (!b) return;
+    let lab = cardExpanded ? '退出全屏' : '全屏';
+    try { const tx = T(); if (tx && tx.winFull) lab = cardExpanded ? (tx.winFullExit || lab) : tx.winFull; } catch (e) {}
+    b.setAttribute('aria-label', lab);
+    b.setAttribute('title', lab);
+  }
+
+  // 上报卡片矩形（屏幕坐标）。窗口全屏且位于工作区左上，所以视口坐标即屏幕坐标的偏移量；
+  // 用 screenX/screenY 补上窗口原点，避免多屏或多显示器缩放时错位。
+  // ephemeral=true：只更新主进程内存里的判定矩形，不写 config（全屏展开态用）。
+  function reportCardRect(x, y, w, h, ephemeral){
     clearTimeout(cardReportTimer);
     cardReportTimer = setTimeout(() => {
       const ox = window.screenX || 0;
       const oy = window.screenY || 0;
       if (window.ARC && window.ARC.setCardRect) {
-        window.ARC.setCardRect({ x: ox + x, y: oy + y, w, h });
+        const payload = { x: ox + x, y: oy + y, w, h };
+        if (ephemeral === true) payload.ephemeral = true;
+        window.ARC.setCardRect(payload);
       }
     }, 60);
   }
@@ -13609,7 +13736,8 @@ window.__arcTipPick = () => {
       // .map-bar 本身不是按钮（里面的按钮由上面的 button 选择器单独放行），
       // 所以按住顶栏空白处可以拖卡片——这是用户明确要的交互。
       if (e.button !== 0) return;
-      if (e.target.closest('button, input, textarea, select, .map-view, #cardDots, .map-side')) return;
+      if (cardExpanded) return;   // 全屏展开态禁止拖卡片（避免误拖；先点黄键还原）
+      if (e.target.closest('button, input, textarea, select, .map-view, #cardDots, .map-side, .chrome-dot')) return;
       const bar = e.target.closest('.bar, .map-bar, .map-drag');
       if (!bar) return;
       dragging = true;
@@ -13685,6 +13813,7 @@ window.__arcTipPick = () => {
 
     const onDown = (e) => {
       if (e.button !== 0) return;
+      if (cardExpanded) return;   // 全屏展开态禁用手柄（容器已 display:none，这里再兜一层）
       const h = e.target.closest('.card-rs');
       if (!h) return;
       dir = h.dataset.dir || '';
