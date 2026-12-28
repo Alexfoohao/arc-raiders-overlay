@@ -39,6 +39,7 @@ try {
 const DEFAULTS = {
   region: 'asia',
   lang: 'auto',          // auto | zh | en
+  theme: 'light',        // light | dark（UI 规范 v1.2 双主题；默认浅色）
   calibMin: 0,
   source: 'global',      // global（国际服）| cn（国服）
   x: null,
@@ -264,6 +265,7 @@ function loadConfig() {
     saveConfig();
   }
   if (typeof config.customHotkey !== 'string') config.customHotkey = '';
+  if (config.theme !== 'light' && config.theme !== 'dark') config.theme = DEFAULTS.theme;
 }
 
 function saveConfig() {
@@ -1259,6 +1261,7 @@ function publicState() {
     source: config.source,
     cnRegion: CN_REGION,
     lang: config.lang,
+    theme: config.theme,
     calibMin: config.calibMin,
     pinned: config.pinned,
     opacity: config.opacity,
@@ -1288,6 +1291,10 @@ function broadcastState() {
 
 function setLang(v) {
   config.lang = v; saveConfig(); broadcastState();
+}
+function setTheme(v) {
+  config.theme = (v === 'dark') ? 'dark' : 'light';
+  saveConfig(); broadcastState();
 }
 function setPinned(v) {
   config.pinned = !!v; saveConfig();
@@ -1661,6 +1668,7 @@ ipcMain.handle('set-pinned', (_e, v) => { setPinned(v); return publicState(); })
 ipcMain.handle('set-click-through', (_e, v) => { setClickThrough(v); return publicState(); });
 
 ipcMain.handle('set-lang', (_e, v) => { setLang(v); return publicState(); });
+ipcMain.handle('set-theme', (_e, v) => { setTheme(v); return publicState(); });
 
 ipcMain.handle('set-opacity', (_e, v) => {
   const o = Math.min(1, Math.max(0.35, Number(v) || 1));

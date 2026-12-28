@@ -14,6 +14,7 @@ contextBridge.exposeInMainWorld('ARC', {
   setPinned: (p) => ipcRenderer.invoke('set-pinned', p),
   setClickThrough: (p) => ipcRenderer.invoke('set-click-through', p),
   setLang: (v) => ipcRenderer.invoke('set-lang', v),
+  setTheme: (v) => ipcRenderer.invoke('set-theme', v),
   setOpacity: (v) => ipcRenderer.invoke('set-opacity', v),
   setCalib: (v) => ipcRenderer.invoke('set-calib', v),
   setHotkey: (a, mode) => ipcRenderer.invoke('set-hotkey', a, mode),
