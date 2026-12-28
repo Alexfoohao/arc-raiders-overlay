@@ -852,7 +852,7 @@
   /* 卡片小标棰?*/
   .set-card-h{
     display:flex;align-items:center;gap:5px;
-    font-size:var(--fs-3);font-weight:750;letter-spacing:.11em;
+    font-size:var(--fs-2);font-weight:750;letter-spacing:.11em;
     text-transform:uppercase;color:var(--ink-4);
     padding:1px 0 2px;
   }
@@ -871,14 +871,14 @@
   }
   .set-tg > label:first-child{
     flex:1 1 auto;min-width:0;
-    font-size:var(--fs-3);font-weight:600;color:var(--ink-2);
+    font-size:var(--fs-2);font-weight:600;color:var(--ink-2);
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
   }
   .switch.sm{width:32px;height:18px;margin-left:0;flex:0 0 auto;}
   /* 全屏适配那一行右侧的状态字：只显示当前游戏显示模式，窄窗自动省?*/
   .fs-state{
     flex:0 1 auto;min-width:0;margin-left:auto;
-    font-size:var(--fs-3);font-weight:650;color:var(--ink-4);
+    font-size:var(--fs-2);font-weight:650;color:var(--ink-4);
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
     max-width:96px;
   }
@@ -900,7 +900,7 @@
   /* 只作用于文字标签，别?.switch（也?label）一起撑?*/
   .set-row > label:not(.switch){font-size:var(--fs-2);font-weight:600;color:var(--ink-2);flex:0 0 58px;}
   .set-row .val{
-    font-family:var(--mono);font-size:var(--fs-3);font-weight:700;
+    font-family:var(--mono);font-size:var(--fs-2);font-weight:700;
     color:var(--ink);margin-left:auto;min-width:40px;text-align:right;
   }
   .set-row select,.set-row input[type=text]{
@@ -926,9 +926,9 @@
   }
   @keyframes recPulse{0%,100%{opacity:1;}50%{opacity:.55;}}
   /* 三个开关用三列，省出来的一格给标签更宽 */
-  /* B-16：三开关联的标签最长「自动检查更新」12px 需要 72px + 开关 32px + gap 3px = 单列至少 108px。
+  /* B-16：三开关联的标签升到 14px 后最长「自动检查更新」≈84px + 开关 32px + gap 3px = 单列至少 126px。
      按卡片实际宽度 auto-fit：宽卡 3 列，窄卡自动落成 2 列/1 列，不再把标签截成省略号。 */
-  .set-toggles.three{grid-template-columns:repeat(auto-fit,minmax(108px,1fr));gap:2px 4px;}
+  .set-toggles.three{grid-template-columns:repeat(auto-fit,minmax(126px,1fr));gap:2px 4px;}
   .set-toggles.three .set-tg{gap:3px;}
   /* 中键模式下，快捷键框只是展示「空?中键」，用灰底表示当前不是它 */
   .set-row input[type=text].off{
@@ -942,7 +942,7 @@
   .seg.wake button[data-wake="hot"].on,
   .seg.wake button[data-wake="custom"].on{border-style:solid;}
   .set-row .val.wide{
-    font-family:var(--font);font-size:var(--fs-3);font-weight:600;
+    font-family:var(--font);font-size:var(--fs-2);font-weight:600;
     color:var(--ink-3);max-width:130px;overflow:hidden;
     text-overflow:ellipsis;white-space:nowrap;text-align:right;
   }
@@ -950,7 +950,7 @@
   /* 鏇存柊妫€鏌?*/
   .upd-btn{
     flex:0 0 auto;border:0;border-radius:8px;cursor:pointer;
-    font-family:var(--font);font-size:var(--fs-3);font-weight:700;
+    font-family:var(--font);font-size:var(--fs-2);font-weight:700;
     padding:4px 9px;background:var(--paper);color:var(--ink-2);
     transition:all .14s;
   }
@@ -1011,7 +1011,7 @@
   .pick-btn:hover{background:var(--hover-bg);}
   .pick.open .pick-btn{background:var(--white);border-color:var(--yellow);}
   .pick-code{
-    font-family:var(--mono);font-size:var(--fs-3);font-weight:800;
+    font-family:var(--mono);font-size:var(--fs-2);font-weight:800;
     letter-spacing:.04em;color:var(--ink-2);
     background:var(--paper);border-radius:5px;padding:2px 4px;
     flex:0 0 auto;
@@ -1042,12 +1042,6 @@
   .pick-item .pick-tick{width:11px;height:11px;flex:0 0 auto;opacity:0;}
   .pick-item.on .pick-tick{opacity:1;}
 
-  .hint{
-    font-size:var(--fs-3);line-height:1.5;color:var(--ink-4);
-    padding:0 3px;margin-top:6px;
-  }
-  .hint b{color:var(--ink-2);font-weight:650;}
-  .hint i{font-style:normal;opacity:.55;margin:0 3px;}
 
   /* 底部两个按钮：等宽等高。只？flex:1 不够——两个按钮字体粗细不同？     padding 不同？btn-y ？0 15px？btn-ghost 没有），内容宽度差异会把
      宽度拉歪，必须同?width:0 + padding:0 才是真正等分?*/
@@ -3747,8 +3741,6 @@
 
       </div>
 
-      <div class="hint" id="hintBox"></div>
-
       <div class="set-actions">
     <button class="btn-ghost" id="btnQuit">退出</button>
         <button class="btn-y" id="btnDone">完成</button>
@@ -5007,7 +4999,6 @@ dot:      'M12 5v14M5 12h14'
     $('btnDone').textContent = tx.done;
     $('btnQuit').textContent = tx.quit;
     $('btnRefresh').textContent = tx.refresh;
-    $('hintBox').innerHTML = tx.hint;
     $('setHShow').textContent = tx.setHShow;
     $('setHWin').textContent = tx.setHWin;
     $('lbVer').textContent = tx.ver;
