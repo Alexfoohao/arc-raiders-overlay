@@ -833,13 +833,17 @@
 
     /* 左右两列卡片，撑满可用高度 */
   .set-grid{
-    display:grid;grid-template-columns:1fr 1fr;
+    display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);   /* B-16：minmax(0,1fr) 防止内容最小宽把列撑开（原先 W900 第二列 223→256 导致整页 1001 溢出） */
     gap:8px;align-items:stretch;
     flex:1 1 auto;min-height:0;
+  }
+  /* B-16：窄卡（≤620）设置两张卡上下排，避免两列各只剩 ~140px 把内容挤出面板（320 宽 setSW 459>320） */
+  @container card (max-width:620px){
+    .set-grid{grid-template-columns:minmax(0,1fr);}
   }  .set-card{
     background:var(--white);border-radius:var(--r-lg);
     box-shadow:var(--shadow);padding:7px 12px 2px;
-    display:flex;flex-direction:column;min-height:0;
+    display:flex;flex-direction:column;min-height:0;min-width:0;
     justify-content:flex-start;
   }
   /* 卡片里行少时，把剩余高度均匀分布到行间，底部不留整片空白 */
@@ -923,7 +927,9 @@
   }
   @keyframes recPulse{0%,100%{opacity:1;}50%{opacity:.55;}}
   /* 三个开关用三列，省出来的一格给标签更宽 */
-  .set-toggles.three{grid-template-columns:repeat(3,1fr);gap:2px 4px;}   /* B-10：12px 下「自动检查更新」需要 72px，收紧列间距让标签不吃省略号 */
+  /* B-16：三开关联的标签最长「自动检查更新」12px 需要 72px + 开关 32px + gap 3px = 单列至少 108px。
+     按卡片实际宽度 auto-fit：宽卡 3 列，窄卡自动落成 2 列/1 列，不再把标签截成省略号。 */
+  .set-toggles.three{grid-template-columns:repeat(auto-fit,minmax(108px,1fr));gap:2px 4px;}
   .set-toggles.three .set-tg{gap:3px;}
   /* 中键模式下，快捷键框只是展示「空?中键」，用灰底表示当前不是它 */
   .set-row input[type=text].off{
@@ -2567,8 +2573,8 @@
     box-shadow:inset 3px 0 0 var(--track-hl);
   }
   @container card (max-width:620px){
-    .ia-mat{padding:4px 4px;gap:4px;}
-    .ia-mat img{width:18px;height:18px;}
+    .ia-mat{padding:4px 3px;gap:3px;}
+    .ia-mat img{width:16px;height:16px;}
     /* B-10：窄卡（<620）把「当前活动 / 追踪」从左右两列改为上下两块，12px 字不再被挤成 2–4 字换行 */
     .item-body{flex-direction:column;gap:8px;}
     .item-act,.item-find{flex:1 1 50%;min-height:0;}
@@ -2641,8 +2647,8 @@
     gap:5px;
   }
   .ia-mat{
-    display:flex;align-items:center;gap:5px;
-    padding:4px 5px;   /* B-13：最长材料名「“跳跃者”脉冲单元」12px 实测 97px，收紧内边距/间距给名字让出 ~10px，1400/560 不再省略 */
+    display:flex;align-items:center;gap:3px;
+    padding:4px 3px;   /* B-16：最长材料名「“跳跃者”脉冲单元」12px 实测 97px。按 150px 列宽反推：150-6(pad)-16(img)-6(gap)-22(×数量)=100，360/520/1100 都不再省略 */
     border-radius:9px;
     background:var(--paper);
     box-shadow:inset 0 0 0 1px var(--line);
@@ -2650,7 +2656,7 @@
     min-width:0;
   }
   .ia-mat:hover{background:var(--hover-bg);}
-  .ia-mat img{width:18px;height:18px;object-fit:contain;flex:0 0 auto;}
+  .ia-mat img{width:16px;height:16px;object-fit:contain;flex:0 0 auto;}
   .ia-mat .m-n{font-size:var(--fs-3);font-weight:700;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;}
   .ia-mat .m-c{font-size:var(--fs-3);font-weight:800;color:var(--ink-2);margin-left:auto;white-space:nowrap;}
   .ia-mat.tk{background:var(--yellow-soft);box-shadow:inset 0 0 0 1px var(--yellow);}
