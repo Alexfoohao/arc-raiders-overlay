@@ -629,11 +629,11 @@
     flex:0 0 auto;
   }
   .srv-code{
-    height:17px;padding:0 8px;
+    height:20px;padding:0 7px;
     display:inline-flex;align-items:center;
     border-radius:var(--r-pill);
     background:var(--paper);color:var(--ink-3);
-    font-family:var(--mono);font-size:var(--fs-3);font-weight:700;letter-spacing:.09em;
+    font-family:var(--mono);font-size:var(--fs-2);font-weight:700;letter-spacing:.06em;   /* B-16：服区代码是识别服区的信息，升到 14px 不再算小字 */
   }
   .srv.cur .srv-code{background:var(--yellow);color:var(--on-yellow);}
   .srv-name{font-size:var(--fs-1);font-weight:700;letter-spacing:-.005em;white-space:nowrap;}
@@ -715,12 +715,10 @@
   }
   .ev-map{
     display:flex;align-items:center;gap:4px;
-    margin-top:calc(1px * var(--col-scale, 1));
-    font-size:var(--fs-3);
+    font-size:var(--fs-2);   /* B-16：地点是玩家要读的信息，升到正文级 14px（不再算「标题下挂小字」）；窄列由容器查询降回 12 */
     font-weight:500;color:var(--ink-3);
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
   }
-  .srv.one .ev-map{font-size:var(--fs-3);}
   .ev-map::before{
     content:'';width:3.5px;height:3.5px;border-radius:50%;
     background:var(--ink-4);flex:0 0 auto;
@@ -746,6 +744,7 @@
   }
   @container srv (max-width:182px){
     .ev-name{font-size:var(--fs-3);}
+    .ev-map{font-size:var(--fs-3);}
     .ev{padding:0 3px;gap:3px;}
     .ev-icon{width:17px;height:17px;flex:0 0 17px;border-radius:5px;}
     .ev-icon svg{width:11px;height:11px;}
