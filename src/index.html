@@ -250,17 +250,18 @@
   .shell.resizing, .shell.resizing *{transition:none !important;user-select:none !important;}
 
 
-  /* ---------- 顶栏 chrome（UI 规范 v1.5 §4；阶段 B B-04 + B-06 按 v1.5 改三键）----------
+  /* ---------- 顶栏 chrome（UI 规范 v1.6 §4；阶段 B B-04 + B-06 + B-08 按 v1.6 改三键）----------
      .bar 不再是「一条有底色、有按钮的横条」，而是一段固定高度的 chrome 区：
        高 84 = 胶囊 top 19 + 高 39 + 底边到内容区 26。
      左：品牌胶囊（.chrome-pill）— left 21 / top 19 / 高 39 / 左右内边距 22 / 圆角 999 / 字 14 500
          浅色黑底白字，深色白底黑字（--solid / --solid-fg）
-     右：窗口三键（.chrome-dot）— v1.5 §4.2：直径 12、间距 8、top 33 / right 28（整组宽 52）
-         青=关闭(×) / 黄=全屏(⤢) / 红=最小化(—)，从左到右；黑描边 SVG 图标 8px，
-         默认 opacity 0，鼠标 hover 该点或 :focus-visible 才淡入（120ms）；
-         ::after 外扩 -8px → 28px 命中区（≥24）。
+     右：窗口三键（.chrome-dot）— v1.6 §4.2：直径 24、间距 16、top 27 / right 28（整组宽 104）
+         圆心 y = 27 + 12 = 39，与左上胶囊（19..58）垂直居中。
+         青=关闭(×) / 黄=全屏(⤢) / 红=最小化(—)，从左到右；黑描边 SVG 图标 16px（viewBox 16，
+         按 README §4.2 对称坐标做视觉居中），默认 opacity 0，鼠标 hover 该点或 :focus-visible
+         才淡入（120ms）；::after 外扩 -8px → 40px 命中区（≥40）；focus 环 outline-offset 8px（40px 圈）。
      窄卡（<620）：规范允许的例外 —— 胶囊高 32 / left 14 / top 12 / 字 12.5；
-         三键按比例缩到 Ø10 / 间距 6 / top 23（与胶囊垂直居中）/ right 14。
+         三键缩到 Ø18 / 间距 10 / top 20 / right 14 / 图标 12px / ::after inset -7px → 32px 命中区。
      背景透明（整张纸都是 --window），不再单独铺一条白底。 */
   .bar{
     position:relative;
@@ -281,27 +282,27 @@
     pointer-events:none;   /* 胶囊本体不接鼠标，按在它上面仍可拖卡片（JS 认 .bar 空白） */
   }
   .chrome-keys{
-    position:absolute;top:33px;right:28px;
-    display:flex;align-items:center;gap:8px;
+    position:absolute;top:27px;right:28px;
+    display:flex;align-items:center;gap:16px;
   }
   .chrome-dot{
     -webkit-app-region:no-drag;
     position:relative;
-    width:12px;height:12px;border-radius:50%;
+    width:24px;height:24px;border-radius:50%;
     border:0;padding:0;margin:0;
     display:inline-flex;align-items:center;justify-content:center;
     cursor:pointer;
     color:var(--on-yellow);   /* 规则：黄上的字永远黑（三键无字，这里保证黄底元素的前景色合规） */
     transition:filter var(--t-fast) ease;
   }
-  /* 命中区：点只有 12px，可点范围 ≥24px（外扩 8px → 28px，符合 v1.5 §4.2 参考 CSS） */
+  /* 命中区：点 24px，可点范围 ≥40px（外扩 8px → 40px，v1.6 §4.2 参考 CSS） */
   .chrome-dot::after{content:"";position:absolute;inset:-8px;}
   .chrome-dot:hover{filter:brightness(1.08);}
   .chrome-dot:active{filter:brightness(.96);}
-  .chrome-dot:focus-visible{outline:2px solid var(--fg-1);outline-offset:2px;}
+  .chrome-dot:focus-visible{outline:2px solid var(--fg-1);outline-offset:8px;}   /* 焦点环按 ≥40px 的圈 */
   /* 图标：默认隐藏，hover / focus-visible 才淡入（120ms）；黑描边、无填充 */
   .chrome-dot svg{
-    width:8px;height:8px;display:block;pointer-events:none;
+    width:16px;height:16px;display:block;pointer-events:none;
     opacity:0;transition:opacity 120ms var(--ease,ease);
   }
   .chrome-dot:hover svg,.chrome-dot:focus-visible svg{opacity:1;}
@@ -313,14 +314,15 @@
   .spacer{flex:1 1 auto;}
 
   /* 窄卡（<620）：胶囊高 32 / left 14 / top 12 / 字 12.5；
-     三键 Ø10 / 间距 6 / top 23（胶囊 12..44 的垂直中线 28 − 5）/ right 14，不与胶囊重叠 */
+     三键 Ø18 / 间距 10 / top 20 / right 14（整组宽 74，左起 320−14−74=232，远在胶囊右侧）；
+     图标 12px；::after inset -7px → 32px 命中区（≥32）；相邻中心距 28px，接缝处命中区各让 2px（取整边一半仍属本点）。 */
   @container card (max-width:620px){
     .bar{height:64px;}
     .chrome-pill{left:14px;top:12px;height:32px;padding:0 16px;font-size:12.5px;}
-    .chrome-keys{top:23px;right:14px;gap:6px;}
-    .chrome-dot{width:10px;height:10px;}
-    .chrome-dot::after{inset:-7px;}   /* 10 + 14 = 24px 命中区 */
-    .chrome-dot svg{width:7px;height:7px;}
+    .chrome-keys{top:20px;right:14px;gap:10px;}
+    .chrome-dot{width:18px;height:18px;}
+    .chrome-dot::after{inset:-7px;}   /* 18 + 14 = 32px 命中区 */
+    .chrome-dot svg{width:12px;height:12px;}
   }
 
   /* 服务器切换：两段胶囊 */
@@ -3421,13 +3423,13 @@
     <div class="chrome-pill" id="brandPill">ARC Raiders</div>
     <div class="chrome-keys" id="winKeys">
       <button class="chrome-dot close" id="btnWinClose" type="button" aria-label="关闭" title="关闭">
-        <svg viewBox="0 0 16 16" width="8" height="8" fill="none" stroke="#000" stroke-width="2.4" stroke-linecap="round"><path d="M3.6 3.6l8.8 8.8M12.4 3.6l-8.8 8.8"/></svg>
+        <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="#000" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4 L12 12 M12 4 L4 12"/></svg>
       </button>
       <button class="chrome-dot full" id="btnWinFull" type="button" aria-label="全屏" title="全屏">
-        <svg viewBox="0 0 16 16" width="8" height="8" fill="none" stroke="#000" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9.4 2.2h4.4v4.4M6.6 13.8H2.2V9.4M13.8 2.2L9.2 6.8M2.2 13.8l4.6-4.6"/></svg>
+        <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="#000" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 2.5 h4 v4 M6.5 13.5 h-4 v-4 M13.5 2.5 L9 7 M2.5 13.5 L7 9"/></svg>
       </button>
       <button class="chrome-dot min" id="btnWinMin" type="button" aria-label="最小化" title="最小化">
-        <svg viewBox="0 0 16 16" width="8" height="8" fill="none" stroke="#000" stroke-width="2.6" stroke-linecap="round"><path d="M2.4 8h11.2"/></svg>
+        <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="#000" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8 H13"/></svg>
       </button>
     </div>
   </div>
