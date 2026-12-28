@@ -10072,10 +10072,9 @@ dot:      'M12 5v14M5 12h14'
       // 当前图这个分类一个点都没有（比如换了数据源后撤离点暂时缺失）：
       // 按钮置灰不可点，别让人点开一个空列表还以为坏了。
       const nil = n === 0 ? ' nil' : '';
-      h += `<button type="button" class="ms${off(g.key)}${nil}" data-cat="${g.key}" data-col="${g.color}"${n === 0 ? ' data-zero="1"' : ''}>`
+      h += `<button type="button" class="ms${off(g.key)}${nil}" data-cat="${g.key}" data-col="${g.color}"${n === 0 ? ' data-zero="1"' : ''} title="${escMap(g.label)} ${n} 个点">`
         + `<i class="ms-dot" style="background:${g.color}"></i>`
         + `<span>${escMap(g.label)}</span>`
-        + `<em class="ms-n">${n}</em>`
         + caret
         + '</button>';
     }
@@ -10236,10 +10235,12 @@ dot:      'M12 5v14M5 12h14'
       const g = groupOfMark(r);
       if (g) counts[g.key] = (counts[g.key] || 0) + 1;
     }
+    // B-16：分类计数收进 title（§8.5 小字精简，筛选功能不变；hover 即可看到该分类点位数量）
     side.querySelectorAll('button.ms').forEach((b) => {
       const n = counts[b.dataset.cat] || 0;
-      const em = b.querySelector('.ms-n');
-      if (em) em.textContent = n;
+      const g = GROUP_BY_KEY[b.dataset.cat];
+      const lab = g ? g.label : (b.querySelector('span') ? b.querySelector('span').textContent : '');
+      b.title = lab + ' ' + n + ' 个点';
     });
     // 楼层按钮上的数字也跟着走
     const ft = side.querySelector('#msFloor button[data-floor="top"] .ms-n');
