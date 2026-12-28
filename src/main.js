@@ -741,8 +741,38 @@ function broadcastAll() {
 }
 
 // ---------- 窗口 ----------
+// 窗口该落在哪块屏（B-11，2026-12-28 用户新规）：
+//   · 打包版（玩家）：主屏 —— 游戏在主屏，浮窗要盖在游戏上，保持 1.7.2 行为不变。
+//   · 开发态（electron . / 测试 / 验收实例）：非主屏的第一块副屏 —— Bot 拉起/显示的窗口
+//     一律在副屏，不得在主屏闪出；只有一块屏时回退主屏。
+//   · 显式参数优先：--screen=primary | secondary | <display id>
+//     （例：electron . --screen=primary 可回主屏作对照）。
+// 第一帧就必须在选定的屏：createWindow() 直接用这块屏的 workArea 建窗，不事后 move。
+function pickOverlayDisplay() {
+  const all = screen.getAllDisplays();
+  const primary = screen.getPrimaryDisplay();
+  const arg = (process.argv || []).find(a => /^--screen=/.test(String(a)));
+  if (arg) {
+    const v = String(arg).split('=')[1] || '';
+    if (v === 'primary') return primary;
+    if (v === 'secondary') {
+      const sec = all.find(d => d.id !== primary.id);
+      if (sec) return sec;
+    }
+    if (v && v !== 'secondary') {
+      const byId = all.find(d => String(d.id) === v);
+      if (byId) return byId;
+    }
+  }
+  if (!app.isPackaged) {
+    const sec = all.find(d => d.id !== primary.id);
+    if (sec) return sec;
+  }
+  return primary;
+}
+
 function defaultPosition(w, h) {
-  const { workArea } = screen.getPrimaryDisplay();
+  const { workArea } = pickOverlayDisplay();
   return {
     x: Math.round(workArea.x + workArea.width - w - 20),
     y: Math.round(workArea.y + 20)
@@ -761,7 +791,7 @@ function createWindow() {
   // 架构：窗口铺满整个屏幕的「透明互动层」，卡片本体是层里的一块。
   // 这样透明区域能接住鼠标滚动（切板块），而卡片外的左右键由全局钩子处理收起。
   // 原来的小窗尺寸改由 config.card* 记录卡片矩形，窗口本身始终全屏。
-  const disp = screen.getPrimaryDisplay();
+  const disp = pickOverlayDisplay();
   const wa = disp.workArea;
   const w = wa.width, h = wa.height;
   const pos = { x: wa.x, y: wa.y };
@@ -1109,7 +1139,7 @@ function isPointInsideWindow(px, py, hx, hy) {
     // 万一取不到，才退回钩子的物理像素换算。
     if (!dp) {
       const b = win.getBounds();
-      const sf = (screen.getPrimaryDisplay && screen.getPrimaryDisplay().scaleFactor) || 1;
+      const sf = (pickOverlayDisplay && pickOverlayDisplay().scaleFactor) || 1;   // B-11：按浮窗所在屏的 DPI，不是主屏
       dp = { x: hx / sf, y: hy / sf };
       if (!Number.isFinite(dp.x) || !Number.isFinite(dp.y)) return false;
     }
