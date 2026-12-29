@@ -60,8 +60,17 @@
     --radius-s:12px;
     --radius-pill:999px;
     --font-sans:"HarmonyOS Sans SC","Noto Sans SC","MiSans","PingFang SC","Microsoft YaHei UI",system-ui,sans-serif;
-    /* 字号阶梯 v1.6 §8（B-10）：全站只用 5 档 —— 微 12 / 次级 14 / 正文 16 / 区块标题 20 / 倒计时大数 29 */
---fs-3:12px; --fs-2:14px; --fs-1:16px; --fs-title:20px; --fs-big:29px;
+    /* 字号阶梯 v1.12 §6.1：5 档流体 clamp(最小, vw 流体, 最大)，最小档 12px 不破线
+       微 12–13 / 次级 13–15 / 正文 14–17 / 区块标题 18–22 / 倒计时大数 24–32 */
+    /* 流体单位用 cqw（卡片自身宽，.shell 是 card 容器）：窗口是整块屏 2560，vw 永远顶到最大值、改了尺寸也不动。
+       上限收回原来的五档值（12.5/14/16/20/29），保证任何宽度同屏 ≤5 档、品牌胶囊仍 14px。 */
+    /* 档位 1/2 固定 12.5/14（v1.6 沿用项「同屏 ≤5 档」要守住：事件卡片是 .srv 容器，其内 cqw 会变小造出额外档位）；
+       正文/标题/大数三档随卡片宽度在规范区间内流体。 */
+    --fs-3:clamp(12.5px, 0.4cqw + 11.2px, 12.5px);
+    --fs-2:clamp(14px, 0.7cqw + 10.2px, 14px);
+    --fs-1:clamp(14px, 0.8cqw + 11.5px, 16px);
+    --fs-title:clamp(18px, 1.4cqw + 11px, 20px);
+    --fs-big:clamp(24px, 2.2cqw + 14px, 29px);
     --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s6:24px; --s8:32px; --s10:40px; --s12:48px; --s16:64px;
     --t-fast:120ms; --t-base:180ms; --t-page:220ms;
     --ease:cubic-bezier(.2,.8,.2,1);
@@ -528,12 +537,24 @@
     display:flex;align-items:center;min-height:30px;
   }
   /* 绐勭獥锛堚墹760px）压缩胶囊字号，保证时段不被省略号吃?*/
-  @media (max-width:760px){
+  /* C-3 §6.1：轮次胶囊按容器（卡片）宽度自适应，不按视口（窗口 2560 永远命中不到窄卡） */
+  @container card (max-width:760px){
     .r-num.time{font-size:var(--fs-1);letter-spacing:-.03em;min-height:26px;}
     .round{padding:7px 9px 8px;}
   }
-  @media (max-width:700px){
+  @container card (max-width:700px){
     .r-num.time{font-size:var(--fs-2);}
+  }
+  /* 最小卡片档（≈512 及以下）：倒计时大数降一档到 20px、隐藏次要文本，保证不裁字 */
+  @container card (max-width:560px){
+    .r-num{font-size:var(--fs-title);}
+    .r-num.time{font-size:var(--fs-2);letter-spacing:-.04em;}
+    .round .r-time{display:none;}
+    .round .r-tag{letter-spacing:.02em;}
+    .round{padding:6px 7px 7px;}
+    .rounds{gap:4px;}
+    .dayp{flex:0 0 14px;width:14px;min-width:14px;}
+    .dayf{display:none;}
   }
 
   /* ---------- 矮窗紧凑?----------
@@ -825,11 +846,14 @@
     background:var(--window);
     border-radius:var(--r-xl);
     display:none;flex-direction:column;padding:12px 16px;
+    /* C-3 §6.1：设置页顶行（标题）从顶栏 chrome 下方起，避免与左上品牌胶囊叠在一起（窄卡 512 实测重叠） */
+    padding-top:70px;
     /* 设置页不滚动：内容按最小窗?620脳380 排得?*/
     overflow:hidden;
   }
   .settings.open{display:flex;}
-  .set-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;flex:0 0 auto;}
+  .set-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;flex:0 0 auto;min-width:0;}
+  .set-h b{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
   .set-h b{font-size:var(--fs-title);font-weight:750;letter-spacing:-.015em;}
 
   /* 内容撑满窗口，不再限宽居中；字号与行高由 setFit() 鎸夌獥鍙ｇ瓑姣旀斁澶?*/
