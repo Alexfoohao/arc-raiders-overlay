@@ -10,6 +10,11 @@
      旧暖米色纸底、旧黄、旧粉追踪全部退场，统一走下面这套 token；
      旧变量名（--white/--paper/--ink…）保留为别名，统一指向新 token，
      新代码请直接用 --window/--panel/--fg-1 等。 */
+  /* ===== UI 规范 v1.12 §5.2：滚动条一律不显示（硬规则）＝
+     任何可滚动区域都不画轨道/滑块/箭头，滚动功能保留（不改 overflow）。
+     全局兜底：* 上 scrollbar-width + ::-webkit-scrollbar；旧的逐控件细条样式全部删掉。 ===== */
+  *{scrollbar-width:none;-ms-overflow-style:none;}
+  *::-webkit-scrollbar{display:none;width:0;height:0;}
   :root{
     color-scheme: light;
     /* —— 两主题共用 —— */
@@ -1290,11 +1295,6 @@
     overscroll-behavior:contain;
     padding-right:3px;
   }
-  /* 滚动条：细、低对比，只在有内容溢出时出现，不占布局宽度 */
-  .lib-grid::-webkit-scrollbar{width:6px;}
-  .lib-grid::-webkit-scrollbar-track{background:transparent;}
-  .lib-grid::-webkit-scrollbar-thumb{background:rgba(var(--ink-rgb),.16);border-radius:99px;}
-  .lib-grid::-webkit-scrollbar-thumb:hover{background:rgba(var(--ink-rgb),.30);}
   .lib-card{
     display:flex;flex-direction:column;
     align-items:stretch;gap:3px;
@@ -1365,10 +1365,6 @@
     overflow-y:auto;overflow-x:hidden;
     overscroll-behavior:contain;
   }
-  .lib-det::-webkit-scrollbar{width:6px;}
-  .lib-det::-webkit-scrollbar-track{background:transparent;}
-  .lib-det::-webkit-scrollbar-thumb{background:rgba(var(--ink-rgb),.16);border-radius:99px;}
-  .lib-det::-webkit-scrollbar-thumb:hover{background:rgba(var(--ink-rgb),.30);}
   /* 详情里的每个段落都不许被压缩：flex 纵向容器默认 flex-shrink:1，
      容器矮的时候会把各段等比压扁（实测「出现在哪」74px 被压成 51px），
      结果 scrollHeight 永远等于容器高，fitLib() 判不出溢出、底部内容被裁掉。
@@ -1492,8 +1488,6 @@
     flex-wrap:nowrap;gap:3px;padding:0 0 5px;
     overflow-x:auto;overflow-y:hidden;
   }
-  .lib.sm .lib-bar::-webkit-scrollbar,
-  .lib.xs .lib-bar::-webkit-scrollbar{height:0;}
   .lib.sm .lib-f,
   .lib.xs .lib-f{font-size:var(--fs-3);padding:2px 6px;}
   .lib.sm .lib-grid,
@@ -1949,18 +1943,12 @@
     cursor:pointer;
   }
   .zone-panel .zp-x:hover{background:rgba(var(--ink-rgb),.09);color:var(--ink);}
-  /* 列表：内部滚动（与 .lib-grid 同等待遇），滚动条细窄不抢眼 */
+  /* 列表：内部滚动（与 .lib-grid 同等待遇）；滚动条按 §5.2 全局隐藏，功能保留 */
   .zone-panel .zp-body{
     flex:1 1 auto;min-height:0;
     overflow-y:auto;overflow-x:hidden;
     overscroll-behavior:contain;
   }
-  .zone-panel .zp-body::-webkit-scrollbar{width:5px;}
-  .zone-panel .zp-body::-webkit-scrollbar-thumb{
-    background:rgba(var(--ink-rgb),.22);border-radius:3px;
-  }
-  .zone-panel .zp-body::-webkit-scrollbar-thumb:hover{background:rgba(var(--ink-rgb),.42);}
-  .zone-panel .zp-body::-webkit-scrollbar-track{background:transparent;}
   /* 分组小标题：等级名 + 该档条数，轻一档、不跟行抢 */
   .zone-panel .zp-g{
     display:flex;align-items:center;gap:5px;
@@ -2143,10 +2131,6 @@
     aspect-ratio:auto;
   }
   .wk-all-flow .wk-card-txt{flex:0 0 auto;}
-
-  .wk-body::-webkit-scrollbar{width:7px;}
-  .wk-body::-webkit-scrollbar-thumb{background:rgba(0,0,0,.16);border-radius:99px;}
-  .wk-body::-webkit-scrollbar-track{background:transparent;}
 
   /* 头部：中英文?+ 闅惧害 */
   .wk-head{
@@ -2538,8 +2522,6 @@
     display:none;
   }
   .it-sug.on{display:block;}
-  .it-sug::-webkit-scrollbar{width:5px;}
-  .it-sug::-webkit-scrollbar-thumb{background:rgba(var(--ink-rgb),.16);border-radius:99px;}
   .it-row{
     display:flex;align-items:center;gap:7px;
     height:28px;padding:0 7px;
@@ -2617,9 +2599,6 @@
     overflow:auto;
     padding:0 11px 10px;
   }
-  .ia-stages::-webkit-scrollbar,.if-body::-webkit-scrollbar{width:5px;}
-  .ia-stages::-webkit-scrollbar-thumb,.if-body::-webkit-scrollbar-thumb{background:rgba(var(--ink-rgb),.16);border-radius:99px;}
-  .ia-stages::-webkit-scrollbar-track,.if-body::-webkit-scrollbar-track{background:transparent;}
 
   /* 单个阶段 */
   .ia-stage{margin:0 0 10px;}
@@ -3089,7 +3068,6 @@
     overflow:visible;
     position:relative;
   }
-  .map-side::-webkit-scrollbar{display:none;}
   /* 服区切换：国际服 / 国服。版本不同、地图池不同，先选服区再看图。?*/
   .map-side .ms-srv{
     display:flex;gap:2px;padding:2px;
@@ -3192,8 +3170,6 @@
     box-shadow:0 10px 30px rgba(0,0,0,.28), 0 0 0 1px rgba(var(--ink-rgb),.10);
     display:flex;flex-direction:column;gap:6px;
   }
-  .ms-sub{scrollbar-width:none;}
-  .ms-sub::-webkit-scrollbar{display:none;}
   .ms-search{
     flex:0 0 auto;
     width:100%;box-sizing:border-box;
