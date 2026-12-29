@@ -633,6 +633,13 @@
     max-width:460px;margin:0 auto;
   }
   .grid.one .srv{min-height:0;}
+  /* C-3 §6：窄卡（≤620）事件 6 列并排每列仅 ~47px、文字被 zoom 压到 0.31 不可读（缺陷 020）。
+     改成每行 2 列，卡片自然变宽，fit() 的 zoom 回到可读档位。 */
+  @container card (max-width:620px){
+    .grid:not(.one){grid-template-columns:repeat(2,minmax(0,1fr));}
+    /* 2 列后卡片自然高度超过一屏：允许纵向滚动（滚动条按 §5.2 全局隐藏），不再用 zoom 压扁到 0.31 */
+    .stage{overflow-y:auto;overflow-x:hidden;align-items:flex-start;}
+  }
 
   /* ---------- 服区卡片 ---------- */
   .srv{
@@ -4814,6 +4821,13 @@ dot:      'M12 5v14M5 12h14'
     void listEl.offsetWidth;
 
     const n = listEl.children.length;
+    // C-3 §6：窄卡（≤620）事件改 2 列 + 纵向滚动（缺陷 020），不再走等比 zoom 把字压到 0.3；
+    // 这里直接保持 zoom=1、行高 48px 自然排，滚动看全。
+    const shellEl = document.querySelector('.shell');
+    if (shellEl && shellEl.clientWidth <= 620) {
+      listEl.style.zoom = '1';
+      return;
+    }
     const W = stage.clientWidth;
     // 可用高度 = clientHeight 鍑?stage 自身的上?padding。?    // 原来硬编?-9（当?stage 固定 padding-bottom:9px）；现在改成读实际值，
     // 这样上下 padding 随断点（9px / 6px）变化时也能算准，不会再压扁卡片。?
