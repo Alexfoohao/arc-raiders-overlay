@@ -322,9 +322,10 @@
     opacity:0;transition:opacity 120ms var(--ease,ease);
   }
   .chrome-dot:hover svg,.chrome-dot:focus-visible svg{opacity:1;}
-  .chrome-dot.close{background:var(--cyan);}   /* 青 × = 关闭（退出应用） */
+  /* v1.13（2026-12-30）：颜色位置不变，含义对调——左青=最小化、中黄=全屏、右红=关闭 */
+  .chrome-dot.min{background:var(--cyan);}     /* 青 — = 最小化（收起浮窗到托盘） */
   .chrome-dot.full{background:var(--yellow);}  /* 黄 ⤢ = 全屏（卡片展开 / 还原） */
-  .chrome-dot.min{background:var(--red);}      /* 红 — = 最小化（收起浮窗到托盘） */
+  .chrome-dot.close{background:var(--red);}    /* 红 × = 关闭（退出应用） */
   /* 全屏展开时：三键仍用，但不需要拖拽提示 */
   .shell.card-full .bar{cursor:default;}
   .spacer{flex:1 1 auto;}
@@ -3461,14 +3462,14 @@
   <div class="bar" id="bar">
     <div class="chrome-pill" id="brandPill">ARC Raiders</div>
     <div class="chrome-keys" id="winKeys">
-      <button class="chrome-dot close" id="btnWinClose" type="button" aria-label="关闭" title="关闭">
-        <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="#000" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4 L12 12 M12 4 L4 12"/></svg>
+      <button class="chrome-dot min" id="btnWinMin" type="button" aria-label="最小化" title="最小化">
+        <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="#000" stroke-width="2.6" stroke-linecap="round"><path d="M3 8 H13"/></svg>
       </button>
       <button class="chrome-dot full" id="btnWinFull" type="button" aria-label="全屏" title="全屏">
         <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="#000" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 2.5 h4 v4 M6.5 13.5 h-4 v-4 M13.5 2.5 L9 7 M2.5 13.5 L7 9"/></svg>
       </button>
-      <button class="chrome-dot min" id="btnWinMin" type="button" aria-label="最小化" title="最小化">
-        <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="#000" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8 H13"/></svg>
+      <button class="chrome-dot close" id="btnWinClose" type="button" aria-label="关闭" title="关闭">
+        <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="#000" stroke-width="2.4" stroke-linecap="round"><path d="M4 4 L12 12 M12 4 L4 12"/></svg>
       </button>
     </div>
   </div>
