@@ -692,17 +692,21 @@
   .ev{
     display:flex;align-items:center;gap:8px;
     padding:0 8px;
+    position:relative;
+    background:transparent;   /* C-9 v1.13 严格两层：.srv 列卡已是第 2 层，事件行不再铺灰底（条间用 1px 细线） */
+    border-radius:0;
     /* 行高?fit() 按「每列自己的行数」算定，写在各卡?--col-row-h 上?       同一档内?min(...) 收敛到同一个值（?fit()），所以视觉上仍然一致，
        但只?4 行的列不会因为要?5 行的列对齐而在底部空出一整行?*/
     height:var(--col-row-h, var(--row-h, 48px));
     min-height:var(--col-row-h, var(--row-h, 48px));
     max-height:var(--col-row-h, var(--row-h, 48px));
-    border-radius:var(--r-md);
-    background:var(--paper);
     flex:0 0 var(--col-row-h, var(--row-h, 48px));
     min-width:0;
     overflow:hidden;
   }
+  /* 行间 1px 细线：伪元素画（元素自身无 border，不计层） */
+  .ev::after{content:'';position:absolute;left:8px;right:8px;bottom:0;height:1px;background:var(--line);}
+  .ev:last-child::after{display:none;}
   .srv.one .ev{height:50px;flex:0 0 50px;}
   .ev-icon{
     width:calc(26px * var(--col-scale, 1));
@@ -877,8 +881,8 @@
   @container card (max-width:620px){
     .set-grid{grid-template-columns:minmax(0,1fr);}
   }  .set-card{
-    background:var(--white);border-radius:var(--r-lg);
-    box-shadow:var(--shadow);padding:7px 12px 2px;
+    background:transparent;border-radius:0;   /* C-9 v1.13 严格两层：.settings 面板本身是第 2 层，两列直接平铺，不再套卡 */
+    box-shadow:none;padding:7px 12px 2px;
     display:flex;flex-direction:column;min-height:0;min-width:0;
     justify-content:flex-start;
   }
@@ -1216,7 +1220,10 @@
 
   /* ---------- 事件百科详情（浮窗内覆盖层） ---------- */
   .ev.clickable{cursor:pointer;}
-  .ev.clickable:hover{background:var(--yellow-soft);}
+  /* v1.13：悬停/按下只改字色与字重，不用行底色；左侧一条 2px 竖条提示可点 */
+  .ev.clickable:hover .ev-name{color:var(--fg-1);text-decoration:underline;text-underline-offset:2px;}
+  .ev.clickable:hover .ev-map{color:var(--ink-2);}
+  .ev.clickable:hover::before{content:'';position:absolute;left:0;top:6px;bottom:6px;width:2px;border-radius:2px;background:var(--ink);}
   .ev.clickable:active{transform:scale(.994);}
 
   .wiki{
@@ -1393,9 +1400,10 @@
   .lib-det{
     min-width:0;
     display:flex;flex-direction:column;gap:6px;
-    background:var(--white);
-    border-radius:12px;
-    box-shadow:var(--shadow-sm);
+    background:transparent;   /* C-9 v1.13 严格两层：.lib 浮层即第 2 层，详情区不再套卡 */
+    border-radius:0;
+    box-shadow:none;
+    border-left:0;
     padding:9px 11px 10px;
     /* 详情区与网格一样允许自身纵向滚动：内容高度差异很大（有「出现在哪」的条目
        能到 600px 以上），靠 fitLib() 等比缩会把字缩到看不清，
@@ -2109,11 +2117,9 @@
   .wk-h{
     display:flex;align-items:center;gap:9px;
     padding:12px 14px 10px;
-    background:var(--white);
+    background:transparent;   /* C-9 v1.13 严格两层：浮层(.wiki/.lib)本身是第 2 层，顶栏不再铺白底 */
     flex:0 0 auto;
-    /* 顶栏白底自己也要圆角，否则白底直角会盖在圆角上，
-       看起来就是「上面两个角不是圆角銆嶃€?*/
-    border-radius:var(--r-xl) var(--r-xl) 0 0;
+    border-radius:0;
   }
   .wk-back{
     -webkit-app-region:no-drag;
@@ -2431,8 +2437,8 @@
   }
   /* 总览的说明行 */
   .wk-intro{
-    background:var(--card);border-radius:var(--r-lg);
-    box-shadow:var(--shadow-sm);
+    background:transparent;border-radius:0;   /* C-9 v1.13 严格两层：面板内不再套卡，只留文字+间距 */
+    box-shadow:none;
     padding:9px 13px 10px;
     display:flex;align-items:center;gap:8px;
     flex:0 0 auto;
@@ -2644,9 +2650,10 @@
   .ia-stage-h{
     display:flex;align-items:center;gap:7px;
     padding:0 0 5px;
-    border-bottom:1px solid var(--line);
+    position:relative;
     margin-bottom:6px;
   }
+  .ia-stage-h::after{content:'';position:absolute;left:0;right:0;bottom:0;height:1px;background:var(--line);}   /* C-9 v1.13：细线用伪元素（元素自身无 border 不算层） */
   .ia-stage-n{font-size:var(--fs-2);font-weight:800;color:var(--ink);white-space:nowrap;}
   .ia-stage-p{margin-left:auto;font-size:var(--fs-3);font-weight:700;color:var(--ink-2);white-space:nowrap;}
   /* 材料格：图标 + 名字 + 需要数量 */
@@ -3079,7 +3086,7 @@
   .shell.map-mode .map-bar .mv-group,
   .shell.map-mode .map-side button.ms,
   .shell.map-mode .map-side .ms-srv{
-    background:rgba(var(--ink-rgb),.06);
+    background:transparent;
     box-shadow:none;
   }
   .shell.map-mode .map-bar .map-pick:hover{background:var(--yellow);color:var(--on-yellow);}
@@ -3109,8 +3116,8 @@
   /* 服区切换：国际服 / 国服。版本不同、地图池不同，先选服区再看图。?*/
   .map-side .ms-srv{
     display:flex;gap:2px;padding:2px;
-    border-radius:var(--r-pill);
-    background:rgba(var(--ink-rgb),.06);
+    border-radius:0;
+    background:transparent;   /* C-9 v1.13 严格两层：面板(.map-head)里不再套底框，分段靠间距 */
     flex:0 0 auto;
   }
   .map-side .ms-srv button{
@@ -3316,8 +3323,8 @@
     flex:0 0 auto;
     display:flex;align-items:center;gap:3px;
     padding:3px;
-    border-radius:999px;
-    background:rgba(var(--ink-rgb),.055);
+    border-radius:0;
+    background:transparent;   /* C-9 v1.13 严格两层：按钮组不再套底框，三个按钮自身是控件 */
   }
   .map-bar .mv-group .pill-btn.mv{
     height:26px;padding:0 14px;
