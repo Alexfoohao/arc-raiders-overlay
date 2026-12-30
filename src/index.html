@@ -2595,8 +2595,9 @@
     box-shadow:inset 3px 0 0 var(--track-hl);
   }
   @container card (max-width:620px){
-    .ia-mat{padding:4px 3px;gap:3px;}
+    .ia-mat{padding:5px 8px 5px 6px;gap:5px;min-height:30px;}
     .ia-mat img{width:16px;height:16px;}
+    .ia-proj{padding:12px 12px 14px;}
     /* B-10：窄卡（<620）把「当前活动 / 追踪」从左右两列改为上下两块，12px 字不再被挤成 2–4 字换行 */
     .item-body{flex-direction:column;gap:8px;}
     .item-act,.item-find{flex:1 1 50%;min-height:0;}
@@ -2628,15 +2629,15 @@
   .item-act{
     flex:1 1 62%;min-width:0;min-height:0;
     display:flex;flex-direction:column;
-    background:var(--panel);
-    border-radius:var(--r-lg);
-    box-shadow:inset 0 0 0 1px var(--line);
+    background:transparent;   /* C-16「板块 + 胶囊」：活动区不再铺面板，每个 .ia-proj 自己是一张卡片（第 2 层） */
+    border-radius:0;
+    box-shadow:none;
     overflow:hidden;
   }
   .ia-h,.if-h{
     flex:0 0 auto;
     display:flex;align-items:baseline;gap:7px;
-    padding:8px 11px 6px;
+    padding:8px 2px 6px;
   }
   .ia-title,.if-title{font-size:var(--fs-2);font-weight:800;color:var(--ink);letter-spacing:.02em;}
   .ia-cnt{font-size:var(--fs-3);font-weight:650;color:var(--ink-3);}
@@ -2644,78 +2645,96 @@
   .ia-stages{
     flex:1 1 auto;min-height:0;
     overflow:auto;
-    padding:0 11px 10px;
+    padding:0 2px 4px;
+    display:flex;flex-direction:column;gap:12px;
   }
 
-  /* 单个阶段 */
-  .ia-stage{margin:0 0 10px;}
-  .ia-stage:last-child{margin-bottom:0;}
+  /* 单个阶段（C-16）：一次只显示选中的那一个（JS 用 hidden 切） */
+  .ia-stage{margin:0;}
+  .ia-stage[hidden]{display:none !important;}
   .ia-stage-h{
     display:flex;align-items:center;gap:7px;
-    padding:0 0 5px;
-    position:relative;
-    margin-bottom:6px;
-  }
-  .ia-stage-h::after{content:'';position:absolute;left:0;right:0;bottom:0;height:1px;background:var(--line);}   /* C-9 v1.13：细线用伪元素（元素自身无 border 不算层） */
-  .ia-stage-n{font-size:var(--fs-2);font-weight:800;color:var(--ink);white-space:nowrap;}
-  .ia-stage-p{margin-left:auto;font-size:var(--fs-3);font-weight:700;color:var(--ink-2);white-space:nowrap;}
-  /* 材料格：图标 + 名字 + 需要数量 */
-  .ia-mats{
-    display:grid;
-    grid-template-columns:repeat(auto-fill,minmax(180px,1fr));   /* B-16：材料名/数量升到正文级 14px（最长「“跳跃者”脉冲单元」≈113px + ×10），列宽下限 180 */
-    gap:5px;
-  }
-  .ia-mat{
-    display:flex;align-items:center;gap:3px;
-    padding:4px 3px;   /* B-16：最长材料名「“跳跃者”脉冲单元」12px 实测 97px。按 150px 列宽反推：150-6(pad)-16(img)-6(gap)-22(×数量)=100，360/520/1100 都不再省略 */
-    border-radius:9px;
-    background:transparent;   /* C-3 §5.3：itempane → item-act 已是 2 层，材料格不再自成一盒 */
-    box-shadow:none;
-    cursor:pointer;
+    padding:0 0 2px;
+    margin-bottom:8px;
     min-width:0;
   }
-  .ia-mat:hover{background:var(--hover-bg);}
-  .ia-mat img{width:16px;height:16px;object-fit:contain;flex:0 0 auto;}
+  .ia-stage-n{font-size:var(--fs-2);font-weight:800;color:var(--ink);white-space:nowrap;}
+  .ia-stage-p{margin-left:auto;font-size:var(--fs-3);font-weight:700;color:var(--ink-2);white-space:nowrap;}
+  /* 材料胶囊（C-16）：图标 + 名字 + ×数量，真按钮（控件不算容器层） */
+  .ia-mats{
+    display:grid;
+    grid-template-columns:repeat(auto-fill,minmax(170px,1fr));
+    gap:8px;
+  }
+  .ia-mat{
+    display:flex;align-items:center;gap:6px;
+    padding:6px 10px 6px 8px;min-height:34px;
+    border-radius:var(--r-pill);
+    border:1px solid var(--line);
+    background:var(--panel-2);
+    box-shadow:none;
+    font-family:var(--font);text-align:left;
+    cursor:pointer;min-width:0;
+    transition:background .13s,border-color .13s;
+  }
+  .ia-mat:hover{border-color:var(--ink-3);background:var(--hover-bg);}
+  .ia-mat:focus-visible{outline:2px solid var(--fg-1);outline-offset:2px;}
+  .ia-mat img{width:18px;height:18px;object-fit:contain;flex:0 0 auto;}
   .ia-mat .m-n{font-size:var(--fs-2);font-weight:650;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;}
-  .ia-mat .m-c{font-size:var(--fs-2);font-weight:750;color:var(--ink-2);margin-left:auto;white-space:nowrap;}
-  .ia-mat.tk{background:var(--yellow-soft);box-shadow:inset 0 0 0 1px var(--yellow);}
+  .ia-mat .m-c{font-size:var(--fs-2);font-weight:800;color:var(--ink-2);margin-left:auto;white-space:nowrap;flex:0 0 auto;}
+  .ia-mat.tk{background:var(--yellow-soft);border-color:var(--yellow);}
   .ia-empty{padding:14px 4px;font-size:var(--fs-3);color:var(--ink-3);text-align:center;line-height:1.7;}
 
-  /* 项目分组：一个活动项目一段（用户要「第一阶段、第二阶段」连着看） */
-  .ia-proj{margin:0 0 12px;}
-  .ia-proj:last-child{margin-bottom:0;}
-  .ia-proj-h{display:flex;align-items:center;gap:6px;margin:0 0 6px;}
-  .ia-proj-n{font-size:var(--fs-2);font-weight:800;color:var(--ink);white-space:nowrap;}
+  /* C-16「板块 + 胶囊」：一个活动项目 = 一张卡片（板块，第 2 层）；卡内全是胶囊/控件 */
+  .ia-proj{
+    flex:0 0 auto;
+    background:var(--panel);
+    border-radius:var(--r-lg);
+    box-shadow:var(--shadow-panel);
+    padding:14px 16px 16px;
+    min-width:0;
+  }
+  html[data-theme="dark"] .ia-proj{box-shadow:0 0 0 1px rgba(255,255,255,.06);}
+  .ia-proj-h{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;margin:0 0 10px;min-width:0;}
+  .ia-proj-n{font-size:var(--fs-1);font-weight:800;color:var(--ink);white-space:nowrap;}
   .ia-live{
     flex:0 0 auto;
-    padding:1px 5px;border-radius:var(--r-pill);
+    padding:2px 9px;border-radius:var(--r-pill);
     background:var(--yellow);color:var(--on-yellow);
-    font-size:var(--fs-3);font-weight:800;letter-spacing:.04em;
+    font-size:var(--fs-3);font-weight:800;letter-spacing:.02em;white-space:nowrap;
   }
-  /* 阶段标签（pills，UI 规格 §二：不做标题行） */
-  .ia-pills{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 6px;}
+  /* 阶段胶囊按钮（C-16）：真按钮、可点，点哪颗就显示哪个阶段；选中黄底黑字 */
+  .ia-pills{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px;}
   .ia-pill{
-    padding:2px 7px;border-radius:var(--r-pill);
-    background:var(--white);box-shadow:inset 0 0 0 1px var(--line);
-    font-size:var(--fs-3);font-weight:700;color:var(--ink-2);white-space:nowrap;
+    display:inline-flex;align-items:center;justify-content:center;
+    height:32px;padding:0 14px;border-radius:var(--r-pill);
+    border:1px solid var(--line);background:transparent;
+    font-family:var(--font);font-size:var(--fs-3);font-weight:700;color:var(--ink-2);
+    white-space:nowrap;cursor:pointer;transition:background .13s,color .13s,border-color .13s;
   }
-  .ia-pill.on{background:var(--yellow);color:var(--on-yellow);box-shadow:inset 0 0 0 1px rgba(var(--ink-rgb),.30);}
+  .ia-pill:hover{color:var(--ink);border-color:var(--ink-3);}
+  .ia-pill.on{background:var(--yellow);color:var(--on-yellow);border-color:transparent;font-weight:800;}
+  .ia-pill:focus-visible{outline:2px solid var(--fg-1);outline-offset:2px;}
   /* 行为/伤害类目标：与材料型分开渲染，绝不显示成「0 项材料」 */
-  .ia-cats{display:flex;flex-direction:column;gap:4px;margin:5px 0 0;}
+  /* 类别目标胶囊卡（C-16）：圆角 16、1px 线、浅底 */
+  .ia-cats{display:flex;flex-direction:column;gap:8px;margin:0;}
   .ia-cat{
-    display:flex;align-items:flex-start;gap:6px;
-    padding:4px 2px;border-radius:0;
-    background:transparent;   /* C-3 §5.3：同上，不再套第 3 层 */
-    box-shadow:none;
+    display:flex;align-items:flex-start;gap:8px;
+    padding:8px 12px;border-radius:16px;
+    position:relative;
+    background:transparent;border:0;box-shadow:none;   /* C-16：底色/描边用 ::before 画（视觉仍是圈起来的胶囊卡，容器自身不算层） */
     font-size:var(--fs-2);line-height:1.45;color:var(--ink-2);
+    min-width:0;
   }
+  .ia-cat::before{content:'';position:absolute;inset:0;border-radius:16px;background:var(--panel-2);border:1px solid var(--line);pointer-events:none;}
+  .ia-cat > *{position:relative;}
   .ia-cat-k{
     flex:0 0 auto;
-    padding:0 4px;border-radius:4px;
+    padding:0 6px;border-radius:999px;
     background:rgba(var(--ink-rgb),.08);
     font-size:var(--fs-3);font-weight:800;color:var(--ink-2);letter-spacing:.02em;
   }
-  .ia-cat-t{flex:1 1 auto;min-width:0;}
+  .ia-cat-t{flex:1 1 auto;min-width:0;overflow-wrap:anywhere;}
   .ia-cat-v{flex:0 0 auto;font-size:var(--fs-2);font-weight:800;color:var(--track-hl-ink);white-space:nowrap;}
 
   /* 右侧追踪明细 */
@@ -12474,18 +12493,18 @@ window.__arcTipPick = () => {
 
     box.innerHTML = live.map((p) => {
       const phs = (p.phases || []).slice().sort((a, b) => a.n - b.n);
-      const pills = phs.map((q, i) => '<span class="ia-pill' + (i === 0 ? ' on' : '') + '">'
-        + '第' + escMap(String(q.n)) + '阶段</span>').join('');
+      const pills = phs.map((q, i) => '<button type="button" class="ia-pill' + (i === 0 ? ' on' : '') + '" data-n="' + escMap(String(q.n)) + '" aria-pressed="' + (i === 0 ? 'true' : 'false') + '">'
+        + '第' + escMap(String(q.n)) + '阶段</button>').join('');
 
-      const body = phs.map((q) => {
+      const body = phs.map((q, qi) => {
         const mats = (q.mats || []).map((m) => {
           const meta = itemMeta(m.id);
           const on = itemState.track === m.id ? ' tk' : '';
-          return '<div class="ia-mat' + on + '" data-id="' + escMap(m.id) + '">'
+          return '<button type="button" class="ia-mat' + on + '" data-id="' + escMap(m.id) + '">'
             + (meta.img ? '<img src="' + escMap(meta.img) + '" alt="" loading="lazy" />' : '')
             + '<span class="m-n">' + escMap(meta.n) + '</span>'
             + '<span class="m-c">' + escMap('×' + String(m.need || '')) + '</span>'
-            + '</div>';
+            + '</button>';
         }).join('');
 
         const cats = (q.cats || []).map((c) => {
@@ -12498,7 +12517,7 @@ window.__arcTipPick = () => {
             + '</div>';
         }).join('');
 
-        return '<div class="ia-stage">'
+        return '<div class="ia-stage" data-n="' + escMap(String(q.n)) + '"' + (qi === 0 ? '' : ' hidden') + '>'
           + '<div class="ia-stage-h">'
           + '<span class="ia-stage-n">第' + escMap(String(q.n)) + '阶段</span>'
           + '<span class="spacer"></span>'
@@ -12519,6 +12538,24 @@ window.__arcTipPick = () => {
         + '</div>';
     }).join('');
 
+    // C-16：阶段胶囊 = 切到该阶段（只显示这一阶段的内容），材料胶囊 = 追踪该物品
+    box.querySelectorAll('.ia-pill').forEach((el) => {
+      el.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const proj = el.closest('.ia-proj');
+        if (!proj) return;
+        const n = el.dataset.n;
+        proj.querySelectorAll('.ia-pill').forEach((p) => {
+          const on = p === el;
+          p.classList.toggle('on', on);
+          p.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+        proj.querySelectorAll('.ia-stage').forEach((s) => { s.hidden = s.dataset.n !== n; });
+        // 阶段列表滚回顶部，免得切过去落在半截
+        const st = box;
+        if (st) st.scrollTop = 0;
+      });
+    });
     box.querySelectorAll('.ia-mat').forEach((el) => {
       el.addEventListener('click', (e) => { e.stopPropagation(); itemTrack(el.dataset.id); });
     });
