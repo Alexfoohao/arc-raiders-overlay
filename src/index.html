@@ -327,6 +327,9 @@
   .chrome-dot.full{background:var(--yellow);}  /* 黄 ⤢ = 全屏（卡片展开 / 还原） */
   .chrome-dot.close{background:var(--red);}    /* 红 × = 关闭（退出应用） */
   /* 全屏展开时：三键仍用，但不需要拖拽提示 */
+  /* UI 规范 v1.14 §4.3：全屏展开时整张纸铺满屏幕（x=0,y=0,w=vw,h=vh），四角直角、不透明；退出恢复 36px 圆角 */
+  .shell.card-full{border-radius:0;}
+  html[data-theme="dark"] .shell.card-full{box-shadow:none;}
   .shell.card-full .bar{cursor:default;}
   .spacer{flex:1 1 auto;}
 
@@ -5124,6 +5127,14 @@ dot:      'M12 5v14M5 12h14'
   window.__arcTheme = () => curTheme;
 
   function applyState(s){
+    // 主进程 config.cardX/cardY 存的是屏幕坐标（reportCardRect 加了 screenX/Y）；渲染层布局用视口坐标。
+    // 副屏（screenX<0）时直接拿屏幕坐标会 clamp 成 0，切主题/广播 state 后卡片就跳到左上角。
+    // 这里在进入渲染层时统一换算成视口坐标（只换算一次，避免重复 applyState(state) 再减）。
+    if (s && !s.__cardPosViewport){
+      if (Number.isFinite(s.cardX)) s.cardX = s.cardX - (window.screenX || 0);
+      if (Number.isFinite(s.cardY)) s.cardY = s.cardY - (window.screenY || 0);
+      s.__cardPosViewport = true;
+    }
     state = s;
     applyTheme(s && s.theme);
     const prevLang = lang;
@@ -6308,7 +6319,6 @@ dot:      'M12 5v14M5 12h14'
   const DECK_MAX = 2;
   // 顶栏黄键「全屏」的临时展开态（v1.2 阶段 B）：声明放这里（早于任何 applyTexts / 布局调用，避免 TDZ）
   let cardExpanded = false;
-  const FULL_MARGIN = 10;
   // 板块数写进 CSS 变量：轨道高度与每屏位移都由它算，加板块只改这一个数字。
   // 放在这里而不是 CSS 里，是为了让「板块数」只有一个来源（DECK_MAX）。
   function syncDeckN(){
@@ -13656,7 +13666,7 @@ window.__arcTipPick = () => {
   // 顶栏黄键「全屏」的临时展开态（v1.2 阶段 B）：
   //   展开 = 卡片铺满当前屏幕可用区域，四周留 10px 边；
   //   不写 state / 不写 config（重启后按用户原尺寸）；再点一次还原。
-  //   cardExpanded / FULL_MARGIN 的声明在文件上部（deckIdx 旁）。
+  //   cardExpanded 的声明在文件上部（deckIdx 旁）。
 
   function layoutCard(){
     const shell = document.querySelector('.shell');
@@ -13679,7 +13689,7 @@ window.__arcTipPick = () => {
       if (isOldDefault) {
         state.cardH = Math.round(state.cardW / CARD_RATIO);
         h = state.cardH;
-        try { window.ARC.saveCardPos && window.ARC.saveCardPos({ x: state.cardX, y: state.cardY, w: state.cardW, h: state.cardH }); } catch {}
+        try { window.ARC.saveCardPos && window.ARC.saveCardPos({ x: (window.screenX || 0) + state.cardX, y: (window.screenY || 0) + state.cardY, w: state.cardW, h: state.cardH }); } catch {}
       }
     }
     const padX = 24, padY = 24;
@@ -13694,11 +13704,11 @@ window.__arcTipPick = () => {
     x = Math.max(0, Math.min(vw - w, x));
     y = Math.max(0, Math.min(vh - h, y));
 
-    // 全屏展开态：铺满可用区域（四周留 FULL_MARGIN），临时生效、不持久化
+    // 全屏展开态（UI 规范 v1.14 §4.3）：整张纸铺满整块屏幕，x=0,y=0,w=vw,h=vh、四角直角不透明；
+    // 不再留边距（旧版 10px 边距会在四角露出桌面圆角）。临时生效、不持久化。
     if (cardExpanded) {
-      x = FULL_MARGIN; y = FULL_MARGIN;
-      w = Math.max(320, vw - FULL_MARGIN * 2);
-      h = Math.max(240, vh - FULL_MARGIN * 2);
+      x = 0; y = 0;
+      w = vw; h = vh;
       cardBox.w = w; cardBox.h = h;
     }
     shell.classList.toggle('card-full', cardExpanded);
@@ -13718,10 +13728,10 @@ window.__arcTipPick = () => {
       rsBox.style.display = cardExpanded ? 'none' : '';
     }
 
-    // 三个切换点：常态贴卡片右缘外侧（不压内容）；展开态卡片已到屏幕边，改贴卡片内侧右缘
+    // 三个切换点：常态贴卡片右缘外侧（不压内容）；展开态铺满屏幕后改贴内侧，右侧留 8px 仍在屏内可点
     const dots = $('cardDots');
     if (dots) {
-      dots.style.left = (cardExpanded ? (x + w - 24) : (x + w + 8)) + 'px';
+      dots.style.left = (cardExpanded ? (x + w - 22) : (x + w + 8)) + 'px';
       dots.style.top = (y + h / 2 - 20) + 'px';
     }
 
@@ -13857,7 +13867,8 @@ window.__arcTipPick = () => {
       state.cardX = nx; state.cardY = ny;
       state.cardW = shell.offsetWidth; state.cardH = shell.offsetHeight;
       reportCardRect(nx, ny, shell.offsetWidth, shell.offsetHeight);
-      try { window.ARC.saveCardPos && window.ARC.saveCardPos({ x: nx, y: ny, w: shell.offsetWidth, h: shell.offsetHeight }); } catch {}
+      // card-rect 协议是屏幕坐标（视口坐标 + 窗口原点），与 reportCardRect 保持一致
+      try { window.ARC.saveCardPos && window.ARC.saveCardPos({ x: (window.screenX || 0) + nx, y: (window.screenY || 0) + ny, w: shell.offsetWidth, h: shell.offsetHeight }); } catch {}
     };
 
     shell.addEventListener('pointerdown', start, true);
@@ -13961,7 +13972,7 @@ window.__arcTipPick = () => {
       state.cardW = nw; state.cardH = nh;
       cardBox.w = nw; cardBox.h = nh;
       reportCardRect(nx, ny, nw, nh);
-      try { window.ARC.saveCardPos && window.ARC.saveCardPos({ x: nx, y: ny, w: nw, h: nh }); } catch {}
+      try { window.ARC.saveCardPos && window.ARC.saveCardPos({ x: (window.screenX || 0) + nx, y: (window.screenY || 0) + ny, w: nw, h: nh }); } catch {}
       // 卡片尺寸变了：所有按卡片宽高算的排版都要重排。
       // 事件板块靠 fit() 等比缩，地图靠 applyView() 重算视野，
       // 设置页/百科/来源面板各有自己的 fit。漏掉哪一个，那个板块
