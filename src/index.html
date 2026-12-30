@@ -13715,8 +13715,9 @@ window.__arcTipPick = () => {
     // （2026-12-11 用户给图 2335×1795 ≈ 1.30:1，要求界面比例照此）。
     // 旧默认是 1400×860（1.63:1，明显偏扁），这里改成宽度不变、按比例推高度。
     const CARD_RATIO = 1.30;
-    let w = Number(state && state.cardW) || 1400;
-    let h = Number(state && state.cardH) || Math.round(w / CARD_RATIO);
+    // C-16（用户 12-30 18:01）：全新用户（没存过尺寸）默认就是窄卡 320×640；存过尺寸的用户照旧。
+    let w = Number(state && state.cardW) || 320;
+    let h = Number(state && state.cardH) || (Number(state && state.cardW) ? Math.round(w / CARD_RATIO) : 640);
     // 一次性比例迁移：老版本存下的是 1400×860 这种旧比例。
     // 只认「正好等于旧默认」这一种情况，用户自己拖过的尺寸绝不覆盖。
     if (!state.__ratioMigrated) {
