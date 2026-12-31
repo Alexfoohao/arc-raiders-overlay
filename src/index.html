@@ -6595,15 +6595,18 @@ dot:      'M12 5v14M5 12h14'
     }
   };
 
-  // 示意图里要按语言替换的文字节点：给每个 <text> 挂 data-g 键
+  // 示意图里要按语言替换的文字节点：给每个 <text> 挂 data-g 键。
+  // C-28 / 缺陷 [035]：宽卡和窄卡两张 SVG 都是 .gfig，必须全部处理（原来 querySelector 只取到第一张宽卡，
+  // 窄卡示意图在英文模式仍是中文）。
   function renderGuideFig(){
     const g = $('guide'); if (!g) return;
     const tx = (GUIDE_TX[lang] || GUIDE_TX.zh);
-    const fig = g.querySelector('.gfig'); if (!fig) return;
-    fig.querySelectorAll('text[data-g]').forEach((t) => {
-      const k = t.getAttribute('data-g');
-      const v = tx.svg && tx.svg[k];
-      if (v) t.textContent = v;
+    g.querySelectorAll('.gfig').forEach((fig) => {
+      fig.querySelectorAll('text[data-g]').forEach((t) => {
+        const k = t.getAttribute('data-g');
+        const v = tx.svg && tx.svg[k];
+        if (v) t.textContent = v;
+      });
     });
   }
 
@@ -6636,6 +6639,9 @@ dot:      'M12 5v14M5 12h14'
     if (avail <= 0 || !need) return;
     if (need > avail + 0.5){
       const k = Math.max(0.72, avail / need);
+      // C-28：要缩到 0.88 以下才放得下（典型：320 窄卡的英文文案更长，算出来 0.797 → 字号只剩 ~9.9px，
+      // 低于规范 12px 下限）就不缩，改为让 .guide-body 自己纵向滚（滚动条按 §5.2 全局隐藏），保住 12.4px 字号。
+      if (k < 0.88) return;
       flow.style.width = (100 / k) + '%';
       flow.style.transform = 'scale(' + k + ')';
     }
