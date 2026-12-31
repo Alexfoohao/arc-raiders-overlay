@@ -19,6 +19,7 @@
     color-scheme: light;
     /* —— 两主题共用 —— */
     --stage:#000000;          /* 应用内黑色块（画布台面等），不是窗口外框 */
+    --map-bg:#3f444c;         /* C-22：地图视口底色（缩放/宽高比留白 + 卡片背后），底图浅深主题都是深色卫星图，故两主题共用同一地图灰 */
     --yellow:#FEC526;
     --yellow-hover:#FFD34D;
     --on-yellow:#000000;      /* 黄上的字永远是黑（两主题都是） */
@@ -789,6 +790,14 @@
     .ev{padding:0 3px;gap:3px;}
     .ev-icon{width:17px;height:17px;flex:0 0 17px;border-radius:5px;}
     .ev-icon svg{width:11px;height:11px;}
+  }
+  /* C-22：中宽卡（≤1020）事件列也偏窄，C-20 加的横向留白会把 9 字事件名挤出省略号
+     （640–960 实测 12 行 clipped 2）。这一档横向恢复原值（stage 14 / 卡片 8），纵向留白保留；
+     网格 gap 也回 8，保住文字完整。≥1180 的宽卡维持 C-20 的 16 / 11。 */
+  @container card (max-width:1020px){
+    .grid:not(.one){gap:8px;}
+    .stage{padding-left:14px;padding-right:14px;}
+    .srv{padding-left:8px;padding-right:8px;}
   }
   /* C-20：窄卡（≤620）两列每列只剩 ~140px。横向留白保持 14 / 8 / 3 不动（否则 10 字事件名会被省略号截断），
      只把卡片、行距的纵向留白加大；网格 gap 仍 8。 */
@@ -2908,10 +2917,11 @@
     flex:1 1 auto;min-height:0;
     position:relative;
     overflow:hidden;
-    /* 底图之外的留白区（缩到最小或图比视口窄时露出来的地方）。
-       原来写的是 #0d0f11 纯黑：浅色界面上突然两大块黑边，非常突兀。
-       改成和正文同一族的浅纸色，让留白看着是「纸」，不是「洞」。 */
-    background:var(--panel-2);
+    /* 底图之外的留白区（缩到最小或图比视口窄时露出来的地方）与顶部浮卡周围的底色。
+       原来写的是 #0d0f11 纯黑，后改成浅纸色 --panel-2（白底），结果卡片贴着白底不像浮在地图上。
+       C-22：改成底图同族的地图灰 --map-bg（两主题共用，底图本身始终是深色卫星图），
+       白卡片浮在灰底上，地图外的留白也像地图的一部分。 */
+    background:var(--map-bg);
     cursor:grab;
     touch-action:none;
   }
@@ -2921,11 +2931,12 @@
     content:'';width:3.5px;height:3.5px;border-radius:50%;
     position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
     z-index:6;pointer-events:none;
-    font-size:var(--fs-3);font-weight:700;letter-spacing:.02em;
-    color:var(--ink-2);
+    font-size:var(--fs-3);font-weight:700;letter-spacing:.022em;
+    /* C-22：地图灰底上加载指示点改用固定亮色（--scrim 在浅色主题是白、深色主题是近黑，灰底上不统一），两主题都是亮白 + 深投影 */
+    color:#111418;
     padding:6px 12px;border-radius:99px;
-    background:var(--scrim);
-    box-shadow:0 6px 18px rgba(0,0,0,.14);
+    background:rgba(255,255,255,.94);
+    box-shadow:0 6px 18px rgba(0,0,0,.45);
   }
   .map-view.loading .map-canvas{opacity:.35;transition:opacity .15s linear;}
   /* 署名角标不属于底图，载入态不该跟着压暗 */
@@ -3100,13 +3111,19 @@
     /* 半透明纸色：底图偏暗偏杂，纯不透明白色会像贴了张纸；
        0.94 既压得住底图纹理，又不至于和地图脱开 */
     background:var(--float);
-    box-shadow:0 6px 22px rgba(var(--ink-rgb),.20), 0 0 0 1px rgba(var(--ink-rgb),.06);
+    /* C-22：地图灰底上让卡片真正浮起来——浅色用明显的黑投影 + 1px 深描边；
+       深色不再用 rgba(var(--ink-rgb))（深色主题里 ink 是亮的会变成发光晕），改 1px 亮线 + 轻黑投影。 */
+    box-shadow:0 10px 30px rgba(0,0,0,.35), 0 0 0 1px rgba(0,0,0,.18);
     /* 卡片内部仍按原来的两行排：上=选图与工具，下=类别筛选 */
     display:flex;flex-direction:column;
     gap:6px;
     z-index:12;
     /* 卡片不参与地图拖动/缩放 */
     -webkit-app-region:no-drag;
+  }
+  /* C-22：深色主题的地图浮卡阴影单独给（1px 亮线 + 轻黑投影，不用亮色光晕） */
+  html[data-theme="dark"] .shell.map-mode .map-head{
+    box-shadow:0 10px 30px rgba(0,0,0,.45), 0 0 0 1px rgba(255,255,255,.12);
   }
   .shell.map-mode .map-bar,
   .shell.map-mode .map-side{
@@ -8329,14 +8346,14 @@ dot:      'M12 5v14M5 12h14'
   // 底图？canvas 只画「视口里那一片」。?  // 原来是把 4096×4096 ？img ？CSS transform 缩放，每帧都要重新光栅化 1600 万像素，
   // 缩放和拖动因此很卡、放大后还糊。改成按当前视野取源图的一块直接画到视口大小，
   // 光栅化面积从 1600 万降到「视口面?脳 dpr」，并且 1:1 閲囨牱锛屾斁澶т笉绯娿€?
-  // 地图留白底色：跟 .map-view 的背景同一 token（--panel-2，随主题变）。
-  // 画布是 canvas，读不了 CSS 变量，只能这样从计算样式里取一次（每次绘制读，切主题立刻生效）。
+  // C-22：地图留白底色 = .map-view 的背景同一 token（--map-bg 地图灰，两主题共用，不随主题变）。
+  // 画布是 canvas，读不了 CSS 变量，只能从计算样式里取一次（每次绘制读，切主题也稳定）。
   function mapPaperColor(){
     try {
-      const v = getComputedStyle(document.documentElement).getPropertyValue('--panel-2').trim();
+      const v = getComputedStyle(document.documentElement).getPropertyValue('--map-bg').trim();
       if (v) return v;
     } catch (e) {}
-    return '#F5F5F5';
+    return '#3f444c';
   }
   function drawBase(){
     window.__dbgDrawBase = (window.__dbgDrawBase || 0) + 1;
@@ -8366,9 +8383,8 @@ dot:      'M12 5v14M5 12h14'
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.clearRect(0, 0, vw, vh);
 
-    // 底图没覆盖到的区域（图比视口窄、或缩到最小露边）不要留纯黑：
-    // 原来填 #0d0f11，浅色界面上左右两大条黑边非常突兀。
-    // v1.2：底色随主题（.map-view 用 --panel-2：浅 #F5F5F5 / 深 #242424），从 CSS 变量读。
+    // C-22：底图没覆盖到的区域（图比视口窄、或缩到最小露边）填地图灰，与 .map-view 同一个 --map-bg，
+    // 让缩放留白和周围底色连成一片，卡片看起来浮在地图上。
     g.fillStyle = mapPaperColor();
     g.fillRect(0, 0, vw, vh);
 
@@ -8410,7 +8426,7 @@ dot:      'M12 5v14M5 12h14'
     // 顶部工具卡那一条：地图不往上透。
     // 卡片是 94% 半透明浮卡，底图纹理透出来会让卡片发花，点位针尖更是会
     // 在卡片底下露出一排影子（用户看到的就是「标点偏下」）。
-    // 这里贴完图再把这一段盖回纸色，卡片底下就是干净的纸色。
+    // C-22：这里贴完图再把这一段盖回地图灰（同 --map-bg），卡片底下就是干净的灰底，不透出底图纹理。
     const cb = cardBottomInView();
     window.__dbgCardBottom = cb;
     if (cb > 0){
