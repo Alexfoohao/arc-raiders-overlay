@@ -244,17 +244,18 @@
     pointer-events:none;
   }
   .card-rs-box .card-rs{pointer-events:auto;}
-  .card-rs.n{left:14px;right:14px;top:0;height:10px;cursor:ns-resize;}
-  .card-rs.s{left:14px;right:14px;bottom:0;height:10px;cursor:ns-resize;}
-  .card-rs.w{top:14px;bottom:14px;left:0;width:10px;cursor:ew-resize;}
-  .card-rs.e{top:14px;bottom:14px;right:0;width:10px;cursor:ew-resize;}
-  .card-rs.nw{left:0;top:0;width:16px;height:16px;cursor:nwse-resize;}
-  .card-rs.ne{right:0;top:0;width:16px;height:16px;cursor:nesw-resize;}
-  .card-rs.sw{left:0;bottom:0;width:16px;height:16px;cursor:nesw-resize;}
-  .card-rs.se{right:0;bottom:0;width:16px;height:16px;cursor:nwse-resize;}
+  /* C-26 / UI 规范 v1.15 §4.3：4 边 8px 宽、4 角 20×20（从最外角起算，盖住 36px 圆角透明区） */
+  .card-rs.n{left:20px;right:20px;top:0;height:8px;cursor:ns-resize;}
+  .card-rs.s{left:20px;right:20px;bottom:0;height:8px;cursor:ns-resize;}
+  .card-rs.w{top:20px;bottom:20px;left:0;width:8px;cursor:ew-resize;}
+  .card-rs.e{top:20px;bottom:20px;right:0;width:8px;cursor:ew-resize;}
+  .card-rs.nw{left:0;top:0;width:20px;height:20px;cursor:nwse-resize;}
+  .card-rs.ne{right:0;top:0;width:20px;height:20px;cursor:nesw-resize;}
+  .card-rs.sw{left:0;bottom:0;width:20px;height:20px;cursor:nesw-resize;}
+  .card-rs.se{right:0;bottom:0;width:20px;height:20px;cursor:nwse-resize;}
   /* 右下角那颗能看见的角标：两条小斜线，平时半透明，悬停变实 */
   .card-rs.se::after{
-    content:'';position:absolute;right:3px;bottom:3px;width:9px;height:9px;
+    content:'';position:absolute;right:5px;bottom:5px;width:9px;height:9px;
     border-right:2px solid rgba(28,26,22,.30);
     border-bottom:2px solid rgba(28,26,22,.30);
     border-bottom-right-radius:2px;
@@ -765,13 +766,17 @@
     content:'';width:3.5px;height:3.5px;border-radius:50%;
     background:var(--ink-4);flex:0 0 auto;
   }
-  /* 空档占位行：这一小时该服区没排期。用同样的行高占位，卡片不会突然塌下去 */
-  .ev.empty{background:transparent;border:1px dashed rgba(var(--ink-rgb),.14);}
+  /* 空档占位行：这一小时该服区没排期。用同样的行高占位，卡片不会突然塌下去。
+     C-26 / v1.13 严格两层：.shell > .srv 已经是 2 层，空行不能再用 border 画虚线（会成第 3 层）；
+     改用 ::before 画同样的虚线框（视觉不变，容器自身不计数）。 */
+  .ev.empty{position:relative;background:transparent;border:0;}
+  .ev.empty::before{content:'';position:absolute;inset:0;border:1px dashed rgba(var(--ink-rgb),.14);border-radius:6px;pointer-events:none;}
   .ev.empty .ev-name{color:var(--ink-4);font-weight:600;}
   .ev.empty.err .ev-name{color:var(--red);}
   /* 源过期：不是为了报警，是为了让用户看懂「为什么这个服区是空的」。
      一屏不滚动的老约束还在，所以用两行小字，不撑高度。 */
-  .ev.empty.stale{background:transparent;border:1px dashed rgba(var(--ink-rgb),.18);align-items:flex-start;}
+  .ev.empty.stale{background:transparent;border:0;align-items:flex-start;}
+  .ev.empty.stale::before{border-color:rgba(var(--ink-rgb),.18);}
   .ev.empty.stale .ev-name{color:var(--ink-3);font-weight:700;white-space:normal;}
   .ev-why{
     margin-top:calc(2px * var(--col-scale, 1));
@@ -883,7 +888,20 @@
     overflow:hidden;
   }
   .settings.open{display:flex;}
-  .set-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;flex:0 0 auto;min-width:0;}
+  .set-h{display:flex;align-items:center;gap:8px;margin-bottom:10px;flex:0 0 auto;min-width:0;}
+  /* C-26：设置页「使用教程」入口（放在标题行，不占额外行高、窄卡也不溢出） */
+  .set-guide-btn{
+    -webkit-app-region:no-drag;flex:0 0 auto;
+    height:30px;padding:0 14px;border:0;border-radius:var(--r-pill);
+    background:var(--paper);color:var(--ink-2);
+    font-family:var(--font);font-size:var(--fs-3);font-weight:700;
+    cursor:pointer;white-space:nowrap;transition:background .13s,color .13s;
+  }
+  .set-guide-btn:hover{background:var(--yellow-soft);color:var(--ink);}
+  .set-guide-btn:focus-visible{outline:2px solid var(--fg-1);outline-offset:2px;}
+  @container card (max-width:620px){
+    .set-guide-btn{height:26px;padding:0 10px;}
+  }
   .set-h b{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
   .set-h b{font-size:var(--fs-title);font-weight:750;letter-spacing:-.015em;}
 
@@ -1179,10 +1197,15 @@
     display:none;align-items:center;justify-content:center;
     /* v1.2：不用毛玻璃（全屏透明层上实时抓背景做模糊是显存与合成开销的大头），改用高不透明纯色 */
     background:var(--scrim);
+    /* C-26：引导层用 absolute 铺满 .shell（不是 fixed——fixed 会以视口为参照、绕过 .shell 的圆角裁剪，
+       四角就会发白）。这样四角由 .shell 的 36px 圆角统一裁掉；全屏时 .shell 直角，四角自然是纸面。 */
+    position:absolute;
   }
   .onboard.show{display:flex;}
   .ob-card{
+    /* C-26：按卡片容器宽（cqw）限宽，320 窄卡下引导卡片也收在窗口内（回退 100% 给不支持 cqw 的环境） */
     width:min(380px,calc(100% - 32px));
+    width:min(380px,calc(100cqw - 32px));
     max-height:calc(100% - 32px);overflow:auto;
     padding:14px 18px 12px;
     border-radius:var(--r-xl);
@@ -1243,6 +1266,15 @@
   .ob-note{
     margin-top:6px;font-size:var(--fs-3);color:var(--ink-4);text-align:center;
   }
+  /* C-26：首次引导里的「看使用教程」入口 */
+  .ob-guide{
+    display:block;width:100%;margin-top:10px;height:32px;
+    border:0;border-radius:var(--r-pill);background:transparent;
+    color:var(--ink-2);font-family:var(--font);font-size:var(--fs-2);font-weight:700;
+    cursor:pointer;
+  }
+  .ob-guide:hover{background:var(--hover-bg);color:var(--ink);}
+  .ob-guide:focus-visible{outline:2px solid var(--fg-1);outline-offset:2px;}
 
   /* ---------- 事件百科详情（浮窗内覆盖层） ---------- */
   .ev.clickable{cursor:pointer;}
@@ -3497,6 +3529,65 @@
     /* C-20：窄卡项目卡按工单 16 / 16 / 18（宽卡 20 / 20 / 20） */
     .ia-proj{padding:16px 16px 18px;}
   }
+
+  /* ---------- 使用教程（整屏浮层，C-26） ----------
+     和 .wiki/.src/.lib 同一套：inset:0、纸面、圆角、淡入；.guide 自己是第 2 层（.shell 之下），
+     内部不再套任何带底/边/投影的容器；示意图是内嵌 SVG，颜色走 CSS 变量随主题变。 */
+  .guide{
+    position:absolute;inset:0;z-index:29;
+    background:var(--window);
+    border-radius:var(--r-xl);
+    overflow:hidden;
+    display:none;flex-direction:column;
+    opacity:0;
+    transition:opacity .13s ease-out;
+  }
+  .guide.open{display:flex;}
+  .guide.in{opacity:1;}
+  .guide-body{
+    flex:1 1 auto;min-height:0;
+    overflow-y:auto;overflow-x:hidden;
+    padding:4px 22px 18px;
+    display:flex;flex-direction:column;
+  }
+  .guide-wrap{flex:1 1 auto;min-height:0;width:100%;}
+  .guide-flow{width:100%;transform-origin:top left;}
+  .guide-fig{margin:0 0 14px;}
+  .gfig{display:block;width:100%;height:auto;}
+  .gfig text{font-family:var(--font-sans);font-weight:700;fill:var(--fg-1);}
+  .gfig .gt{font-size:15px;}
+  .gfig .gt-sm{font-size:13px;font-weight:650;}
+  .gfig .gt-x{font-size:12.5px;font-weight:650;}
+  .gfig .gt-ink{fill:var(--fg-1);}
+  .gfig .gt-ink2{fill:var(--fg-2);}
+  .gfig .gt-on-y{fill:var(--on-yellow);}
+  .gfig .f-panel2{fill:var(--panel-2);}
+  .gfig .f-window{fill:var(--window);}
+  .gfig .f-yellow{fill:var(--yellow);}
+  .gfig .f-fg3{fill:var(--fg-3);}
+  .gfig .s-dash{stroke:var(--fg-3);}
+  .gfig .s-line{stroke:var(--line);}
+  .gfig .s-fg3{stroke:var(--fg-3);}
+  .gfig .s-ink{stroke:var(--fg-1);}
+  .gfig.g-narrow{display:none;}
+  .guide-list{display:flex;flex-direction:column;gap:11px;}
+  .guide-step{display:flex;align-items:flex-start;gap:10px;min-width:0;}
+  .guide-n{flex:0 0 auto;min-width:18px;font-size:var(--fs-2);font-weight:800;color:var(--ink-3);line-height:1.5;}
+  .guide-tx{flex:1 1 auto;min-width:0;font-size:var(--fs-2);line-height:1.55;color:var(--ink-2);}
+  .guide-tx b{display:block;font-size:var(--fs-1);font-weight:800;color:var(--ink);line-height:1.35;margin-bottom:1px;}
+  /* 窄卡（≤620）：教程字号收到 12.4、行距/间距收紧，换更矮的竖向示意图，320×640 一屏放得下不滚（写在基础规则之后才盖得住） */
+  @container card (max-width:620px){
+    .guide-body{padding:0 12px 8px;}
+    .guide-list{gap:5px;}
+    .guide-step{gap:6px;}
+    .guide-n{font-size:12.4px;min-width:14px;line-height:1.35;}
+    .guide-tx{font-size:12.4px;line-height:1.38;}
+    .guide-tx b{font-size:12.4px;margin-bottom:0;line-height:1.3;}
+    .guide-fig{margin:0 0 8px;}
+    .gfig.g-wide{display:none;}
+    .gfig.g-narrow{display:block;}
+  }
+
 </style>
 </head>
 <body>
@@ -3687,6 +3778,7 @@
   <div class="settings" id="settings">
     <div class="set-h">
       <b id="setTitle">设置</b>
+      <button class="set-guide-btn" id="btnGuide" type="button">使用教程</button>
       <button class="pill-btn close" id="btnCloseSet">✕</button>
     </div>
 
@@ -3819,36 +3911,38 @@
       </div>
 
       <div class="set-actions">
-    <button class="btn-ghost" id="btnQuit">退出</button>
+        <button class="btn-ghost" id="btnQuit">退出</button>
         <button class="btn-y" id="btnDone">完成</button>
       </div>
     </div>
   </div>
 
+
   <!-- 首次启动引导 -->
-  <div class="onboard" id="onboard">
-    <div class="ob-card">
-      <div class="ob-mark">A</div>
-      <h3 id="obTitle">欢迎使用</h3>
-      <div class="ob-body" id="obBody"></div>
-      <div class="ob-pick-h" id="obPickH">选一个唤起方式</div>
-      <div class="ob-choices" id="obChoices">
-        <button class="ob-choice" id="obPickMid" type="button">
-          <span class="ob-choice-k"><kbd>空格</kbd> + <kbd>中键</kbd></span>
-          <span class="ob-choice-d" id="obPickMidD">按住空格点鼠标中键<br>游戏中不冲突</span>
-        </button>
-        <button class="ob-choice" id="obPickHot" type="button">
-          <span class="ob-choice-k" id="obPickHotK">Alt + Q</span>
-          <span class="ob-choice-d" id="obPickHotD">键盘快捷键<br>默认推荐</span>
-        </button>
-        <button class="ob-choice" id="obPickCustom" type="button">
-          <span class="ob-choice-k" id="obPickCusK">自定义</span>
-          <span class="ob-choice-d" id="obPickCusD">自己按一个组?br>装完再设</span>
-        </button>
-      </div>
-      <div class="ob-note" id="obNote">之后可在设置里随时改</div>
+<div class="onboard" id="onboard">
+  <div class="ob-card">
+    <div class="ob-mark">A</div>
+    <h3 id="obTitle">欢迎使用</h3>
+    <div class="ob-body" id="obBody"></div>
+    <div class="ob-pick-h" id="obPickH">选一个唤起方式</div>
+    <div class="ob-choices" id="obChoices">
+      <button class="ob-choice" id="obPickMid" type="button">
+        <span class="ob-choice-k"><kbd>空格</kbd> + <kbd>中键</kbd></span>
+        <span class="ob-choice-d" id="obPickMidD">按住空格点鼠标中键<br>游戏中不冲突</span>
+      </button>
+      <button class="ob-choice" id="obPickHot" type="button">
+        <span class="ob-choice-k" id="obPickHotK">Alt + Q</span>
+        <span class="ob-choice-d" id="obPickHotD">键盘快捷键<br>默认推荐</span>
+      </button>
+      <button class="ob-choice" id="obPickCustom" type="button">
+        <span class="ob-choice-k" id="obPickCusK">自定义</span>
+        <span class="ob-choice-d" id="obPickCusD">自己按一个组?br>装完再设</span>
+      </button>
     </div>
+    <div class="ob-note" id="obNote">之后可在设置里随时改</div>
+    <button class="ob-guide" id="obGuide" type="button">看使用教程 →</button>
   </div>
+</div>
 
   <!-- 事件百科详情：浮窗内部覆盖层，不新建窗口 -->
   <div class="wiki" id="wiki">
@@ -3898,7 +3992,89 @@
     </div>
   </div>
 
+  <!-- 使用教程：整屏浮层（与 .wiki/.src/.lib 同一套做法）。说明 + 内嵌 SVG 示意图，两主题靠 currentColor / CSS 变量上色。 -->
+  <div class="guide" id="guide" role="dialog" aria-modal="true" aria-labelledby="guideTitle">
+    <div class="wk-h">
+      <b id="guideTitle">使用教程</b>
+      <span class="spacer"></span>
+      <button class="pill-btn close" id="guideClose" type="button" aria-label="关闭" title="关闭">✕</button>
+    </div>
+    <div class="guide-body">
+      <div class="guide-wrap" id="guideWrap">
+        <div class="guide-flow" id="guideFlow">
+          <div class="guide-fig" id="guideFig" aria-hidden="true">
+            <!-- 示意图：三块板块叠放的卡片 + 卡片外空白圈（滚轮换板块）+ 卡片内（滚轮只滚内容）+ 右侧三个圆点 -->
+            <svg class="gfig g-wide" viewBox="0 0 720 300" role="img" aria-label="卡片外滚动才换板块，卡片内滚动只滚内容">
+              <rect x="6" y="6" width="708" height="288" rx="18" fill="var(--panel-2)" stroke="var(--line)" stroke-width="2" stroke-dasharray="7 6"/>
+              <text x="22" y="30" class="gt gt-ink" data-g="outside">卡片外 · 空白处</text>
+              <rect x="150" y="44" width="454" height="238" rx="22" fill="var(--window)" stroke="var(--fg-2)" stroke-width="2"/>
+              <text x="168" y="70" class="gt gt-ink2" data-g="inside">卡片内</text>
+              <rect x="168" y="82" width="262" height="42" rx="12" fill="var(--panel-2)" stroke="var(--line)" stroke-width="1.5"/>
+              <text x="186" y="108" class="gt gt-ink" data-g="events">事件</text>
+              <rect x="168" y="132" width="262" height="42" rx="12" fill="var(--panel-2)" stroke="var(--line)" stroke-width="1.5"/>
+              <text x="186" y="158" class="gt gt-ink" data-g="map">地图</text>
+              <rect x="168" y="182" width="262" height="42" rx="12" fill="var(--yellow)" stroke="var(--yellow)" stroke-width="1.5"/>
+              <text x="186" y="208" class="gt gt-on-y" data-g="items">物品</text>
+              <g stroke="var(--fg-1)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" fill="none">
+                <path d="M 452 152 v 46"/><path d="M 444 162 l 8 -10 l 8 10"/>
+                <path d="M 468 152 v 46"/><path d="M 460 188 l 8 10 l 8 -10"/>
+              </g>
+              <text x="484" y="172" class="gt-sm gt-ink" data-g="inWheel1">卡片内滚轮</text>
+              <text x="484" y="188" class="gt-sm gt-ink2" data-g="inWheel2">只滚内容</text>
+              <text x="470" y="252" class="gt-x gt-ink2" data-g="noSwitch">滚到头也不换</text>
+              <circle cx="622" cy="113" r="8" fill="var(--fg-3)"/>
+              <circle cx="622" cy="150" r="8" fill="var(--fg-3)"/>
+              <circle cx="622" cy="187" r="8" fill="var(--yellow)"/>
+              <text x="640" y="117" class="gt-sm gt-ink2" data-g="dots1">点圆点点</text>
+              <text x="640" y="133" class="gt-sm gt-ink2" data-g="dots2">也能换</text>
+              <g stroke="var(--fg-1)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none">
+                <path d="M 100 96 v 50"/><path d="M 84 112 l 16 -18 l 16 18"/>
+                <path d="M 100 156 v 50"/><path d="M 84 192 l 16 18 l 16 -18"/>
+              </g>
+              <text x="24" y="240" class="gt-sm gt-ink" data-g="outWheel1">卡片外滚轮</text>
+              <text x="24" y="256" class="gt-sm gt-ink" data-g="outWheel2">上下 = 换板块</text>
+            </svg>
+            <!-- 窄卡示意：竖向版，把「卡片外」放上面、「卡片内」放下面，仍是一眼看出外面滚才换 -->
+            <svg class="gfig g-narrow" viewBox="0 0 300 198" role="img" aria-label="卡片外滚动才换板块，卡片内滚动只滚内容">
+              <rect x="3" y="3" width="294" height="192" rx="12" fill="var(--panel-2)" stroke="var(--line)" stroke-width="1.6" stroke-dasharray="5 4"/>
+              <text x="10" y="17" class="gt-sm gt-ink" data-g="outside">卡片外 · 空白处</text>
+              <g stroke="var(--fg-1)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none">
+                <path d="M 24 24 v 20"/><path d="M 18 32 l 6 -8 l 6 8"/>
+                <path d="M 24 48 v 20"/><path d="M 18 62 l 6 8 l 6 -8"/>
+              </g>
+              <text x="48" y="38" class="gt-sm gt-ink" data-g="outWheel1">卡片外滚轮</text>
+              <text x="48" y="54" class="gt-sm gt-ink" data-g="outWheel2">上下 = 换板块</text>
+              <rect x="10" y="76" width="280" height="116" rx="14" fill="var(--window)" stroke="var(--fg-2)" stroke-width="1.6"/>
+              <text x="22" y="92" class="gt-sm gt-ink2" data-g="inside">卡片内</text>
+              <rect x="22" y="96" width="122" height="24" rx="8" fill="var(--panel-2)" stroke="var(--line)" stroke-width="1.2"/>
+              <text x="34" y="113" class="gt-sm gt-ink" data-g="events">事件</text>
+              <rect x="22" y="124" width="122" height="24" rx="8" fill="var(--panel-2)" stroke="var(--line)" stroke-width="1.2"/>
+              <text x="34" y="141" class="gt-sm gt-ink" data-g="map">地图</text>
+              <rect x="22" y="152" width="122" height="24" rx="8" fill="var(--yellow)" stroke="var(--yellow)" stroke-width="1.2"/>
+              <text x="34" y="169" class="gt-sm gt-on-y" data-g="items">物品</text>
+              <g stroke="var(--fg-1)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none">
+                <path d="M 164 124 v 30"/><path d="M 158 132 l 6 -8 l 6 8"/>
+                <path d="M 178 124 v 30"/><path d="M 172 154 l 6 8 l 6 -8"/>
+              </g>
+              <text x="192" y="132" class="gt-sm gt-ink" data-g="inWheel1">卡片内滚轮</text>
+              <text x="192" y="148" class="gt-sm gt-ink2" data-g="inWheel2">只滚内容</text>
+              <text x="192" y="166" class="gt-x gt-ink2" data-g="noSwitch">滚到头也不换</text>
+              <circle cx="166" cy="94" r="4.5" fill="var(--fg-3)"/>
+              <circle cx="180" cy="94" r="4.5" fill="var(--fg-3)"/>
+              <circle cx="194" cy="94" r="4.5" fill="var(--yellow)"/>
+              <text x="204" y="86" class="gt-x gt-ink2" data-g="dots1">点圆点点</text>
+              <text x="204" y="98" class="gt-x gt-ink2" data-g="dots2">也能换</text>
+            </svg>
+          </div>
+          <div class="guide-list" id="guideList"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
 </div>
+
+
 </div>
 
 <script>
@@ -3936,11 +4112,13 @@
       autoLaunch: '开机自启动', autoCheckUpdate: '自动检查更新',
       obTitle: '欢迎使用 ARC Raiders 情报窗',
       obBody: '<ul>'
-        + '<li><b>两层操作区</b>：中间这块卡片是<b>卡片内操作</b>——看事件、切板块、地图缩放都在里面。</li>'
-        + '<li>卡片外面这一圈屏幕是<b>软件操作区</b>：<b>滚一下滚轮 = 切板块</b>，<b>点一下左右键 = 收起</b>。</li>'
-        + '<li>卡片右侧两个点也是切换：点一下就在「事件 / 地图」之间换。</li>'
-        + '<li>收起后按唤起键收回，开合是渐入渐出。</li>'
+        + '<li><b>卡片内</b>：看内容、滚动列表、地图缩放；<b>在卡片里滚到头也不会换板块</b>。</li>'
+        + '<li><b>换板块</b>：鼠标在<b>卡片外的空白处</b>上下滚轮（下 = 下一个，上 = 上一个），或点<b>卡片右侧三个小圆点</b>（事件 / 地图 / 物品）。</li>'
+        + '<li><b>卡片外</b>左/右键点一下 = 收起；收起后按唤起键唤回。</li>'
+        + '<li>详细用法和示意图看「使用教程」。</li>'
         + '</ul>',
+      guideBtn: '使用教程',
+      obGuide: '看使用教程 →',
       obPickH: '选一个唤起方式',
       obPickMidD: '按住空格再按中键|游戏里不冲突',
       obPickHotD: '键盘快捷键|默认推荐',
@@ -4079,11 +4257,13 @@
       autoLaunch: 'Launch at startup', autoCheckUpdate: 'Auto check updates',
       obTitle: 'Welcome to ARC Raiders Intel',
       obBody: '<ul>'
-        + '<li><b>Two zones</b>: the card in the middle is the <b>in-card zone</b> —?events, panel switching and map zoom all happen inside.</li>'
-        + '<li>The screen area around the card is the <b>app zone</b>: <b>scroll to switch panels</b>, <b>left/right click to hide</b>.</li>'
-        + '<li>The two dots on the card\'s right edge switch panels too.</li>'
-        + '<li>Press your wake key to bring it back; it fades in and out.</li>'
+        + '<li><b>Inside the card</b>: view content, scroll lists and zoom the map. <b>Scrolling inside never switches panels</b>, even at the top or bottom.</li>'
+        + '<li><b>Switch panels</b>: scroll with the mouse in the <b>empty area outside the card</b> (down = next, up = previous), or click the <b>three dots on the card\'s right edge</b> (Events / Map / Items).</li>'
+        + '<li><b>Outside the card</b>, left/right click hides it; press your wake key to bring it back.</li>'
+        + '<li>See “How to use” for details and a diagram.</li>'
         + '</ul>',
+      guideBtn: 'How to use',
+      obGuide: 'See how to use →',
       obPickH: 'Pick how to wake it',
       obPickMidD: 'Hold Space, press middle|No game conflict',
       obPickHotD: 'Keyboard shortcut|Recommended',
@@ -5081,6 +5261,8 @@ dot:      'M12 5v14M5 12h14'
     $('lbPin').textContent = tx.pin;
     $('lbThrough').textContent = tx.through;
     $('btnDone').textContent = tx.done;
+    if ($('btnGuide')) $('btnGuide').textContent = tx.guideBtn || '使用教程';
+    if ($('obGuide')) $('obGuide').textContent = tx.obGuide || '看使用教程 →';
     $('btnQuit').textContent = tx.quit;
     $('btnRefresh').textContent = tx.refresh;
     $('setHShow').textContent = tx.setHShow;
@@ -5329,7 +5511,8 @@ dot:      'M12 5v14M5 12h14'
 
   // 设置页开合：同时告诉主进程，避免「点外面收起」把设置页收?
   const openSet = (v) => {
-    // 五个整屏浮层互斥：设置、来源、百科、物品反查、物品库同一时间只开一个
+    // 整屏浮层互斥：设置、来源、百科、物品库、使用教程同一时间只开一个
+    if (v && $('guide')?.classList.contains('open') && typeof openGuide === 'function') openGuide(false);
     if (v && $('srcPanel')?.classList.contains('open')) openSrc(false);
     // 物品反查面板已并入物品库，这里不再有单独的物品浮层
     if (v && $('libPanel')?.classList.contains('open')) closeLib();
@@ -5978,10 +6161,11 @@ dot:      'M12 5v14M5 12h14'
     if (!el) return;
     if (v){
       renderSrc();
-      // 五个整屏浮层互斥：来源、百科、设置、物品反查、物品库同一时间只开一个
+      // 整屏浮层互斥：来源、百科、设置、物品库、使用教程同一时间只开一个
       if ($('wiki')?.classList.contains('open')) closeWiki();
       if ($('settings')?.classList.contains('open')) openSet(false);
       if ($('libPanel')?.classList.contains('open')) closeLib();
+      if ($('guide')?.classList.contains('open') && typeof openGuide === 'function') openGuide(false);
       el.classList.add('open');
       requestAnimationFrame(() => { el.classList.add('in'); fitSrc(); });
     } else {
@@ -6127,9 +6311,10 @@ dot:      'M12 5v14M5 12h14'
   async function openWiki(key, src){
     const el = $('wiki');
     if (!el) return;
-    // 同上：两个整屏浮层不同时开（物品库、来源面板都让位）
+    // 整屏浮层互斥：来源、物品库、教程都让位
     if ($('srcPanel')?.classList.contains('open')) openSrc(false);
     if (typeof closeLib === 'function') closeLib();
+    if ($('guide')?.classList.contains('open') && typeof openGuide === 'function') openGuide(false);
     await ensureWiki();
 
     const ev = findWikiEvent(key);
@@ -6253,6 +6438,7 @@ dot:      'M12 5v14M5 12h14'
   });
   // 键盘可达
   document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && $('guide')?.classList.contains('open')) { openGuide(false); return; }
     if (e.key === 'Escape' && $('libPanel')?.classList.contains('open')) { closeLib(); return; }
     if (e.key === 'Escape' && $('srcPanel')?.classList.contains('open')) { openSrc(false); return; }
     if (e.key === 'Escape' && $('wiki')?.classList.contains('open')) {
@@ -6305,6 +6491,7 @@ dot:      'M12 5v14M5 12h14'
     wkResizeTimer = setTimeout(() => {
       if ($('srcPanel')?.classList.contains('open')) fitSrc();
       if ($('libPanel')?.classList.contains('open')) { libApplyTier(); renderLib(); fitLib(); }
+      try { if ($('guide')?.classList.contains('open') && typeof fitGuide === 'function') fitGuide(); } catch (e) {}
       if (!$('wiki')?.classList.contains('open')) return;
       // 宽度跨过 900 时切换分栏（类加鍦?.wk-flow 上）
       const flow = document.querySelector('#wkBody .wk-flow');
@@ -6336,6 +6523,7 @@ dot:      'M12 5v14M5 12h14'
     el.querySelector('#obPickCusD').innerHTML = String(tx.obPickCusD).split('|').map(esc).join('<br>');
     el.querySelector('#obPickCusK').textContent = tx.obPickCusK;
     el.querySelector('#obNote').textContent = tx.obNote;
+    if (el.querySelector('#obGuide')) el.querySelector('#obGuide').textContent = tx.obGuide || '看使用教程 →';
     // 当前生效的那一项先点亮，用户一眼看出现在是哪种
     const curMode = (state && state.wakeMode) || 'mid';
     el.querySelector('#obPickMid').classList.toggle('on', curMode === 'mid');
@@ -6360,6 +6548,128 @@ dot:      'M12 5v14M5 12h14'
   $('obPickMid')?.addEventListener('click', () => finishOnboard('mid'));
   $('obPickHot')?.addEventListener('click', () => finishOnboard('hot'));
   $('obPickCustom')?.addEventListener('click', () => finishOnboard('custom'));
+
+  // ---------- 使用教程（C-26，2026-12-31） ----------
+  // 整屏浮层 #guide；内容在中英文案 GUIDE_TX 里；示意图（SVG）写死在 HTML 里，放在模板中按语言替换文字太绕，
+  // 所以 SVG 用中文兜底，再由 renderGuideFig() 按当前语言替换 svg 里的文字。两主题上色走 CSS 变量。
+  const GUIDE_TX = {
+    zh: {
+      title: '使用教程',
+      steps: [
+        ['三块板块', '事件 → 地图 → 物品，上下排成一条：往下翻到地图，再往下是物品。'],
+        ['换板块：看卡片外', '鼠标在卡片外面的空白处上下滚：往下 = 下一个，往上 = 上一个。也可以点卡片右侧的三个小圆点（事件 / 地图 / 物品）。'],
+        ['卡片里面滚：不换板块', '鼠标在卡片里面滚，只滚里面的内容；滚到顶、滚到底也不会换板块。'],
+        ['地图缩放', '鼠标在地图上滚 = 放大 / 缩小；缩到极限也不换板块。'],
+        ['物品页', '点阶段胶囊只看那个阶段；材料胶囊点一下可以追踪；卡片里上下滚看更多。'],
+        ['唤起 / 收起', '唤起键默认 Alt+Q 或「空格 + 中键」，可在设置里改。点卡片外左右键收起；右上三键：左青 = 最小化，中黄 = 全屏，右红 = 关闭。'],
+        ['移动 / 缩放窗口', '拖顶栏空白处移动；拖四边或四角改大小，圆角处也能抓。全屏时四角变直角、铺满整屏。']
+      ],
+      svg: {
+        outside: '卡片外 · 空白处',
+        inside: '卡片内',
+        events: '事件', map: '地图', items: '物品',
+        inWheel1: '卡片内滚轮', inWheel2: '只滚内容', noSwitch: '滚到头也不换',
+        dots1: '点圆点点', dots2: '也能换',
+        outWheel1: '卡片外滚轮', outWheel2: '上下 = 换板块'
+      }
+    },
+    en: {
+      title: 'How to use',
+      steps: [
+        ['Three panels', 'Events → Map → Items, stacked top to bottom. Scroll down to reach the map, then items.'],
+        ['Switching panels: outside the card', 'With the mouse in the empty area outside the card, scroll up or down: down = next, up = previous. You can also click the three dots on the card\'s right edge (Events / Map / Items).'],
+        ['Scrolling inside the card: never switches', 'With the mouse inside the card, the wheel only scrolls the content; it will not switch panels even at the very top or bottom.'],
+        ['Map zoom', 'Wheel over the map = zoom in / out; at the zoom limit it still will not switch panels.'],
+        ['Items page', 'Click a stage pill to see only that stage; click a material pill to track it; scroll inside the card for more.'],
+        ['Wake / hide', 'Wake key is Alt+Q or Space + middle-click by default (change in Settings). Left/right click outside the card hides it. Top-right keys: cyan = minimise, yellow = fullscreen, red = close.'],
+        ['Move / resize', 'Drag blank space in the top bar to move; drag any edge or corner to resize (rounded corners work too). Fullscreen fills the screen with square corners.']
+      ],
+      svg: {
+        outside: 'Outside the card',
+        inside: 'Inside the card',
+        events: 'Events', map: 'Map', items: 'Items',
+        inWheel1: 'Wheel inside', inWheel2: 'scrolls only', noSwitch: 'Never switches',
+        dots1: 'Three dots', dots2: 'also switch',
+        outWheel1: 'Wheel outside', outWheel2: 'switches panels'
+      }
+    }
+  };
+
+  // 示意图里要按语言替换的文字节点：给每个 <text> 挂 data-g 键
+  function renderGuideFig(){
+    const g = $('guide'); if (!g) return;
+    const tx = (GUIDE_TX[lang] || GUIDE_TX.zh);
+    const fig = g.querySelector('.gfig'); if (!fig) return;
+    fig.querySelectorAll('text[data-g]').forEach((t) => {
+      const k = t.getAttribute('data-g');
+      const v = tx.svg && tx.svg[k];
+      if (v) t.textContent = v;
+    });
+  }
+
+  function renderGuide(){
+    const g = $('guide'); if (!g) return;
+    const tx = (GUIDE_TX[lang] || GUIDE_TX.zh);
+    const title = g.querySelector('#guideTitle'); if (title) title.textContent = tx.title;
+    const list = g.querySelector('#guideList');
+    if (list) {
+      list.innerHTML = tx.steps.map((s, i) =>
+        '<div class="guide-step"><span class="guide-n">' + (i + 1) + '</span><div class="guide-tx"><b>' + esc(s[0]) + '</b>' + esc(s[1]) + '</div></div>'
+      ).join('');
+    }
+    renderGuideFig();
+    fitGuide();
+  }
+
+  // 教程页一屏放下：内容自然高 > 可视高时整体等比缩小（像 fitSrc）。窄卡 320 仍可读（缩放下限 0.72）；
+  // 实在放不下（极端矮窗）就由 .guide-body 自己纵向滚（滚动条按 §5.2 隐藏）。
+  function fitGuide(){
+    const g = $('guide'); if (!g) return;
+    const body = g.querySelector('.guide-body');
+    const flow = g.querySelector('#guideFlow');
+    const wrap = g.querySelector('#guideWrap');
+    if (!g.classList.contains('open') || !body || !flow || !wrap) return;
+    flow.style.transform = '';
+    flow.style.width = '100%';
+    const avail = wrap.clientHeight;
+    const need = flow.scrollHeight;
+    if (avail <= 0 || !need) return;
+    if (need > avail + 0.5){
+      const k = Math.max(0.72, avail / need);
+      flow.style.width = (100 / k) + '%';
+      flow.style.transform = 'scale(' + k + ')';
+    }
+  }
+
+  function openGuide(v){
+    const el = $('guide'); if (!el) return;
+    if (v){
+      // 所有整屏浮层互斥：设置/百科/来源/物品库都让位
+      if ($('srcPanel')?.classList.contains('open')) openSrc(false);
+      if ($('wiki')?.classList.contains('open')) closeWiki();
+      if ($('libPanel')?.classList.contains('open')) closeLib();
+      if ($('settings')?.classList.contains('open')) openSet(false);
+      renderGuide();
+      el.classList.add('open');
+      try { window.ARC.setSettingsOpen(true); } catch (e) {}
+      requestAnimationFrame(() => { el.classList.add('in'); fitGuide(); });
+    } else {
+      el.classList.remove('in');
+      try { window.ARC.setSettingsOpen(false); } catch (e) {}
+      setTimeout(() => el.classList.remove('open'), 130);
+    }
+  }
+  window.__arcGuide = openGuide;
+  // 入口：设置页「使用教程」按钮 + 引导卡片「看使用教程」
+  $('btnGuide')?.addEventListener('click', () => openGuide(true));
+  $('guideClose')?.addEventListener('click', () => openGuide(false));
+  $('obGuide')?.addEventListener('click', async () => {
+    // 点了先关引导并记为已看过（不再弹回），再打开教程
+    $('onboard')?.classList.remove('show');
+    try { await window.ARC.setOnboarded(true); } catch (e) {}
+    if (state) state.onboarded = true;
+    openGuide(true);
+  });
 
   // 调试入口：手动触发更新提示条（只在远程调试时用）
   window.__arcToast = showUpdateToast;
@@ -6418,75 +6728,38 @@ dot:      'M12 5v14M5 12h14'
     else releaseMapMem();
   }
 
-  // 滚轮：在 body 上监听（capture），面板内可滚区域除外
-  // 【2026-12-17 修回归】原来只判「能不能滚」，能滚就直接 return，
-  // 于是物品面板（.lib-grid / .lib-det）一打开，滚轮全被它吃掉，
-  // 板块永远切不过去 —— 用户报的「进入物品哑膜后，上下板块滑动失效」就是这个。
-  // 现在改成判「这一滚还能不能在它里面继续滚」：只有真的还能往里滚时才让给它，
-  // 已经滚到底/到顶了就把它让回给板块切换。内部滚动完全保留。
-  function canScrollInside(el, deltaY){
-    let n = el;
-    const down = deltaY > 0;
-    while (n && n !== document.body){
-      if (n.scrollHeight > n.clientHeight + 2){
-        const ov = getComputedStyle(n).overflowY;
-        if (ov === 'auto' || ov === 'scroll'){
-          const top = n.scrollTop;
-          const max = n.scrollHeight - n.clientHeight;
-          // 还能往这一滚的方向继续走，才算「里面吃得下」
-          if (down ? (top < max - 1) : (top > 1)) return true;
-        }
-      }
-      n = n.parentElement;
-    }
-    return false;
-  }
-
-  // 内部可滚容器到边界后，把这一滚交回板块切换：
-  // 沿祖先链找出所有真能滚的容器，把它们一起滚到底/到顶，
-  // 再让外层走切板块逻辑（否则滚轮会「空转」，看着像没响应）。
-  function drainScrollInside(el, deltaY){
-    let n = el;
-    const down = deltaY > 0;
-    while (n && n !== document.body){
-      if (n.scrollHeight > n.clientHeight + 2){
-        const ov = getComputedStyle(n).overflowY;
-        if (ov === 'auto' || ov === 'scroll'){
-          n.scrollTop = down ? (n.scrollHeight - n.clientHeight) : 0;
-        }
-      }
-      n = n.parentElement;
-    }
+  // 滚轮换板块：用户 2026-12-31 14:05 定的规则 ——
+  //   「板块内滚到头了也不换，只有板块外滚到才换板块」。
+  // 鼠标在卡片内（e.target 落在 .shell 之内，包括三板块、设置/百科/来源/物品库/教程等所有浮层）
+  //   或落在右侧三个切换点 .card-dots、缩放手柄 .card-rs-box 上：滚轮只滚内容 / 地图缩放，绝不切板块；
+  //   滚到顶/滚到底也不切（不再 drain 内部滚动，也不调 deckGo）。
+  // 鼠标在卡片外（.veil 空白处）：才切板块（下=下一个、上=上一个，首尾不循环）。
+  //   浮层（设置/百科/来源/物品库/教程）开着时不切（与旧行为一致；此时浮层盖住卡片，外面的空白也属浮层场景）。
+  // 地图 #mapView 内滚轮缩放、搜索框 stopPropagation 各自不变。
+  function isInCardChrome(target){
+    var n = target && target.nodeType === 1 ? target : (target && target.parentElement);
+    if (!n || !n.closest) return false;
+    return !!(n.closest('.shell') || n.closest('.card-rs-box') || n.closest('.card-dots'));
   }
 
   window.addEventListener('wheel', (e) => {
-    // 设置页、百科面板、来源面板开着时不抢滚杞?
-    if ($('settings')?.classList.contains('show')) return;
+    // 卡片内（三板块 + 所有浮层 + 切换点/缩放手柄）：只滚内容/缩放，绝不切板块。
+    if (isInCardChrome(e.target)) return;
+    // 设置、百科、来源、物品库、使用教程任何一个浮层开着：卡片外滚轮也不切板块。
+    if ($('settings')?.classList.contains('open')) return;
     if ($('wiki')?.classList.contains('open')) return;
     if ($('srcPanel')?.classList.contains('open')) return;
+    if ($('libPanel')?.classList.contains('open')) return;
+    if ($('guide')?.classList.contains('open')) return;
     const now = Date.now();
     if (now < deckLockUntil) return;
     if (Math.abs(e.deltaY) < 6) return;
-    // 二级列表（植物/任务那种展开框）自己可以滚，滚它不该切板块
-    if (e.target.closest && e.target.closest('.ms-sub')) return;
-    // 物品库（整屏浮层）：滚在列表/详情里就归它；滚在别的空白处不动，免得误收起。
-    // 只有在列表或详情已经到边界、还想继续滚时才往下走，收起物品库并切板块。
-    const libOpen = $('libPanel')?.classList.contains('open');
-    // 内部还能继续滚就交给内部；已经到边界了，先把它滚到底再切板块
-    if (canScrollInside(e.target, e.deltaY)) return;
-    if (libOpen && !(e.target.closest && e.target.closest('#libList, #libDet'))) return;
-    drainScrollInside(e.target, e.deltaY);
-    // 只有鼠标真的落在「地图缩放区」内才交给缩放；工具条、筛选条、指示条。?    // 板块空白处一律切板块——这就是用户要的「非地图缩放区域滚轮切板鍧椼€嶃€?
-    if (deckIdx === 1 && e.target.closest && e.target.closest('#mapView')) return;
 
     const dir = e.deltaY > 0 ? 1 : -1;
     const next = deckIdx + dir;
     if (next < 0 || next > DECK_MAX) return;
     e.preventDefault();
     deckLockUntil = now + 420;
-    // 物品库是铺满整窗的浮层（.lib inset:0）：不收起它，板块在底下切了也看不见，
-    // 用户看到的就是「上下板块滑动失效」。所以这里先收起物品库，再切板块。
-    if ($('libPanel')?.classList.contains('open')) closeLib();
     deckGo(next);
   }, { passive: false, capture: true });
 
@@ -13513,10 +13786,11 @@ window.__arcTipPick = () => {
     // 档位要在显示前定好：open 之后面板才有宽高，但首帧布局会按旧档位跑一遍，
     // fitLib 也就按错误尺寸算缩放，所以先打类再开。
     libApplyTier();
-    // 五个整屏浮层互斥：物品库、物品反查、来源、百科、设置同一时间只开一个
+    // 整屏浮层互斥：物品库、来源、百科、设置、使用教程同一时间只开一个
     if ($('srcPanel')?.classList.contains('open')) openSrc(false);
     if ($('wiki')?.classList.contains('open')) closeWiki();
     if ($('settings')?.classList.contains('open')) openSet(false);
+    if ($('guide')?.classList.contains('open') && typeof openGuide === 'function') openGuide(false);
 
     const inp = $('libSearch');
     if (inp) inp.value = (q == null ? '' : String(q));
@@ -13827,6 +14101,7 @@ window.__arcTipPick = () => {
       try { if ($('srcPanel') && $('srcPanel').classList.contains('open') && typeof fitSrc === 'function') fitSrc(); } catch (e) {}
       try { if ($('libPanel') && $('libPanel').classList.contains('open') && typeof fitLib === 'function') { libApplyTier(); renderLib(); fitLib(); } } catch (e) {}
       try { if ($('wiki') && $('wiki').classList.contains('open') && typeof fitWiki === 'function') fitWiki(); } catch (e) {}
+      try { if ($('guide') && $('guide').classList.contains('open') && typeof fitGuide === 'function') fitGuide(); } catch (e) {}
     });
     syncFullBtn();
     return cardExpanded;
@@ -14077,6 +14352,7 @@ window.__arcTipPick = () => {
     if (Number.isFinite(d.w)) state.cardX = Math.max(0, (document.documentElement.clientWidth - d.w) / 2);
     if (Number.isFinite(d.h)) state.cardY = Math.max(0, (document.documentElement.clientHeight - d.h) / 2);
     layoutCard();
+    try { if (typeof refitOverlays === 'function') refitOverlays(); } catch (e) {}
   });
 
   // 两个切换点：点一下切板块，和滚轮同一个动?  (
